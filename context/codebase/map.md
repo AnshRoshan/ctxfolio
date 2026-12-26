@@ -79,3 +79,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-10-21 navigation checkpoint: portable facts attribution now survives either CLI entrypoint. File-location routes remain unchanged; the shared invariant note is owned by [architecture](../architecture.md). This is bookkeeping evidence, not new semantic verification.
 
 - 2026-10-21 publication checkpoint (map): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
+
+- 2026-12-26 scope check: the [derived-search correction](../feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.

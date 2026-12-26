@@ -97,3 +97,5 @@ updated: 2026-10-21
 - 2026-10-21, Feature 34: full suite 119 passed, zero failed, zero skipped on Windows; a dead router page, a missing code-span path and a missing `related:` target each fail lint, while commands, globs, URLs and placeholders do not. The shipped routing templates name only always-created pages, and module/API/integration `related:` paths resolve. Strict lint reports 26 pages with zero errors/warnings, `stale --strict` is clean and doctor passes 13/13.
 
 Evidence source: tests/run.mjs → routing, reliability and ownership cases. memory.md links here rather than copying results.
+
+- 2026-12-26: `node tests/features22-29.mjs` passed 20/20 functional checks with synthetic projects on Node 24. Two new regressions use the installed CLI and the stdio MCP search tool to verify [recoverable cache problems](feature-specs/27-derived-search-index.md) never hide a canonical page or cause a read to write.
