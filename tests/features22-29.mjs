@@ -37,6 +37,53 @@ test('25 check reports failures and rejects repair flags',root=>{init(root);page
 test('26 ctags import expands brief without source parser',root=>{fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({name:'fixture'}));init(root);fs.mkdirSync(path.join(root,'src'));fs.writeFileSync(path.join(root,'src/auth.ts'),'function unrelatedSource() {}');page(root,'authentication','Session contract.','src/auth.ts');fs.writeFileSync(path.join(root,'tags.jsonl'),JSON.stringify({_type:'tag',name:'LoginHandler',path:'src/auth.ts',line:3,kind:'function'})+'\n');let r=json(root,['symbols','import','--from','tags.jsonl','--format','ctags','--project-files']);assert.equal(r.code,0,r.out);r=json(root,['brief','LoginHandler','--symbols']);assert.equal(r.data.symbols[0].file,'src/auth.ts');assert(r.data.pages.some(p=>p.page==='context/authentication.md'));});
 test('26 graphify import and unsafe paths refused',root=>{init(root);fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'Charge',source_file:'src/charge.ts',line:7,type:'function'}]}));assert.equal(json(root,['symbols','import','--from','graph.json','--format','graphify']).data.imported,1);assert.equal(json(root,['symbols','search','Charge']).data.symbols[0].line,7);const before=fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8');fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'bad',source_file:'../outside.ts'}]}));assert.notEqual(call(root,['symbols','import','--from','graph.json','--format','graphify']).code,0);assert.equal(fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8'),before);assert.notEqual(call(root,['symbols','import','--from','.env','--format','ctags']).code,0);});
 test('27 deterministic explicit rebuild and readonly stale fallback',root=>{init(root);page(root,'auth','Authentication sessions.');let r=json(root,['search','rebuild']);assert.equal(r.code,0,r.out);const f=path.join(root,'context/.search-index.json');const bytes=fs.readFileSync(f,'utf8');const before=fs.statSync(f).mtimeMs;assert.equal(json(root,['search','Authentication']).data.source,'derived');assert.equal(fs.statSync(f).mtimeMs,before);assert.equal(json(root,['search','rebuild']).data.fingerprint,r.data.fingerprint);assert.equal(fs.readFileSync(f,'utf8'),bytes);page(root,'auth','Authentication changed.');r=json(root,['search','changed']);assert(r.data.source.includes('stale'));assert.equal(fs.readFileSync(f,'utf8'),bytes);});
+test('27 incomplete or damaged search cache never hides canonical knowledge', root => {
+  init(root, '--lite');
+  page(root, 'orchard', 'Receipts use orchard beacons.');
+  assert.equal(json(root, ['search', 'rebuild']).code, 0);
+  const file = path.join(root, 'context/.search-index.json');
+  const original = fs.readFileSync(file, 'utf8');
+  const rows = JSON.parse(original);
+  const dropped = { ...rows, records: rows.records.filter(r => r.page !== 'context/orchard.md') };
+  const mixed = { ...rows, records: rows.records.map(r => r.page === 'context/orchard.md'
+    ? { ...r, summary: 'Unrelated cache summary.' } : r) };
+  for (const value of [JSON.stringify(dropped), JSON.stringify(mixed), '{"schema":1,', 'null']) {
+    fs.writeFileSync(file, value);
+    const before = fs.statSync(file).mtimeMs;
+    const result = json(root, ['search', 'beacons']);
+    assert.equal(result.code, 0, result.out);
+    assert.match(result.data.source, /^canonical .*invalid/);
+    assert.equal(result.data.results.find(r => r.page === 'context/orchard.md')?.summary, 'Receipts use orchard beacons.');
+    assert.equal(fs.readFileSync(file, 'utf8'), value);
+    assert.equal(fs.statSync(file).mtimeMs, before);
+  }
+  // Neither reads nor an explicit rebuild can overwrite an unrecognized cache.
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'null');
+  fs.writeFileSync(file, original);
+  assert.equal(json(root, ['search', 'beacons']).data.source, 'derived');
+});
+test('28 MCP search stays read-only when a derived cache is truncated', root => {
+  init(root, '--lite');
+  page(root, 'orchard', 'Receipts use orchard beacons.');
+  const file = path.join(root, 'context/.search-index.json');
+  fs.writeFileSync(file, '{"schema":1,');
+  const before = fs.statSync(file).mtimeMs;
+  const requests = [
+    {jsonrpc:'2.0', id:1, method:'initialize', params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'test',version:'1'}}},
+    {jsonrpc:'2.0', method:'notifications/initialized'},
+    {jsonrpc:'2.0', id:2, method:'tools/call', params:{name:'search',arguments:{query:'beacons'}}},
+  ];
+  const response = call(root, ['mcp'], requests.map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.equal(response.code, 0, response.out);
+  const reply = response.out.trim().split('\n').map(s => JSON.parse(s)).find(r => r.id === 2);
+  assert.equal(reply.result.isError, false);
+  const result = JSON.parse(reply.result.content[0].text);
+  assert(result.results.some(r => r.page === 'context/orchard.md'));
+  assert.match(result.source, /^canonical .*invalid/);
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"schema":1,');
+  assert.equal(fs.statSync(file).mtimeMs, before);
+});
 test('27 hierarchy only write commands and manual routes preserved',root=>{init(root,'--lite');for(let n=0;n<151;n++)page(root,'module-'+n,'Owned module '+n+'.');const idx=path.join(root,'context/index.md');fs.appendFileSync(idx,'\nManual routing stays here.\n');assert.equal(json(root,['search','Owned']).code,0);assert(!fs.existsSync(path.join(root,'context/.search-index.json')));const p=path.join(root,'context/module-0.md');const bytes=fs.readFileSync(p,'utf8');const pageCount=json(root,['facts']).data.facts.pages.value;assert.equal(call(root,['index']).code,0);assert.equal(json(root,['facts']).data.facts.pages.value,pageCount,'derived catalogs must not increase canonical page count');const lint=json(root,['lint']);assert(!lint.data.errors.some(e=>e.includes('context/.indexes/')),lint.out);assert(fs.readFileSync(idx,'utf8').includes('Manual routing stays here'));assert(fs.readFileSync(idx,'utf8').includes('hierarchical'));assert.equal(fs.readFileSync(p,'utf8'),bytes);assert(fs.existsSync(path.join(root,'context/.indexes/module.md')));});
 test('28 MCP initialize list call and strict stdout',root=>{init(root);page(root,'auth','Authentication.');const requests=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'test',version:'1'}}},{jsonrpc:'2.0',method:'notifications/initialized'},{jsonrpc:'2.0',id:2,method:'tools/list'},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'search',arguments:{query:'Authentication'}}}];const r=call(root,['mcp'],requests.map(x=>JSON.stringify(x)).join('\n')+'\n');assert.equal(r.code,0,r.out);const lines=r.out.trim().split('\n').map(JSON.parse);assert.equal(lines.length,3);assert(lines[1].result.tools.every(t=>t.annotations.readOnlyHint));assert.equal(lines[2].result.isError,false);assert(JSON.parse(lines[2].result.content[0].text).results.some(p=>p.page==='context/auth.md'));assert(!fs.existsSync(path.join(root,'context/.search-index.json')));});
 test('28 MCP rejects arbitrary tools args and malformed input',root=>{init(root);const req=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26'}},{jsonrpc:'2.0',method:'notifications/initialized'},{jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'shell',arguments:{command:'echo unsafe'}}},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'facts',arguments:{write:true}}}];const r=call(root,['mcp'],req.map(x=>JSON.stringify(x)).join('\n')+'\nnot json\n');const lines=r.out.trim().split('\n').map(JSON.parse);assert.equal(lines[1].result.isError,true);assert.equal(lines[2].result.isError,true);assert.equal(lines[3].error.code,-32700);assert(!fs.existsSync(path.join(root,'context/facts.md')));});

@@ -33,7 +33,7 @@ Ctags accepts JSONL `name/path/line/kind` tags or standard tab records. Graphify
 
 ## Search and hierarchy
 
-`ctx search rebuild --json` explicitly writes a deterministic `.search-index.json` and `.indexes` type catalogs. `ctx search <query> --json` reads only; missing/stale index falls back to canonical pages without writing. Fingerprints use sorted names and canonical content hashes. Rebuild refuses conflicting user-owned derived files.
+`ctx search rebuild --json` explicitly writes a deterministic `.search-index.json` and `.indexes` type catalogs. `ctx search <query> --json` reads only; missing, stale, malformed or mismatched cache contents fall back to canonical pages without writing. A cache is only used when both its source stamp and its search records agree with the wiki. Unsafe paths and bounded-read limits still fail closed. Rebuild refuses conflicting user-owned derived files: if a damaged index cannot be recognized, move it aside before explicitly rebuilding.
 
 Above 150 pages or 6000 estimated orientation tokens, existing write commands can rebuild derived search; `ctx index` uses hierarchical catalog links inside its existing generated block. Manual routing outside that block and canonical page content remain untouched. Derived files are disposable views, not owners. Search uses bounded literal Unicode matching, not embeddings.
 
