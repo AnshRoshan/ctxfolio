@@ -6,10 +6,12 @@ summary: User-authorized modern redesign of the public website with factual cont
 tags: [website, design, accessibility]
 covers: [web/**]
 related: [../codebase/modules/website.md, ../testing.md]
-updated: 2026-10-24
+updated: 2026-12-27
 confidence: unverified
-unverified_snapshot: ece5d7c80d2e7b21cbbcc7cfd7e2d5ef55560188533fcb98ccb2daa06d3f1329
-snapshot_state: dirty-tree
+
+verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
+verified_by: "Ctxfolio website source review agent"
+verified_by_type: agent
 ---
 
 # Website Redesign
@@ -22,7 +24,7 @@ snapshot_state: dirty-tree
 
 ## What to build
 
-Replace the cream/serif engineering folio with a neutral/cobalt context workbench, self-hosted Geist typography, a clear two-line proposition, source/wiki/session demonstration, responsive navigation and varied content rhythm. Reuse the real React islands; keep every fragment target and synthetic/legacy qualification. Repair chart contrast, motion liveness, keyboard shortcut handling, clipboard error feedback, and theme/BFCache behavior.
+Historical design brief (2026-10-24): The earlier brief requested replacing the cream/serif engineering folio with a neutral/cobalt context workbench, self-hosted Geist typography, a clear two-line proposition, source/wiki/session demonstration, responsive navigation and varied content rhythm. Reuse the real React islands; keep every fragment target and synthetic/legacy qualification. Repair chart contrast, motion liveness, keyboard shortcut handling, clipboard error feedback, and theme/BFCache behavior.
 
 ## Explicitly NOT in this spec
 
@@ -30,13 +32,15 @@ No CLI changes, invented customer proof or savings, release changes, remote depl
 
 ## Clarifications
 
-The user delegated the design choice on 2026-10-24 and subsequently requested quicker completion. This supersedes Feature 09's historical no-redesign boundary for this new unit, not its factual-truth requirements.
+The 2026-10-24 completion record says the user delegated the design choice and subsequently requested quicker completion; this is historical context, not fresh human signoff. This supersedes Feature 09's historical no-redesign boundary for this new unit, not its factual-truth requirements.
 
 ## Value sources
 
 Existing factual passages and installation commands: web/index.html. Synthetic demonstration content: web/src/data/page.ts and web/src/data/transcripts.ts. Design choices: user's approved creative control and web/design-system/CONTRACT.md. Verification: web/tests/browser-check.mjs and testing evidence.
 
 ## Verification checklist
+
+Historical completion checklist recorded on 2026-10-24, not refreshed by the current source review.
 
 - [x] Production build and TypeScript check pass
 - [x] Desktop and mobile layouts have no document overflow
@@ -48,5 +52,37 @@ Existing factual passages and installation commands: web/index.html. Synthetic d
 
 ## Evidence and remaining closure
 
-Browser evidence is recorded in web/.impeccable/review/checks.json. Independent finish review returned ship and the full self-test passed; actual results and limits are recorded in testing evidence. Remote deployment is outside this request.
+The historical completion record referred to local browser evidence at
+web/.impeccable/review/checks.json, an independent ship review and full
+self-test. That original ignored evidence is not present in the checked-in
+main checkpoint; none of those October assertions are freshly certified by
+this review. The earlier dirty snapshot
+`ece5d7c80d2e7b21cbbcc7cfd7e2d5ef55560188533fcb98ccb2daa06d3f1329`
+remains historical and unverified.
+
+## Current source review (2026-12-27)
+
+Current checkpoint `4939e19fa97b` is the **editorial context atelier**,
+not the neutral/cobalt direction in the historical brief. The source
+uses an asymmetrical editorial heading, Cormorant display type,
+Geist/Geist Mono, a synthetic compilation instrument, paper light and
+olive-toned dark palettes, single vermilion/coral accent, real CSS
+perspective and fine-pointer tilt. The current
+[design contract](../../web/design-system/CONTRACT.md) owns that direction;
+the [website owner](../codebase/modules/website.md) describes the source
+contracts. Do not reinterpret the older design brief as a new design request.
+
+Fresh local build, type check, browser interaction and responsive checks,
+genuine script-disabled fallback, sampled contrast pairs, pointer depth
+and current Pages byte identity were measured independently. The final
+motion check was completed in a fresh browser after the original harness
+stalled during its final no-JavaScript-to-JavaScript reload. Live reduced
+motion prevents autoplay, but a preference change on an already-mounted
+page still leaves the pointer tilt handler active. No comprehensive WCAG
+certification, historical finish-review score or user approval was reasserted.
+All observed results and limitations live in
+[current testing evidence](../testing.md#current-website-source-review-2026-12-27).
+The clean declared agent checkpoint references that scoped current source
+review; the historical feature retains unverified confidence. No source design,
+package release or remote deployment changed in this review.
 .
