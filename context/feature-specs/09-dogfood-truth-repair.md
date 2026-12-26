@@ -6,10 +6,12 @@ summary: Repair remaining live claims and pointers against current source and pu
 tags: [truth, dogfood, docs]
 covers: [README.md, INSTALL.md, docs/**, web/**, references/ctx-cli.md, tests/check-truth.mjs, package.json, .github/workflows/ci.yml]
 related: [../testing.md, ../overview.md, ../ownership.md, ./08-always-green-baseline.md]
-updated: 2026-10-24
+updated: 2026-12-27
 confidence: unverified
-unverified_snapshot: 3b439390a859851eeea46cf75e4880d07c21b8f572ecd18861e65f1239b8e1d9
-snapshot_state: dirty-tree
+
+verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
+verified_by: "Ctxfolio website source review agent"
+verified_by_type: agent
 ---
 
 # Dogfood Truth Repair
@@ -23,6 +25,33 @@ snapshot_state: dirty-tree
 - Depends on: Feature 08 main-green baseline, now verified by main run 39553397681 and tag run 39553402796.
 
 The 2026-10-24 human-approved [website redesign](35-website-redesign.md) separately authorizes a replacement visual world. The historical no-redesign scope below is unchanged; its factual/evidence/illustrative-content requirements remain preserved, as checked by `tests/check-truth.mjs`.
+
+## Current website-specific review (2026-12-27)
+
+The source review at `4939e19fa97b` checks the current website against
+the historical truth boundary, not the incumbent 2026-10-21 layout or all
+historical checklist items. The current declared skill/CLI and package/plugin
+tracks agree under `node tests/check-versions.mjs` (tag not required in the
+local check); the repository tag for the skill track resolves to a published
+commit through the GitHub connector. The static installation commands and
+interactive copy button match the declared package version. The runtime
+declaration, SHIP-only setup instructions, static truth guard, synthetic
+wiki/legacy transcript labels, illustrative token assumptions and historical
+baseline labeling were reviewed against the named owners. The build is an
+exact byte match to the already published site.
+
+[Current website testing evidence](../testing.md#current-website-source-review-2026-12-27)
+owns actual command results and limits. This is a website-specific source
+checkpoint, not renewed verification of the older repository-wide completion,
+historical deployment or all checklist statements. Baseline strict self-context
+still has separate generated-facts drift before the adjacent CLI reliability
+repair. No additional release, publication or new token/answer-quality
+evidence was produced.
+
+The historical dirty snapshot
+`3b439390a859851eeea46cf75e4880d07c21b8f572ecd18861e65f1239b8e1d9`
+is retained here as an unverified record, not clean proof. Confidence remains
+unverified for the broad historical feature.
 
 ## What to build
 
