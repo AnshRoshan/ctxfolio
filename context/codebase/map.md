@@ -88,3 +88,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-10-21 publication checkpoint (map): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](../feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 design-branch fixture review: `tests/check-baseline.mjs` seeds the positive and negative provenance cases inside its disposable clone, rather than requiring existing verification metadata on the real website owner. No CLI source path changed.

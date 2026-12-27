@@ -107,3 +107,5 @@ unverified for the broad historical feature.
 - 2026-10-21 publication checkpoint (09): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-27 scoped source review: The separate local synthetic efficiency harness measures routing owner coverage, UTF-8/logical bytes and CLI timing, not model tokens, answer quality or cost. Website and release/install claims were not reverified in this change. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 scoped website source review: the open-canvas visual follow-up retains the synthetic, legacy and unmeasured-example qualifications, current CLI/runtime declarations and original install commands. The static truth guard passed locally. This checks only the website truth boundary; prior CLI/release/deployment evidence and historical confidence remain unchanged. See the [website design record](../../web/DESIGN.md).

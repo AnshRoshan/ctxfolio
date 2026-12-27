@@ -1,48 +1,66 @@
-# Ctxfolio: the context atelier
+# Ctxfolio: open-canvas context studio
 
-audience: developers evaluating a local-first project context CLI
-product: developer tool marketing and documentation website
-aesthetic: editorial publication with dimensional technical instruments
-Anchors: Working Volumes editorial interface; Japanese kinetic typography; transitions.dev 3D tilt
+Audience: developers evaluating a local, Git-native project context CLI.
+Product: self-contained developer-tool website and documentation.
+Direction: purposeful three-dimensional product sculptures, a continuous black
+workspace, crisp developer typography and separately functional instruments.
 
-## Direction
+## Direction and preservation
 
-Visitor mode: Persuade for the landing and demos; Read for technical reference passages. Full visual redesign with product truth and information architecture preserved. Variance 7, motion 4 after the depth pass, density 5.
+The hero presents the source-to-wiki-to-session mechanism. The two smaller
+sculptures illustrate selective source/evidence reading and shared project
+knowledge. They are conceptual illustrations, not captured product states,
+benchmarks or screenshots of model behavior. Shapes are original procedural
+WebGL meshes, with local renderer-derived WebP stills. Cyan identifies a
+source, mint identifies the linked wiki/owner, and violet identifies agent
+continuity; the gold inspection lens is an evidence-review metaphor.
 
-Warm paper and carbon ink replace generic cobalt SaaS styling. Cormorant Garamond carries publication-scale display type, Geist carries prose and controls, and Geist Mono carries code and data. Vermilion is the primary interface accent. The compact hero places the proposition beside an original Blender-rendered sculpture of connected source, compiled Markdown pages and a subsequent session. Cyan, violet and mint distinguish these illustrative stages. The actual synthetic compilation demo remains in the next section. The dark canvas is pure black. Perspective, layered panels and scroll-driven headings provide optional motion without decorative WebGL or a large runtime.
+**No decorative stage frames:** the three sculptures float directly on the
+continuous page with subtle directional light. No surrounding colored panel,
+grid, header, footer, border, card shadow or simulated screen is placed around
+a sculpture. Labels and pause controls are unboxed. The working compilation
+workspace, terminal, chart, forms and navigation are functional instruments
+and retain readable surfaces and necessary borders.
 
-Motion communicates hierarchy, feedback and state. Fine-pointer devices add restrained 3D tilt to the hero and major instruments. Mobile removes perspective. Reduced motion disables entrance, scroll and pointer motion while leaving manual demo controls usable. Changing the preference while the page is open detaches/resets pointer depth and can reattach it once permitted. The cost chart accepts pointer dragging anywhere on its plot and keeps a keyboard-accessible native range input.
+The landing page introduces the product, illustrates the method, and offers
+the actual synthetic workbench, CLI and installation. Dense original
+technical reading is grouped into native expandable chapters. Every previous
+fragment remains addressable and a fragment within a chapter opens it.
+Do not replace the underlying examples with an illustration.
 
-No component or animation dependency is needed. The site reuses its real React islands, native controls, CSS and MIT Radix icons. All fonts are self-hosted and inlined into the single-file build.
+## Effective design tokens
 
-```tokens
-:root {
-  --color-primary: #b93a25;
-  --color-accent: #b93a25;
-  --color-on-primary: #fffdf8;
-  --color-on-accent: #fffdf8;
-  --color-bg: #f3f1ea;
-  --color-fg: #20211e;
-  --color-muted: #696960;
-  --color-border: #d5d1c5;
-  --color-ring: #b93a25;
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-body: "Geist Variable", sans-serif;
-  --radius-button: 3px;
-  --radius-card: 4px;
-  --radius-input: 3px;
-  --radius-pill: 9999px;
-  --duration-base: 150ms;
-  --duration-hover: 100ms;
-  --ease: cubic-bezier(0,0,0.2,1);
-  --container: 1360px;
-}
-```
+The final rules in `src/index.css` override older retained instrument
+styles. Effective dark/light backgrounds are `#000000` and `#f7faff`.
+Dark text is `#f5f8ff`; light text is `#0b1630`. Dark primary
+accent is `#6ce8ff`; light primary accent is `#065e9d`.
+Console surfaces retain their own dark navy tokens for readability.
+Geist Variable handles headings and body, Geist Mono handles code and labels.
+The page uses a 1256px maximum content width, 10px action corners and
+12px functional instrument corners. All actual loaded fonts are self-hosted.
 
-## Fidelity and preservation
+## Interaction and source integrity
 
-Preserve all fragment IDs, static factual passages, installation commands, canonical URLs, explicit synthetic/legacy/illustrative qualifiers and unstreamed accessible demo output. Dated proof stays dated. Controls remain keyboard-usable and touchable. Dark console tokens remain separate from page surfaces. No-JavaScript content stays complete. The chart's hidden native range retains visible chart focus, keyboard operation and its `cost-session` test contract.
+- The original React islands, all static fallback copy, source navigation,
+  install commands, canonical URL, and historical/synthetic/illustrative
+  qualifiers remain. Dated evidence stays dated.
+- Native mesh animation runs only near the viewport and while the document is
+  visible. Reduce-motion users receive the same conceptual stills without
+  motion. An unavailable or lost WebGL context preserves the still; pause
+  and manual demo controls remain native buttons.
+- Avoid collecting telemetry or making automatic external calls. Links
+  to published versions and verification are user-directed; release numbers
+  are static source declarations, not live CI statuses.
+- Theme defaults to dark, with explicit light and system options retained.
+  Text contrast must be checked in both appearances and at narrow widths.
+- Preserve HTML-only use, keyboard access, chart range and pointer operation,
+  actual workbench phase controls and the exact installation commands.
+  Single-file output is verified from the real locked build.
 
 ## Exit
 
-Build, inspect desktop/mobile/dark/no-JS and normal motion, fix concrete findings together, confirm once, obtain an independent finish review and record actual verification evidence. No remote publication is implied.
+Run the locked build, TypeScript, depth and browser checks. Inspect desktop
+and mobile, reduced-motion and ordinary WebGL where the renderer is available.
+Record only observed results; keep software-rendering limitations separate
+from the no-WebGL still fallback. No remote publication is implied by the
+source branch or its local preview.

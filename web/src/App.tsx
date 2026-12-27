@@ -6,8 +6,9 @@ import Terminal from "./islands/Terminal";
 import Ledger from "./islands/Ledger";
 import CostChart from "./islands/CostChart";
 import ThemeToggle from "./islands/ThemeToggle";
-import { startLiveFacts, startRevealObserver, startScrollSpy } from "./lib/motion";
+import { startRevealObserver, startScrollSpy } from "./lib/motion";
 import { startDepthScenes } from "./lib/depth";
+import { startStudios } from "./lib/studio";
 import { watchSystem } from "./lib/theme";
 
 /* --------------------------------------------------------------------------
@@ -108,7 +109,16 @@ export function mountApp(): void {
   const stopSpy = startScrollSpy();
   const stopSystem = watchSystem();
   const stopDepth = startDepthScenes();
-  startLiveFacts();
+  const stopStudios = startStudios();
+  // A fragment within a collapsed chapter opens that chapter; no article is lost.
+  const openChapter = () => {
+    const id = location.hash.slice(1);
+    const target = document.getElementById(id);
+    const chapter = target?.closest<HTMLDetailsElement>("details.reference-chapter");
+    if (chapter) { chapter.open = true; target?.scrollIntoView({ block: "start" }); }
+  };
+  window.addEventListener("hashchange", openChapter);
+  openChapter();
 
   const hosts = Array.from(document.querySelectorAll<HTMLElement>("[data-island]"));
   const roots: { unmount: () => void }[] = [];
@@ -137,6 +147,8 @@ export function mountApp(): void {
     stopSpy();
     stopSystem();
     stopDepth();
+    stopStudios();
+    window.removeEventListener("hashchange", openChapter);
     for (const r of roots) {
       try {
         r.unmount();

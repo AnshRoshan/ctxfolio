@@ -71,3 +71,5 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-12-26 scope check: the [derived-search correction](feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: optional handoff presentation, bounded derived storage, restricted member snapshots and MCP response negotiation extend the existing self-contained CLI; no database/service dependency, new canonical store, native host layout or release change. Historical confidence is unchanged.
+
+- 2026-12-27 design-branch fixture review: the disposable baseline fixture explicitly constructs its synthetic main-reachable provenance record, then tests a candidate-only checkpoint. A real website page may intentionally omit verification metadata; no production provenance or CLI contract is changed.
