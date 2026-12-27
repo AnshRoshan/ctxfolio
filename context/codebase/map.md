@@ -99,3 +99,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 scoped shared packet test map: tests/features22-29.mjs includes a disposable synthetic parent/child revision-change regression; no new source location or mutation authority in runtime. Existing route locations and historical confidence retained.
 
 - 2026-12-27 packet boundary test map: `tests/features22-29.mjs` adds guarded nested-context, mandatory cross-member and inter-member alias/ambiguous path cases; `tests/context-packet.mjs` adds local implicit cursor hardlink and decoded-readiness parity cases.
+
+- 2026-12-27 legacy negotiation scoped source review: `negotiateLegacyMcpVersion` is the only new runtime helper, called by `commands.mcp` initialize handling. `tests/trust-interop.mjs` covers exact supported offers, valid fallbacks, malformed/reset and bounded response cases; routing, tools and all ordinary CLI dispatch remain as before. Historical confidence and verification records remain unchanged.

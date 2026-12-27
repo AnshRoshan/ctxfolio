@@ -92,3 +92,5 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 - 2026-12-27 packet/workspace scoped source review: SHIP, name validation, backups/install swaps, setup schema and CLI/package version remain. The tutorial deliberately drives existing offline isolated install/dry-run/setup/copy parity and rerun preservation, not native host loader or new release mode. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: SHIP, destination validation, backups/swap and setup migration remain unchanged. Source/mirror changes are read-scope guards, not changed install behavior, publication or loader/authentication claims. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Skill shipping allowlist, setup/install stage/swap, backup, destination validation and `.ctx.json` migration are unchanged. Exact source/mirror parity is preserved; no package release or installation was performed. Historical confidence and verification records remain unchanged.

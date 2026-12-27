@@ -84,3 +84,5 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-12-27 packet/workspace scoped source review: Frontmatter/glob contract parsing unchanged. contextPage accepts the actual audited relative identifier in snapshot-only mode. Local diagnostic pointer output and explicit unverified-mandatory STOP do not promote malformed claims; shared projected evidence always requires local verification. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Frontmatter parser, glob compiler, malformed keys and glob errors remain unchanged. Alias/scope and implicit cursor path checks occur before snapshot body parsing; no YAML schema or scoring change. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: JSON-RPC date validation lives outside page frontmatter/glob parsing. The page schema, `covers` compiler, duplicate/invalid contract diagnostics and `lint`/`brief` handling are unchanged. Historical confidence and verification records remain unchanged.

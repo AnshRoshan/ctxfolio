@@ -81,3 +81,5 @@ confidence: unverified
 - 2026-12-27 packet/workspace scoped source review: Source classifier, impact/Stop, archive/log local dates and atomic mutation path unchanged. Explicit local/shared packet flags have scope guards preventing silent ignored caps on other commands. Packet queries themselves are read-only. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Source classification, archive/log metadata and cleanup behavior are unchanged; new declared-root validation and implicit cursor check are restricted to the explicit packet operations and do not change accounting fields. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Only the initialize result version is selected through a new helper; source classification, archive/cutoff dates, log bookkeeping, source counts and stale handling are unmodified. Historical confidence and verification records remain unchanged.

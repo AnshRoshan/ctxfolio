@@ -92,3 +92,5 @@ The 2026-10-21 audit found eight dead routes in `context/index.md` (`ui-rules.md
 - 2026-12-27 packet/workspace scoped source review: Hand-maintained router/templates, backwards path lint and related-target validation are unchanged. Local packet keeps ordinary related expansion; shared expansion stays inside each individually audited scope, never traverses foreign related links or creates implicit owners. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 scoped trust review: local packet implicit cursor and shared caller/member canonical boundaries are checked before body reads. No new routing score or automatic discovery; ambiguous shared root declaration refuses the operation instead of traversing an unclear boundary.
+
+- 2026-12-27 legacy negotiation scoped source review: Router paths, `related:` validation, conditional scaffold routes and ordinary retrieval scores are unchanged. Legacy protocol selection occurs before tool dispatch and introduces no page pointer or automatic host discovery. Historical confidence and verification records remain unchanged.

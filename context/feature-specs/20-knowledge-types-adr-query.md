@@ -62,3 +62,5 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Optional knowledge templates, ADR lifecycle/split and explicit query draft filing stay unchanged. Packets do not create, automatically accept, merge or promote owner pages. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Optional templates and new/adr/query lifecycle, evidence-path filing, stable split and duplicate refusal are unchanged. New guards are read-only and do not create, merge or verify owners. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: ADR/query filing, optional knowledge types, canonical owner templates and duplicate refusal are unchanged. Version negotiation adds no writable tool or approval to create/verify these pages. Historical confidence and verification records remain unchanged.

@@ -63,3 +63,5 @@ confidence: inferred
 - 2026-12-27 scoped recall diagnostic: the frozen five-owner synthetic pressure case illustrates why declared cover availability is not selected owner coverage. Active local presentations distinguish exact omitted and broader-only/ambiguous cover evidence with explicit review and unchanged ranking/budgets. Later recall-preserving selection policy is separate; no provider or semantic recall claim.
 
 - 2026-12-27 packet-boundary scoped source review: NFKC/IDF/covers scoring, tie-break, history discount, one-hop expansion and caps are unchanged. Shared scope boundary refusal precedes briefData; local cursor validation precedes routing, without reranking or recall claim. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The only runtime delta precedes any tool dispatch; `briefData`, NFKC/IDF/covers routing, ranking tie-breaks, expansion and caps are unchanged. Negotiation tests assert readiness, not retrieval accuracy. Historical confidence and verification records remain unchanged.

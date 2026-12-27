@@ -88,3 +88,5 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Ordinary local brief/status/SessionStart cursor advisories remain. Local packet reports local advisory count and an explicitly selected own-agent pointer without cursor body; age advisory is not proof of authority. Shared snapshot counts configured caller memory orientation but does not inspect foreign cursor, Git history or pending-path claims. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Local packet now applies its path boundary to default/scoped implicit cursor before resume observation even if not in orientation; a missing cursor remains advisory. Ordinary status/brief cursor and history logic is untouched. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Negotiation readiness (`negotiated`/`initialized`) is per stdio session, not persisted agent memory. Resume cursor liveness, advisory status/brief evidence and local cursor path checks are untouched. Historical confidence and verification records remain unchanged.

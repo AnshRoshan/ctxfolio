@@ -56,3 +56,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 packet/workspace scoped source review: Existing bounded no-shell check summary and opt-in gate set remain, with no automatic repairs. Versioned local packet/shared federation commands are separate read-only surfaces rather than silently adding to check gates. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The portable check/no-shell gate map, default lint/stale and opt-in selection are unchanged. Additional cursor and cross-scope preflight are explicit packet/shared operations, not implicit check-gate expansion or repair. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: `ctx check` gate map, subprocess limits, no-shell invocation and lint/stale defaults are unchanged. The legacy handshake fallback is not a new gate, a repair action or an implicit MCP launch. Historical confidence and verification records remain unchanged.

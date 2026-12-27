@@ -67,3 +67,5 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Detection, INIT_MAP template eligibility, scaffold defaults and preserve-existing behavior unchanged. Packet profile/version and optional MCP startup flag are explicit, independent of project type, scaffold tier, host or model. There is no automatic setup or host setting modification. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: No project detector, tier predicate, template eligibility or generated setup action changes. The new packet guard is explicit and independent of project classification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: No detector, `INIT_MAP`, CLI/library template predicate or scaffold profile is changed. The new date selection is confined to an explicitly invoked read-only MCP server. Historical confidence and verification records remain unchanged.

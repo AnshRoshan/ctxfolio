@@ -60,3 +60,5 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Frozen eval directly invokes ordinary brief without either packet path; questions, metrics and gate unchanged. The tutorial, observed packet sizes and audited bytes are synthetic structural evidence, not answer quality or actual token/billing measurements. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The frozen evaluator still invokes ordinary briefData; fixture questions, definitions, thresholds and legacy gates remain unchanged. Guarded packet tests give structural boundary evidence, not a new evaluation score. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Frozen `ctx eval` questions, route metrics, blind spots, thresholds and `briefData` invocation remain unchanged; the focused MCP fixture measures protocol behavior, not evaluation scores or model quality. Historical confidence and verification records remain unchanged.

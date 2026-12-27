@@ -46,3 +46,5 @@ Outcome: [Testing evidence](../testing.md#verification-evidence). Native fs.syml
 - 2026-12-27 packet/workspace scoped source review: Native link layout and migration are unchanged. Local packet preflight refuses unsafe internal symlink/hardlink/nonregular Markdown targets and shared packet retains bounded member alias checks; authorized physical caller-root alias works. No new native discovery or platform privilege claim. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The packet cursor uses the existing non-link/regular-file boundary, while shared preflight uses bounded metadata-only realpaths for explicit declarations. Native Git symlink setup and pointer migration remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The legacy initialize exchange validates a date string, not a filesystem link. Native host symlinks, alias layout, link validation and pointer fallback handling remain unchanged. Historical confidence and verification records remain unchanged.

@@ -72,3 +72,5 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Existing stamp/date/actor/reachability/confidence semantics remain. Local packet preserves verification flags and mandatory STOP rather than exposing raw provenance text/actors. Shared fingerprint is of bounded canonical/config and caller mandatory bytes, not a Git commit or valid claim; no foreign actor/date/raw/source proof or automatic confidence upgrade. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Claim actor/date/reachability and stamp semantics remain as before. The new packet preflight validates physical boundary and local cursor shape, not claim correctness or verification provenance. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Supported/selected protocol revision is declared transport compatibility, not verified actor identity or claim provenance. Page trust, evidence reachability, validity and stamp rules are unaffected; no provenance stamps are renewed here. Historical confidence and verification records remain unchanged.

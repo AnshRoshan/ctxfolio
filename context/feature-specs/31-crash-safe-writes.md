@@ -84,3 +84,5 @@ The 2026-10-21 audit found 29 direct `writeFileSync`/`appendFileSync` calls in `
 - 2026-12-27 packet/workspace scoped source review: Atomic write/withLock/archive recovery remain. New packet/member/shared reads do not mutate optional indexes; synthetic tutorial writes only explicit scratch install/setup and race test changes a disposable fixture. No new multi-file transaction or same-user concurrent-writer safety guarantee. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Atomic writes, append, lock, archive replay and locked commands remain unchanged. New shared scope metadata and packet validation are read-only; fixture mutations do not establish production atomicity or concurrent-writer guarantees. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: No atomic write, append, lock, archive replay or concurrent-writer code changes. The selected revision and initialization reset are held only in the local server process; no persistent write guarantee is added. Historical confidence and verification records remain unchanged.
