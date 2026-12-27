@@ -4,7 +4,7 @@ type: guide
 status: active
 summary: The self-test harness — how to run it, what it covers, and the rule that makes it the contract
 tags: [tests, quality]
-covers: [tests/**]
+covers: [tests/**, examples/first-run.mjs]
 updated: 2026-12-27
 ---
 
@@ -26,6 +26,7 @@ updated: 2026-12-27
 
 - The portable Node/OS matrix additionally runs the focused features22-29 and trust-interop suites. Native file link privilege is platform-dependent; tests exercise junctions on Windows when file symlinks cannot be created.
 - The independent [synthetic efficiency harness](../docs/context-efficiency-benchmark.md) asserts deterministic routing, observed bytes and read/write boundaries in fictional projects; its separate CI job has no provider calls or measured model-token, cost, or answer-quality claims.
+- The developer-only [brownfield first-run tour](../docs/brownfield-first-run.md) reuses that fixture and runs `node examples/first-run.mjs` against the real locally installed/copied CLI. It asserts preserved authored files, ignored toy paths, measured storage, equal-limit handoff routes, five-owner pressure tradeoff, the recovered cursor and actual stale/failing/restored test boundary. The existing efficiency job runs it offline; no model, cost or answer-quality claim.
 
 ## Must be covered
 
@@ -128,3 +129,5 @@ Evidence source: tests/run.mjs → routing, reliability and ownership cases. mem
 - 2026-12-26: `node tests/features22-29.mjs` passed 20/20 functional checks with synthetic projects on Node 24. Two new regressions use the installed CLI and the stdio MCP search tool to verify [recoverable cache problems](feature-specs/27-derived-search-index.md) never hide a canonical page or cause a read to write.
 
 - 2026-12-27 adaptive brief slice (Feature 05): on Linux Node 24.24.0, the four new copied-CLI regressions failed against the unchanged base and passed after the implementation (`node tests/run.mjs 'brief adaptive'`). They check identical evidence across compact/guided, declared precedence and no provider inference, exact handoff bytes, read-only file hashes, mandatory budget overflow and oversized preview refusal. Syntax, source/copy parity, truth/version guards, doctor and frozen deterministic route evaluation passed. The isolated slice still flags broad covered-page staleness and generated-facts drift pending integrated owner review; no model accuracy, actual token/cost measurements or release result claimed.
+
+- 2026-12-27 brownfield first-run scoped evidence: from merged CLI base `b79315bf85b3`, local Linux Node 24 ran `node examples/first-run.mjs` and its final `--json` assertion proof successfully. The installed/project CLI bytes matched (SHA-256 f6151855…); 70 local shipped files, 12 authored files unchanged, existing ignore prefix preserved, four real Git-ignored toy paths. Actual managed bytes 312,181 before and 315,557 after explicit rebuild, 3,376 generated within the fixture-only 65,536-byte cap; portable runtime 295,042 bytes. Equal limits routed 2/2 required owners in each mode, serialized stdout 1,601/1,509/1,878 UTF-8 bytes (standard/compact/guided); pressure 5/5 → 4/5 → 5/5 after explicitly raising the compact limit. Fresh cursor matched its committed head, deliberate boundary test exits 0 → 1 → 0 after source restoration, stale/impact checks flagged the changed owner, and ignored toy values were absent from JSON. No model/provider usage, cost, universal footprint/route accuracy or hosted-result claim.

@@ -93,6 +93,8 @@ jobs:
           package-manager-cache: false
       - name: Verify offline synthetic context footprint and routing
         run: node tests/context-efficiency.mjs --json
+      - name: Verify fictional brownfield first-run tutorial
+        run: node examples/first-run.mjs
 
   # A scaffold has intentional placeholders, never structural errors.
   scaffold-lint:
