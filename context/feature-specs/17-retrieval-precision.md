@@ -55,3 +55,5 @@ confidence: inferred
 - 2026-10-21 publication checkpoint (17): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Local NFKC/IDF, covers priority, one-hop and history discount remain; active brief presentations share their explicit routing defaults and scores. The distinct restricted member snapshot skips local orientation and uses verification-required projected metadata. Historical confidence and verification records are unchanged.

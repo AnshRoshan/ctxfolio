@@ -40,3 +40,5 @@ Outcome: [Testing evidence](../testing.md#verification-evidence). Native fs.syml
 - 2026-10-21 publication checkpoint (07): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The native link layout and migration are unchanged. Explicit storage inspection and foreign member audits reject unsafe aliases; ordinary search/symbol operations retain authorized caller-root alias support. No new native privilege claim. Historical confidence and verification records are unchanged.

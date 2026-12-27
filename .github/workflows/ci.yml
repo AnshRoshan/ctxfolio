@@ -33,8 +33,15 @@ jobs:
         run: |
           node --check scripts/ctx.mjs
           node --check tests/run.mjs
+          node --check tests/trust-interop.mjs
+          node --check tests/features22-29.mjs
+          node --check tests/context-efficiency.mjs
       - name: Self-test the ctx CLI
         run: node tests/run.mjs
+      - name: Verify host-neutral read-only MCP trust boundary
+        run: node tests/trust-interop.mjs
+      - name: Verify portable bounded storage and federation
+        run: node tests/features22-29.mjs
       - name: Verify symlink injection through an aliased temporary root
         if: runner.os != 'Windows'
         shell: bash
@@ -74,6 +81,18 @@ jobs:
         run: node context/ctx.mjs eval --json
       - name: Verify scaffold host index MCP and team flows
         run: node tests/features22-29.mjs
+
+  context-efficiency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify offline synthetic context footprint and routing
+        run: node tests/context-efficiency.mjs --json
 
   # A scaffold has intentional placeholders, never structural errors.
   scaffold-lint:

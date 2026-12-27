@@ -51,3 +51,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-10-21 publication checkpoint (26): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The explicit import retains schema-1 source hash, validated Ctags/Graphify inputs and optional symbol routing, but now uses compact JSON and shares the bounded derived budget/preflight in Feature 27. Generated internal aliases and unsupported destinations are refused before writes; authorized caller-root aliases remain usable. Restricted member queries do not read foreign symbols. Historical confidence and verification records are unchanged.

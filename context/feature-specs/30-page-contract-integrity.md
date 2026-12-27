@@ -78,3 +78,5 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-10-21 publication checkpoint (30): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Frontmatter parsing, glob compilation and ordinary local malformed-cover diagnostics remain unchanged. Restricted foreign metadata does not project raw warning internals and always requires verification; it does not promote malformed claims. Historical confidence and verification records are unchanged.

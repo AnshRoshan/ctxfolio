@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "description": "Fictional inventory-and-dispatch modules. Fixed paired routing questions; no model answers, secrets, real customers or copied source payloads.",
+  "shapes": [
+    { "id": "tiny", "extraModules": 0, "functionsPerModule": 3 },
+    { "id": "medium", "extraModules": 24, "functionsPerModule": 16 }
+  ],
+  "modules": [
+    { "id": "identity", "title": "Identity sessions", "term": "session", "tag": "identity" },
+    { "id": "ledger", "title": "Ledger reconciliation", "term": "reconciliation", "tag": "請求" },
+    { "id": "dispatch", "title": "Dispatch scheduling", "term": "dispatch", "tag": "queue" },
+    { "id": "catalog", "title": "Catalog validation", "term": "catalog", "tag": "inventory" },
+    { "id": "receipt", "title": "Receipt traceability", "term": "orchardbeacon", "tag": "receipts" }
+  ],
+  "tasks": [
+    { "id": "exact-file", "inputs": ["src/identity.js"], "owners": ["identity"], "mustRoute": true },
+    { "id": "cross-boundary", "inputs": ["src/ledger.js", "src/dispatch.js"], "owners": ["ledger", "dispatch"], "mustRoute": true },
+    { "id": "keyword", "inputs": ["orchardbeacon receipts"], "owners": ["receipt"] },
+    { "id": "multilingual", "inputs": ["請求 reconciliation"], "owners": ["ledger"] },
+    { "id": "coverage-pressure", "inputs": ["src/identity.js", "src/ledger.js", "src/dispatch.js", "src/catalog.js", "src/receipt.js"], "owners": ["identity", "ledger", "dispatch", "catalog", "receipt"] },
+    { "id": "uncovered-file", "inputs": ["src/unmapped.js"], "owners": [], "blindSpot": "src/unmapped.js" }
+  ]
+}

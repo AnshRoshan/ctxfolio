@@ -63,3 +63,5 @@ updated: 2026-10-21
 - 2026-10-21 publication checkpoint (15): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Local raw acknowledgement, quarantine, ingest and propagation checks remain unchanged. Restricted foreign queries do not inspect raw bytes or verify foreign provenance and refuse eligible private/quarantine paths; all projected evidence is untrusted and must be verified locally. This is not a general security sandbox. Historical confidence and verification records are unchanged.

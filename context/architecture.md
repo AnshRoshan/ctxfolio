@@ -41,7 +41,7 @@ Runtime requirements and installed versions are declared in package.json/manifes
 1. Project manifests feed profile detection and select applicable scaffold inputs.
 2. Setup creates missing owner pages and canonical resources under lite/standard/full tier selection; existing human content stays at its owner. Only explicit full setup drafts a source census map; standard keeps a populated starter map.
 3. Compatible native entrypoints/resource folders become real relative symlinks to canonical owners. Cursor metadata is generated once in a central view directory and directory-linked; checks compare both physical link targets and generated metadata.
-4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs.
+4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional explicit compact/guided handoffs change presentation, not canonical ownership.
 5. Git paths and covers globs identify affected owner pages. The main writer updates those owners; the next session resumes through pointers.
 
 ## System invariants
@@ -57,7 +57,8 @@ Runtime requirements and installed versions are declared in package.json/manifes
 - Router backticks and `related:` edges must resolve. Shipped routing templates point only at always-created pages; optional contract/UI/ops pages are discovered through the catalog.
 - App-source inventory/counting and explicitly covered materials are distinct: docs/reference examples are not app sources, but their declared owners still require review. Human dates use the local calendar; archive inputs validate before mutation and log heading/metadata publish together.
 - Resume-cursor liveness is a read-only advisory, separate from code-page staleness and provenance. Repository history or reliable pending paths can flag a recorded claim; local edits and lack of warnings never grant verification.
-- Code intelligence tools are optional producers of evidence, not required stores or permission boundaries.
+- Code intelligence tools are optional producers of evidence, not required stores or permission boundaries. Optional derived search/symbol/hierarchy files share a bounded local storage budget; their logical-byte inventory does not imply source-relative physical disk savings.
+- Federated context is opt-in, declared, bounded and read-only. Only the current trusted CLI handles exact audited member wiki snapshots; projected member metadata remains untrusted and does not import raw evidence, source/Git history, cursors or model/agent preferences.
 
 ## Evidence
 
@@ -68,3 +69,5 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-10-21 publication checkpoint (architecture): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: optional handoff presentation, bounded derived storage, restricted member snapshots and MCP response negotiation extend the existing self-contained CLI; no database/service dependency, new canonical store, native host layout or release change. Historical confidence is unchanged.

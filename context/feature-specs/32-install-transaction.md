@@ -86,3 +86,5 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 - 2026-10-21 publication checkpoint (32): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: SHIP, setup backups, staged install swaps and config schema version remain unchanged. The optional maxDerivedBytes key is preserved through normal config migration. Search-cache schema 2 is separate; older CLI can fall back to canonical search but refuses to overwrite an unsupported cache. No new mandatory runtime or release. Historical confidence and verification records are unchanged.

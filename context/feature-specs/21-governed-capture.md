@@ -56,3 +56,5 @@ confidence: inferred
 - 2026-10-21 publication checkpoint (21): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Local metadata-only capture, inbox, full-hash approval and guarded promotion are unchanged. Foreign queries exclude private capture/quarantine content; explicit inventory counts metadata only. Optional derived failure does not waive approval or trigger capture. Historical confidence and verification records are unchanged.

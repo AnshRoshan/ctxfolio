@@ -82,3 +82,5 @@ updated: 2026-10-21
 - 2026-10-21 publication checkpoint (11): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Ordinary local brief/status/hooks keep their existing advisory checks; adaptive presentation quotes existing diagnostics. The restricted foreign member view deliberately excludes resume cursor, history and pending-path checks; foreign evidence always requires local verification. MCP retains its ordinary local brief response shape. Historical confidence and verification records are unchanged.
