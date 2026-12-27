@@ -1,0 +1,58 @@
+name: website-check
+
+# Read-only checks for proposed website changes; never a Pages deployment.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "tests/website/**"
+      - ".github/workflows/website-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install locked dependencies without install scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: TypeScript and motion lifecycle
+        run: |
+          ./node_modules/.bin/tsc --noEmit
+          node tests/depth-check.mjs
+
+      - name: Build and require a single self-contained HTML artifact
+        run: |
+          npm run build
+          python3 ../tests/website/check-built-site.py --self-test
+
+      - name: Local Chrome browser and studio verification
+        # Native WebGL is attempted with the browser sandbox and default safe
+        # graphics policy. Never enable unsafe SwiftShader on incoming PR code.
+        # The mandatory fallback/interaction suite and native availability are
+        # reported separately; an unavailable GPU is not a fake native pass.
+        env:
+          CTX_CHROME_NO_SANDBOX: '0'
+          CTX_ALLOW_SWIFTSHADER: '0'
+          CTX_REQUIRE_WEBGL: '0'
+        run: node ../tests/website/ci-browser.mjs

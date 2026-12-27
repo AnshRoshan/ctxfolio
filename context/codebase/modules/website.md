@@ -4,7 +4,7 @@ type: module
 status: active
 summary: Static Vite/React product site with frameless native WebGL illustrations, local stills, and interactive documentation
 tags: [website, docs, deploy]
-covers: ["web/**"]
+covers: ["web/**", "tests/website/**", ".github/workflows/website-check.yml"]
 confidence: unverified
 updated: 2026-12-27
 ---
@@ -82,3 +82,22 @@ The existing Pages workflow runs a locked Node 24 website build on main
 pushes that touch `web/**` or the workflow, and on manual dispatch.
 The source branch does not publish anything. Verify a normal deployment's
 exact artifact and public URL separately before claiming it is live.
+
+## Pull-request verification candidate
+
+The dedicated `.github/workflows/website-check.yml` is a read-only, path-filtered
+PR gate, not the existing main Pages publication. It verifies the locked
+website build with dependency install lifecycle scripts disabled, TypeScript,
+the depth lifecycle, one bounded HTML artifact (static asset references),
+and local browser controls. `tests/website/check-built-site.py` uses only the
+Python standard library; `tests/website/ci-browser.mjs` serves the built file on
+loopback and runs the existing CDP tests with isolated browser profiles.
+
+Incoming PRs retain the Chrome sandbox and default safe graphics policy.
+Native pixels are checked when available and the still fallback is explicitly
+reported otherwise; this is not an unconditional hardware/SwiftShader gate.
+Unsafe software rendering or no-sandbox options are rejected for PR events.
+Local verification and source scope are recorded with the testing owner;
+no site content, release, deploy permissions or hosting changed.
+
+The new QA scripts and [contributor guide](../../../docs/website-verification.md) are outside `web/` so a verification-only merge does not trigger the existing Pages path filter.

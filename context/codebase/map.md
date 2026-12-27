@@ -90,3 +90,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-26 scope check: the [derived-search correction](../feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 design-branch fixture review: `tests/check-baseline.mjs` seeds the positive and negative provenance cases inside its disposable clone, rather than requiring existing verification metadata on the real website owner. No CLI source path changed.
+
+- 2026-12-27 website-verification candidate: `tests/website/check-built-site.py` audits the built static HTML, and `tests/website/ci-browser.mjs` orchestrates the existing `web/tests/` CDP proofs. The PR entrypoint is `.github/workflows/website-check.yml`. No website source, CLI entrypoint or shipping boundary changed.

@@ -73,3 +73,5 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-12-27 scoped source review: optional handoff presentation, bounded derived storage, restricted member snapshots and MCP response negotiation extend the existing self-contained CLI; no database/service dependency, new canonical store, native host layout or release change. Historical confidence is unchanged.
 
 - 2026-12-27 design-branch fixture review: the disposable baseline fixture explicitly constructs its synthetic main-reachable provenance record, then tests a candidate-only checkpoint. A real website page may intentionally omit verification metadata; no production provenance or CLI contract is changed.
+
+- 2026-12-27 website-verification candidate: `tests/website/` is developer-only local artifact/browser verification, separate from the portable CLI and existing Pages workflow. The PR check has read-only permissions and no deployment path; moving these tests outside `web/` avoids triggering the Pages directory filter. No runtime contract changed.
