@@ -60,7 +60,11 @@ this review. The earlier dirty snapshot
 `ece5d7c80d2e7b21cbbcc7cfd7e2d5ef55560188533fcb98ccb2daa06d3f1329`
 remains historical and unverified.
 
-## Current source review (2026-12-27)
+## Approved candidate follow-up (2026-12-27)
+
+The newer website preference calls for a purposeful glossy original 3D illustration, a compact hero and clean black dark canvas. The linked-folio sculpture represents the actual source-to-wiki-to-session workflow; the original compilation demo, section anchors, install commands, system/light/dark choices and no-JavaScript text are retained. This is a local candidate, not a published result. The renderer and optional artifact preparation are art-development tools, not CLI or runtime browser dependencies. Live reduced-motion pointer handling now responds to media changes. See [the design contract](../../web/design-system/CONTRACT.md) and [testing](../testing.md#verification-evidence). The prior declared main stamp remains a historical scoped checkpoint; no confidence status is upgraded.
+
+## Prior source review (2026-12-27)
 
 Current checkpoint `4939e19fa97b` is the **editorial context atelier**,
 not the neutral/cobalt direction in the historical brief. The source

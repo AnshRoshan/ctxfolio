@@ -1,5 +1,12 @@
 # Ctxfolio
 
+<div align="center">
+  <img src="web/src/art/folio.webp" width="610" alt="Original 3D illustration of source code, linked context pages and a subsequent session" />
+  <p><strong>Context is compiled, not retrieved.</strong></p>
+  <p>Illustrative source → linked Markdown wiki → next session.</p>
+  <p><a href="https://anshroshan.github.io/ctxfolio/">Website</a> · <a href="#60-second-start">Get started</a> · <a href="docs/README.md">Documentation</a> · <a href="https://github.com/AnshRoshan/ctxfolio/releases">Releases</a></p>
+</div>
+
 **[Live site: anshroshan.github.io/ctxfolio](https://anshroshan.github.io/ctxfolio/)**
 
 A project-local context wiki lets a fresh coding agent recover decisions, contracts and next steps without rediscovering everything. This skill scaffolds that wiki, routes tasks to relevant pages, and flags context that needs review.

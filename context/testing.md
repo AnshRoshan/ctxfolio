@@ -36,6 +36,13 @@ updated: 2026-10-21
 - `node tests/check-truth.mjs` and `node tests/check-versions.mjs` passed current source track consistency (local tag not required). GitHub commit lookup for v2.8.0 resolved to `2def94434574`; that is not verification of the tag workflow or registry release. The static setup command and actual clipboard assertion matched the declared package track. No with/without context benchmark, answer grading, token savings experiment or fresh supported-OS matrix.
 - `node tests/check-baseline.mjs` on untouched main failed strict self-context: one generated facts drift error and three unverified dirty snapshots. The adjacent CLI reliability repair owns generated facts. The three pages received one actual `ctx stamp` operation on clean main-reachable source after review; original snapshot identifiers and historical confidence limitations remain documented. A stamp is a declared source checkpoint, not authenticated identity or semantic proof.
 
+## Candidate linked folio refresh (2026-12-27)
+
+- Fresh merged main base `c18b9cf76ee70552ba7555dfaadc2fe078c196bf`. Locked web dependency install with lifecycle scripts disabled, Vite build and installed TypeScript `--noEmit` passed locally. Output is exactly one HTML file, 552671 bytes, SHA-256 `cad96865a854b1040318b92debe97c2c95eb4b19d8b5af19684e0388d36c44ea`; the new transparent folio WebP is inlined as a data URI. No actual Pages deployment is implied.
+- The genuine Blender 4.3 scene was rendered on two CPU threads and prepared with an offline edge-preserving denoise; the site itself has no new runtime dependency or remote artwork source. The scene is fictional and is not benchmark, customer, or verification evidence.
+- The local `node web/tests/depth-check.mjs` regression passed initial enablement, live reduced-motion listener detach and angle reset, re-enable without duplicate listeners, and cleanup. Current browser proof and any deployment remain separate from this local focused test.
+- Truth/version guards passed; no CLI behavior, package track, privacy scope, release or deployment changed. The old source review above remains evidence of its recorded checkpoint only.
+
 ## Wave 0 completion recheck
 
 - The appended `Wave0` regression filter first observed 12 failures and one passing existing failure-recovery path, then passed all 13 cases after repair (source review and focused run, 2026-10-21).
