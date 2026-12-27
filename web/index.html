@@ -29,7 +29,7 @@
           r.dataset.theme = t;
           r.style.colorScheme = t;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", t === "dark" ? "#171815" : "#f3f1ea");
+          if (meta) meta.setAttribute("content", t === "dark" ? "#000000" : "#f3f1ea");
         } catch (e) {}
       })();
     </script>
@@ -67,9 +67,54 @@
           <p class="hero-kicker">Open source context infrastructure</p>
           <h1>Context is <span>compiled,</span><br />not retrieved.</h1>
           <p>Give coding agents a source-backed markdown wiki, so each session starts with context instead of starting over.</p>
-          <div class="hero-actions"><a class="button button-primary" href="#install">Install the skill <span aria-hidden="true">↗</span></a><a class="button button-secondary" href="https://github.com/AnshRoshan/ctxfolio">Read the source</a></div>
+          <div class="hero-actions"><a class="button button-primary" href="#install">Install the skill <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="button button-secondary" href="https://github.com/AnshRoshan/ctxfolio">Read the source</a></div>
+          <a class="folio-example-link" href="#compile-example">Explore a compilation example <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="workbench" data-depth="3">
+        <figure class="folio-hero" data-depth="3" aria-labelledby="folio-caption">
+          <div class="folio-hero-meta"><span>THE CONTEXT FOLIO</span><span>01 / FROM SOURCE TO SESSION</span></div>
+          <img class="folio-hero-art" src="./src/art/folio.webp" width="900" height="640"
+               alt="Original 3D illustration: fictional source code connects to layered linked Markdown pages and guides the next session." />
+          <figcaption id="folio-caption" class="folio-caption">
+            <span><i class="folio-source"></i> Source</span>
+            <span><i class="folio-wiki"></i> Compiled wiki</span>
+            <span><i class="folio-session"></i> Next session</span>
+            <small>Fictional illustration</small>
+          </figcaption>
+        </figure>
+      </section>
+      <section class="project-facts" aria-label="Project facts">
+        <div class="facts-inner"><dl class="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-7 sm:grid-cols-4">
+                <div>
+                  <dt class="running text-fg-3">release</dt>
+                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest">latest release</a></dd>
+                </div>
+                <div>
+                  <dt class="running text-fg-3">tests</dt>
+                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">run evidence</a></dd>
+                </div>
+                <div>
+                  <dt class="running text-fg-3">CLI dependencies</dt>
+                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">0</dd>
+                </div>
+                <div>
+                  <dt class="running text-fg-3">license</dt>
+                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">MIT</dd>
+                </div>
+              </dl>
+              <p class="mt-4 font-mono text-[11.5px] text-fg-3">
+                Node 22/24, per <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/package.json">runtime declarations</a>. Supported-platform results: <a href="#proof">published baseline</a>.
+              </p><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest" class="release-link">Release <span id="release-chip">v2.8.0</span></a></div>
+      </section>
+
+      <section id="compile-example" class="compile-example">
+        <div class="compile-example-inner">
+          <div class="compile-example-copy">
+            <p class="hero-kicker">02 / Interactive example</p>
+            <h2>See a wiki page take shape.</h2>
+            <p>Follow a fictional source change through read, review, update, and stamp. Explore the actual example controls. No CLI command or repository access runs here.</p>
+            <a class="button button-secondary" href="#install">Install the skill <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+          </div>
+          <div class="workbench" data-depth="3">
           <div class="workbench-title"><span class="workbench-name">The context workspace</span><span class="demo-label">Interactive, synthetic example</span></div>
           <div class="workbench-flow" aria-label="Source to reusable context"><span><b>Source code</b><code>src/auth/**</code></span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-current"><b>Compiled wiki</b><code>context/</code></span><span class="flow-arrow" aria-hidden="true">→</span><span><b>Next session</b><code>read · verify · continue</code></span></div>
           <div data-island="page">
@@ -112,29 +157,7 @@ updated: 2026-10-02
                 </div>
               </div>
         </div>
-      </section>
-      <section class="project-facts" aria-label="Project facts">
-        <div class="facts-inner"><dl class="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-7 sm:grid-cols-4">
-                <div>
-                  <dt class="running text-fg-3">release</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest">latest release</a></dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">tests</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">run evidence</a></dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">CLI dependencies</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">0</dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">license</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">MIT</dd>
-                </div>
-              </dl>
-              <p class="mt-4 font-mono text-[11.5px] text-fg-3">
-                Node 22/24, per <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/package.json">runtime declarations</a>. Supported-platform results: <a href="#proof">published baseline</a>.
-              </p><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest" class="release-link">Release <span id="release-chip">v2.8.0</span></a></div>
+        </div>
       </section>
 
       <!-- ================================================================ thesis

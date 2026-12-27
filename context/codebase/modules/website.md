@@ -20,7 +20,7 @@ verified_by_type: agent
 - The public site lives in `web/`: a static document with React islands, built by Vite. Its current editorial context-atelier direction is documented in [the design contract](../../../web/design-system/CONTRACT.md) and [the built design record](../../../web/DESIGN.md).
 - A source and browser review of main checkpoint `4939e19fa97b` on 2026-12-27 confirmed the built/deployed artifact identity, current design and scoped behaviors. [Current website testing evidence](../../testing.md#current-website-source-review-2026-12-27) owns the observed results, caveats and deployment run.
 - Static content and fallbacks remain useful without JavaScript. Demo data, confidence metadata, legacy transcripts and cost inputs are illustrative, not measured answer quality, security or performance.
-- The current visual depth is CSS perspective and native pointer interaction, not WebGL, a 3D model or a canvas animation. Reduced-motion startup and manual controls work; live preference changes have a pointer-motion limitation documented below.
+- Candidate folio refresh: the compact hero uses a genuine original Blender-rendered sculpture at `web/src/art/folio.webp` (fictional source, layered wiki, next session); browser motion is optional CSS perspective, not live WebGL. The existing compilation controls move immediately below the hero. Dark canvas is pure black. The source fixes live motion preference changes by detaching pointer listeners and resetting depth; the previous limitation remains documented for the older checkpoint.
 
 ## Why it is built, not static
 
@@ -47,7 +47,7 @@ guaranteed to make zero network requests.
 | Contract | Rule |
 |---|---|
 | No JavaScript | Core product copy and readable, illustrative fallbacks live in `web/index.html`. The theme control and enhanced demo interactions require JavaScript. |
-| Reduced motion | Honor reduced-motion preference; retain functional manual controls. The initial reduced-motion path stops demo autoplay and disables pointer listener registration. See the live preference limitation below. |
+| Reduced motion | Honor reduced-motion preference; retain functional manual controls. Startup and live reduced-motion changes disable pointer listener registration, reset angles and remove resting perspective; manual controls remain. The 4939e19 review below records the earlier limitation. |
 | Off screen | `CompiledPage` uses `useOnScreen` and a timer; its autoplay is gated by intersection and cleaned up offscreen. Do not generalize that contract to every timer. |
 | Contrast | Aim for WCAG AA text and applicable non-text contrast. Selected palette pair results and scope limits belong to the current testing evidence, not a site-wide conformance assertion. |
 | Facts | Current runtime/version/dependency declarations come from their manifests/CLI; measured test/build/deploy results link [testing evidence](../../testing.md#verification-evidence). Examples and cost assumptions stay visibly illustrative or legacy and explicitly unmeasured. |
@@ -62,12 +62,13 @@ guaranteed to make zero network requests.
 | `web/src/fonts.css` | four self-hosted Fontsource WOFF2 faces, from three font families |
 | `web/src/lib/theme.ts` | light/system/dark choice, session/persistent state and resolved token event |
 | `web/src/lib/motion.ts` | reduced-motion and intersection hooks, reveal observer, scroll spy and optional public badge fetches |
-| `web/src/lib/depth.ts` | `startDepthScenes`, pointer-driven tilt through CSS custom properties |
+| `web/src/lib/depth.ts` | `startDepthScenes`, pointer tilt with live media-query registration/reset/cleanup |
+| `web/src/art/folio.webp`, `web/scripts/render-folio.py`, `web/scripts/prepare-folio.py` | original local Blender sculpture, optional offline preparation, embedded poster |
 | `web/src/data/transcripts.ts`, `web/src/data/page.ts` | synthetic CLI, ledger and compiled-wiki fixtures and cost assumptions |
 | `web/src/islands/` | compiled-page phases, Stop hook, CLI, ledger, cost chart and theme control |
 | `web/src/App.tsx` | registry for page, hook, cli, ledger, cost, copybtn, theme; app mount and pagehide cleanup |
 
-## Current visual direction
+## Reviewed prior visual direction (main 4939e19)
 
 The source at `4939e19fa97b` is a warm editorial publication with
 Cormorant Garamond display type, Geist body and Geist Mono code, paper/light

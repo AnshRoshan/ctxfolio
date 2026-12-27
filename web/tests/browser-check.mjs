@@ -46,12 +46,14 @@ async function capture(name, clip) {
 async function inspect(width) {
   const values = await evaluate(`(() => {
     const cta = document.querySelector('.hero-actions .button');
-    return { width: innerWidth, scrollWidth: document.documentElement.scrollWidth, ctaBottom: cta.getBoundingClientRect().bottom,
+    const art = document.querySelector('.folio-hero-art');
+    return { artReady: art?.complete && art?.naturalWidth === 900, background: getComputedStyle(document.body).backgroundColor, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, ctaBottom: cta.getBoundingClientRect().bottom,
       font: getComputedStyle(document.body).fontFamily, theme: document.documentElement.dataset.theme,
       consoleBg: getComputedStyle(document.querySelector('[data-island="cost"] > div')).backgroundColor,
       headingColor: getComputedStyle(document.querySelector('#thesis h2')).color,
       deadAnchors: [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.hash) };
   })()`);
+  assert(values.artReady, 'Local brand sculpture did not decode');
   assert(values.scrollWidth <= width, `Page overflow at ${width}: ${JSON.stringify(values)}`);
   assert(values.ctaBottom < 850, `Hero CTA not immediately visible at ${width}`);
   assert.equal(values.deadAnchors.length, 0, 'Broken fragment navigation');
@@ -104,6 +106,7 @@ await send('Page.reload');
 await new Promise(resolve => setTimeout(resolve, 400));
 checks.dark = await inspect(1440);
 assert.equal(checks.dark.theme, 'dark', 'Theme choice did not survive reload');
+assert.equal(checks.dark.background, 'rgb(0, 0, 0)', 'Dark website canvas is not pure black');
 assert.notEqual(checks.dark.headingColor, checks.desktop.headingColor, 'Dark-mode utility colors did not update');
 await capture('desktop-dark.png', { x: 0, y: 0, width: 1440, height: 1000, scale: 1 });
 await evaluate('document.querySelectorAll(".theme-control button")[0].click()');
@@ -126,11 +129,19 @@ await load(1440);
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'light' }] });
 await send('Page.reload');
 await new Promise(resolve => setTimeout(resolve, 700));
-const bench = await evaluate('(() => { const r = document.querySelector(".workbench").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
+await evaluate('document.querySelector(".workbench").scrollIntoView({block:"center",behavior:"instant"}); true');
+const bench = await evaluate('(() => { const r = document.querySelector(".workbench").getBoundingClientRect(); return { x: r.left + r.width * .82, y: r.top + r.height / 2 }; })()');
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...bench });
 const depth = await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry")');
 assert.notEqual(depth, '0deg', 'Pointer depth did not respond');
 checks.depth = 'pointer tilt with CSS 3D perspective';
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
+await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+assert.equal(await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry").trim()'), '0deg', 'Live reduced-motion did not reset pointer angle');
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x:bench.x - 40, y:bench.y });
+assert.equal(await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry").trim()'), '0deg', 'Pointer motion remained active after live reduce');
+assert.equal(await evaluate('getComputedStyle(document.querySelector(".workbench")).transform'), 'none', 'Reduced-motion resting perspective remained active');
+checks.liveReducedMotion = 'listener removed, variable reset, static perspective';
 await capture('desktop-motion.png', { x: 0, y: 0, width: 1440, height: 1000, scale: 1 });
 await evaluate('window.scrollTo(0,0)');
 assert.equal(errors.length, 0, `Uncaught browser errors: ${errors.join('; ')}`);

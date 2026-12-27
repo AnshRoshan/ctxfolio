@@ -18,6 +18,8 @@ verified_by_type: agent
 
 ## TL;DR
 
+- 2026-12-27 candidate follow-up: README and hero illustration clarify the existing workflow without invented results, users, or performance metrics. The source-to-wiki-to-session graphic is fictional, and the actual demo remains synthetic. Version mapping and truthful install/runtime declarations are unchanged. See [website owner](../codebase/modules/website.md). The older clean main provenance stamp remains historical.
+
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Historical completion dates/evidence/checks are retained, not reverified. Source: dated evidence/checklist below and ../testing.md#verification-evidence.
 
 - Goal: every current user-facing count, runtime, release, verification statement and example label has a truthful owner or measured source.
