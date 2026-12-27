@@ -197,7 +197,8 @@ const old=cp.execFileSync;cp.execFileSync=function(bin,args,opts){if(bin==='git'
     assert.equal(brief.data.federation[0].state,'ready',brief.out);assert.equal(brief.data.federation[0].freshness,'declared-stale');assert.equal(brief.data.federation[0].result.authority,'untrusted-member-wiki');
     const row=brief.data.federation[0].result.pages.find(p=>p.page==='context/shared-contract.md');assert(row);assert(row.verificationRequired&&row.declaredStale);assert(row.truncated&&row.title.length===240&&row.summary.length===512);assert(!('tldr'in row)&&!('changedSources'in row)&&!('provenance'in row));assert(!('resumeCursor'in brief.data.federation[0].result)&&!('alwaysRead'in brief.data.federation[0].result)&&!('profile'in brief.data.federation[0].result)&&!('handoff'in brief.data.federation[0].result));
     const search=json(root,['search','MemberEvidence','--federate']);assert.equal(search.code,0,search.out);assert.equal(search.data.federation[0].result.authority,'untrusted-member-wiki');assert(search.data.federation[0].result.results.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));
-    for(const output of [stat.out,brief.out,search.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
+    const shared=json(root,['federation','brief','MemberEvidence','--budget','100000']);assert.equal(shared.code,0,shared.out);assert(shared.data.selection.rows.some(p=>p.scope==='m'&&p.selected&&p.evidence.verificationRequired));
+    for(const output of [stat.out,brief.out,search.out,shared.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
     const direct=json(member,['brief','MemberEvidence','--federation-member','--limit','5'],src);
     assert.equal(direct.code,0,direct.out);assert(!('profile' in direct.data)&&!('handoff' in direct.data));
     fs.unlinkSync(cfg);fs.linkSync(raw,cfg);
@@ -500,6 +501,55 @@ test('29 federation status: total wiki bytes are bounded across members, depth i
   assert(total.data.members.slice(0,4).reduce((n,m)=>n+m.snapshotBytes,0)<=total.data.limits.totalBytes);
   const member=path.join(root,'member-0');let deep=path.join(member,'context');for(let i=0;i<17;i++){deep=path.join(deep,'nested');fs.mkdirSync(deep);}
   federationMembers(root,[['deep','member-0']]);const depth=json(root,['federation','status']);assert.notEqual(depth.code,0);assert.equal(depth.data.members[0].state,'limit');assert(!depth.out.includes(deep));
+});
+test('29 federation shared-budget: caller policy, round-robin root evidence, exact costs and explicit omissions',root=>{
+  const consumer=path.join(root,'consumer'), api=path.join(root,'api'), sdk=path.join(root,'sdk'), unrelated=path.join(root,'private');
+  federationRepo(consumer,'SharedNeedle SharedNeedle SharedNeedle consumer uses API v2.');federationRepo(api,'SharedNeedle SharedNeedle SharedNeedle API owns v1.');federationRepo(sdk,'SharedNeedle SharedNeedle SharedNeedle SDK depends on API.');federationRepo(unrelated,'SharedNeedle UnlistedPrivateSentinel.');
+  const marker='SharedNeedle '+ '界'.repeat(220);
+  for(const member of [consumer,api,sdk]){
+    const file=path.join(member,'context/shared-contract.md');
+    fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/^summary: (.+)$/m,'summary: $1 '+marker));
+  }
+  for(let i=0;i<7;i++)page(api,'z-api-related-'+i,'SharedNeedle extra API fact.');
+  page(consumer,'z-consumer-related','SharedNeedle secondary consumer fact.');page(sdk,'z-sdk-related','SharedNeedle secondary SDK fact.');
+  const sdkWiki=path.join(sdk,'context/shared-contract.md');fs.writeFileSync(sdkWiki,fs.readFileSync(sdkWiki,'utf8').replace('status: active','status: stale'));
+  fs.writeFileSync(path.join(api,'private-source.ts'),'ForeignDirtySentinel');
+  federationMembers(consumer,[['api','../api'],['sdk','../sdk']]);
+  const packet=(opts=[])=>json(consumer,['federation','brief','SharedNeedle',...opts]);
+  const full=packet(['--budget','100000','--limit','6']);assert.equal(full.code,0,full.out);const d=full.data;
+  assert.equal(d.ok,true);assert.equal(d.operation,'brief');assert.equal(d.packetVersion,1);assert.equal(d.output.usedBytes,Buffer.byteLength(full.out,'utf8'));assert(d.output.usedBytes<=d.output.maxBytes);
+  assert.deepEqual(d.scopes.map(s=>s.repository),['@caller','api','sdk']);assert(d.scopes.every(s=>/^sha256:[a-f0-9]{64}$/.test(s.revision)));assert(d.scopes[1].candidateOmissions>=3);assert.equal(d.scopes[2].freshness,'declared-stale');
+  assert.deepEqual(d.mandatory.map(p=>p.page),['AGENTS.md','context/index.md','memory.md']);
+  const expectedTokens=p=>Math.ceil(fs.readFileSync(p,'utf8').length/4);
+  assert.equal(d.readBudget.mandatoryTokens,d.mandatory.reduce((n,p)=>n+expectedTokens(path.join(consumer,p.page)),0));
+  const chosen=d.selection.rows.filter(p=>p.selected);assert.deepEqual(chosen.slice(0,3).map(p=>p.scope),['@caller','api','sdk']);assert.equal(chosen.length,6);assert.equal(d.selection.selected,6);
+  const roots={'@caller':consumer,api,sdk};for(const row of d.selection.rows)assert.equal(row.estimatedPageTokens,expectedTokens(path.join(roots[row.scope],row.page)));
+  assert.equal(d.readBudget.totalEstimatedTokens,d.readBudget.mandatoryTokens+chosen.reduce((n,p)=>n+p.estimatedPageTokens,0));
+  const collisions=chosen.filter(p=>p.page==='context/shared-contract.md');assert.equal(collisions.length,3);assert(collisions.every(p=>p.sameRelativePath&&p.evidence.verificationRequired));assert(collisions.some(p=>p.scope==='api'&&p.evidence.summary.includes('API owns v1')));assert(collisions.some(p=>p.scope==='@caller'&&p.evidence.summary.includes('consumer uses API v2')));
+  assert(!full.out.includes('UnlistedPrivateSentinel')&&!full.out.includes('ForeignDirtySentinel'));assert(!full.out.includes(root));
+  assert.deepEqual(packet(['--budget','100000','--limit','6']).data,d);
+  const minCost=Math.min(...d.selection.rows.map(p=>p.estimatedPageTokens));
+  const read=packet(['--budget',String(d.readBudget.mandatoryTokens+minCost),'--limit','55']);assert.equal(read.code,0,read.out);assert(read.data.readBudget.totalEstimatedTokens<=read.data.readBudget.limitTokens);assert(read.data.selection.rows.some(p=>p.reason==='read-budget'));assert(read.data.selection.rows.some(p=>p.selected));
+  const count=packet(['--budget','100000','--limit','1']);assert.equal(count.data.selection.selected,1);assert(count.data.selection.rows.some(p=>p.reason==='result-limit'));
+  const empty=packet(['--budget',String(d.readBudget.mandatoryTokens),'--limit','55']);assert.equal(empty.data.selection.selected,0);
+  const byteCap=empty.data.output.usedBytes+450;
+  const small=packet(['--budget','100000','--limit','55','--max-bytes',String(byteCap)]);assert.equal(small.code,0,small.out);assert.equal(small.data.output.usedBytes,Buffer.byteLength(small.out,'utf8'));assert(small.data.output.usedBytes<=byteCap);assert(small.data.selection.rows.some(p=>p.reason==='output-budget'));assert.equal(small.data.selection.rows.length,d.selection.rows.length);
+  const tooSmall=packet(['--budget','100000','--max-bytes','1024']);assert.notEqual(tooSmall.code,0);assert(tooSmall.data.error.includes('metadata'));assert(!tooSmall.data.selection);assert.equal(tooSmall.data.output.usedBytes,Buffer.byteLength(tooSmall.out,'utf8'));assert(tooSmall.data.output.usedBytes<=1024);
+  const legacy=json(consumer,['brief','SharedNeedle','--federate']);assert.equal(legacy.code,0,legacy.out);assert(legacy.data.federation[0].result.pages.every(p=>!('estimatedPageTokens'in p)));assert(!('candidateOmissions'in legacy.data.federation[0].result));
+  for(const member of [api,sdk,consumer,unrelated]){assert(!fs.existsSync(path.join(member,'context/.search-index.json')));assert(!fs.existsSync(path.join(member,'context/.indexes')));}
+});
+test('29 federation shared-budget: missing/unverified/overflow caller mandatory STOP and partial unavailable roots',root=>{
+  const caller=path.join(root,'caller'), api=path.join(root,'api');federationRepo(caller,'SharedStop caller fact.');federationRepo(api,'SharedStop API fact.');federationMembers(caller,[['api','../api'],['missing','../missing']]);
+  const run=(budget='100000')=>json(caller,['federation','brief','SharedStop','--budget',budget]);
+  const partial=run();assert.equal(partial.code,0,partial.out);assert.equal(partial.data.ok,false);assert.equal(partial.data.scopes[2].state,'unavailable');assert(partial.data.selection.rows.some(p=>p.scope==='api'&&p.selected));
+  const cfg=path.join(caller,'context/.ctx.json'), orig=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'missing.md']}));let r=run();assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='missing.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.every(s=>s.queryState==='not-run-caller-stop'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md'],pageExcludes:[...(orig.pageExcludes||['context/raw/','context/designs/','context/screenshots/','context/archive/','context/agents/','context/index.md','context/log.md','context/current-issues.md','context/issues.local.md','context/README.md']),'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify(orig));r=run('1');assert(r.data.stop.includes('caller-mandatory-over-budget'));assert(r.data.mandatory.some(p=>p.role==='caller-policy'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(path.join(caller,'custom.md'),'A caller-authored knowledge claim.');fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'custom.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='custom.md'&&p.verificationRequired));
+  fs.writeFileSync(cfg,JSON.stringify(orig));fs.unlinkSync(path.join(caller,'context/index.md'));r=run();assert.equal(r.code,0,r.out);assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='context/index.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.some(s=>s.repository==='api'&&s.state==='ready'));
+  for(const bad of [['federation','brief','SharedStop'],['federation','brief','SharedStop','--budget','-1'],['federation','brief','SharedStop','--budget','100','--max-bytes','100'],['federation','brief','SharedStop','--budget','100','--profile','guided']])assert.notEqual(json(caller,bad).code,0);
 });
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');
