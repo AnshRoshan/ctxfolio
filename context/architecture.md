@@ -13,6 +13,8 @@ confidence: inferred
 
 ## TL;DR
 
+- 2026-12-27: The development-only baseline fixture carries the source checkout's actual main provenance into its local clone. This repairs detached-CI history transport, not CLI or runtime contract behavior; see [testing](testing.md#baseline-and-release-gates).
+
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Current claims remain inferred, not finally verified. Source: scripts/ctx.mjs profile/scaffold flow; existing Evidence section.
 
 - The skill compiles project-local knowledge and shared agent resources into routable markdown and native host adapters.
