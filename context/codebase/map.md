@@ -64,6 +64,7 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
 | change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
+| change portable context packets | `packetRequest` + `createContextPacket` + `finalizePacket`; optional MCP `packet` tool; references/context-routing.md and tests/context-packet.mjs |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
 | inspect derived budgets and compact cache | derivedWritePlan / generatedPathStat / searchIndex / commands.storage |

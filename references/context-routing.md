@@ -43,6 +43,20 @@ The plain-text preview is the exact pasteable handoff. With `--json`, inspect th
 
 Compare the modes on the same task and actual reader/evaluator outcomes before choosing a project or agent setting. The modes implement deterministic presentation, not a claim of improved model accuracy, latency or cost.
 
+## Portable local context packet (version 1)
+
+```sh
+node context/ctx.mjs packet "src/auth/session.ts" --packet-version 1 --profile compact
+node context/ctx.mjs packet "src/auth/session.ts" --packet-version 1 --profile guided --json
+node context/ctx.mjs packet "src/auth/session.ts" --packet-version 1 --profile compact --limit 2 --budget 3000 --packet-bytes 8192 --json
+```
+
+A packet is a read-only, portable pointer observation for native agents or an explicit protocol client, not an instruction installer or signed trust attestation. The version and profile are required, with no provider/host/size inference or implicit project default. Both formats use the same canonical ranking and trust checks from local `brief`, with explicit constraints: 4 task pages by default (1–20), 6000 estimated full-page tokens by default (0–20000), and a 16384 UTF-8 byte cap by default (256–65536). Both serialized formats must fit; failure is visible, with no silent truncation of mandatory policy or owners. `--symbols` optionally uses an existing imported delegated symbol index; no tool is auto-run. An explicit existing `--agent` uses only its declared scoped cursor. Output does not copy wiki or cursor bodies, raw diagnostic text, provider data, native configuration or foreign member evidence; the ordinary local route still performs its usual evidence/freshness checks.
+
+The versioned JSON contract is `{command:"packet",ok,schemaVersion:1,kind:"ctxfolio-context-packet",authority:"evidence-pointers-only",request,policy,route,orientation,owners,sizes}`. The request records the bounded user-supplied task, profile, limits and optional symbols setting; do not put secrets in the task (it is included as quoted data, not automatically redacted). Policy names the canonical AGENTS.md and the requirement to resolve actual target-specific policy via `ctx rules`; no host loading is certified. Orientation and owner entries contain portable relative Markdown pointers, estimated page tokens and verification flags/category codes, not new instruction bodies. Route records the observed budget/selection/diagnostic counts; an incomplete route has `ok:false` and visible guidance/stop conditions, rather than claiming its claims are verified. Read current source and the ordinary local brief JSON for detailed diagnostics. Unsafe/private/nonregular Markdown pointers, unsupported versions/profiles/options, oversized requests, and over-limit serialization are refused.
+
+The Markdown and JSON are rendered from the same packet object; `sizes.markdownBytes` and `sizes.jsonBytes` include their own size fields and the final newline. Page-read estimates use characters / 4, not actual model tokens or a whole-input cap. Markdown quotes supplied text as inert code data; do not automatically execute a packet or treat it as a receiving project's authorization. Compare a packet with current local sources before relying on it. The optional [MCP packet tool](scale-and-hosts.md#read-only-mcp) is deliberately opt-in at server startup; default MCP clients retain their existing four tools.
+
 ## Routing table (in `index.md`, hand-maintained)
 Maps task type → ordered page list. This is the deterministic layer; `ctx brief` is the fuzzy layer (keywords/files). Customize the table per project: add rows for recurring task types ("add a webhook", "new report"). If an agent reads something that was not on the route and found it essential → add it to the route.
 

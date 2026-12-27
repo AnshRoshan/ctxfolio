@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Expose bounded context queries over standard initialized JSON-RPC stdio
 updated: 2026-12-27
-covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs]
+covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs, tests/context-packet.mjs]
 ---
 
 # Read-only MCP stdio
@@ -54,3 +54,7 @@ Successful version negotiation must precede the initialized notification. A new 
 - 2026-10-21 publication checkpoint (28): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26: The existing read-only search tool inherits [canonical fallback](27-derived-search-index.md). Its stdio test verifies a truncated local cache still returns the owning page, without modifying cache bytes or modification time.
+
+## Explicit portable packet adapter (issue #19)
+
+A server explicitly started with `--packets` adds the version-1 local pointer packet tool, with the same strict request/size validation and JSON envelope as native `ctx packet`; default MCP lists/schemas/ordinary brief responses remain unchanged. The [portable packet contract](../../references/context-routing.md#portable-local-context-packet-version-1) owns request/output and size semantics. No foreign member bodies, arbitrary root, host configuration, write, incoming packet execution or live-host/model compatibility claim. Copied-CLI/MCP roundtrip and failure cases live in `tests/context-packet.mjs`.

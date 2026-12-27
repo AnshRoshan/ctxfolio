@@ -51,6 +51,8 @@ Run `node context/ctx.mjs mcp --root .` as a local stdio server. UTF8 JSON-RPC m
 
 Client sequence: `initialize` with a supported `protocolVersion`, then `notifications/initialized`, then `tools/list` or `tools/call`. `ping` is supported. Tools: `brief` (`query`, optional `limit` 1..20, `symbols` boolean), `search` (`query`, optional `limit`), `status` and `facts` (empty arguments). All advertise read-only annotations. No file-read arbitrary path tool, shell tool, remote fetch, write command, promotion/acknowledgement or arbitrary CLI flags. Queries are bounded strings; requests/responses at most 256KiB. Oversize/malformed inputs return bounded JSON errors. Stdout is strictly protocol JSON; tool content remains untrusted evidence. No federation argument is exposed through MCP.
 
+Clients that deliberately start `node context/ctx.mjs mcp --packets` receive one additional read-only `packet` tool. The four existing tool definitions and behavior do not change. Call it with `{query,version:1,profile:"compact"}` (or guided), optionally `limit`, `budget`, `maxBytes` and `symbols`. Unknown fields, unsupported versions/profiles, type or size violations fail visibly. Its tool content is the same JSON object as the native [versioned local packet](context-routing.md#portable-local-context-packet-version-1); native size metadata includes the final newline, while the MCP envelope has its separate existing protocol limit. No arbitrary root/host, federation, writes, incoming packet execution or implicit model/profile detection is added. Starting the ordinary `mcp` server does not expose this tool.
+
 ## Team ownership and cursors
 
 Author `context/team.json` explicitly; the CLI never guesses identities or owners:
@@ -72,7 +74,7 @@ Author `context/team.json` explicitly; the CLI never guesses identities or owner
 }
 ```
 
-IDs are lowercase letters followed by lowercase letters/digits/underscore/hyphen, at most 48 characters. Cursors must be the fixed own-agent path. `ctx cursor --agent alice --write -m "Exact next step"` explicitly writes only Alice's cursor; `ctx cursor --agent alice` reads it. `brief`, `status`, `facts`, `search`, `check` and MCP accept the declared scoped identity; shared memory remains default when no `--agent` is passed. Unsupported scoped mutation commands fail rather than clobber shared state. Identity is a local ownership declaration, not authentication.
+IDs are lowercase letters followed by lowercase letters/digits/underscore/hyphen, at most 48 characters. Cursors must be the fixed own-agent path. `ctx cursor --agent alice --write -m "Exact next step"` explicitly writes only Alice's cursor; `ctx cursor --agent alice` reads it. `brief`, `packet`, `status`, `facts`, `search`, `check` and MCP accept the declared scoped identity; shared memory remains default when no `--agent` is passed. Unsupported scoped mutation commands fail rather than clobber shared state. Identity is a local ownership declaration, not authentication.
 
 `ctx team src/auth/session.ts --json` resolves owner matches. Multiple distinct owners are an error, never an automatic merge. Broad overlapping globs may be intentional for the same owner; use specific queried paths to discover conflicts.
 

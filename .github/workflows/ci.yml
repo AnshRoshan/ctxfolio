@@ -34,12 +34,15 @@ jobs:
           node --check scripts/ctx.mjs
           node --check tests/run.mjs
           node --check tests/trust-interop.mjs
+          node --check tests/context-packet.mjs
           node --check tests/features22-29.mjs
           node --check tests/context-efficiency.mjs
       - name: Self-test the ctx CLI
         run: node tests/run.mjs
       - name: Verify host-neutral read-only MCP trust boundary
         run: node tests/trust-interop.mjs
+      - name: Verify portable context packet native and opt-in MCP roundtrip
+        run: node tests/context-packet.mjs
       - name: Verify portable bounded storage and federation
         run: node tests/features22-29.mjs
       - name: Verify symlink injection through an aliased temporary root
