@@ -3656,17 +3656,19 @@ function storageProblem(reason) {
   e.storageReason = reason;
   return e;
 }
-function storagePathStat(local) {
-  // Deliberately stricter than general project paths: no symbolic-link component,
-  // including the project root/parents, and no secret or traversal aliases.
+function storagePathStat(local, strictRoot = true) {
+  // Inventory requires a physical declared root. Existing generated search/symbol
+  // APIs also support a caller alias to that authorized project (e.g. macOS temp
+  // paths); resolve that root once, but never follow an alias beneath it.
   const names = typeof local === 'string' ? local.split('/') : [];
   if (!names.length || local.length > 1024 || /[\\\x00-\x1f\x7f]/.test(local) ||
       path.isAbsolute(local) || /^[A-Za-z]:/.test(local) ||
       names.some((n) => !n || n === '.' || n === '..' || /^\.env/i.test(n))) throw storageProblem('unsafePath');
-  let abs = ROOT, last;
+  let abs, last;
   try {
-    const root = fs.lstatSync(ROOT);
-    if (!root.isDirectory() || root.isSymbolicLink() || path.relative(ROOT, fs.realpathSync(ROOT)) !== '') throw storageProblem('unsafeRoot');
+    const physicalRoot = fs.realpathSync(ROOT);
+    if (!fs.statSync(physicalRoot).isDirectory() || (strictRoot && (fs.lstatSync(ROOT).isSymbolicLink() || path.relative(ROOT, physicalRoot) !== ''))) throw storageProblem('unsafeRoot');
+    abs = physicalRoot;
     for (let i = 0; i < names.length; i++) {
       abs = path.join(abs, names[i]);
       try { last = fs.lstatSync(abs, { bigint: true }); }
@@ -3674,7 +3676,7 @@ function storagePathStat(local) {
       if (last.isSymbolicLink()) throw storageProblem('symlink');
       if (i + 1 < names.length && !last.isDirectory()) throw storageProblem('nonRegular');
     }
-    if (!pathInside(ROOT, abs) || path.relative(abs, fs.realpathSync(abs)) !== '') throw storageProblem('unsafePath');
+    if (!pathInside(physicalRoot, abs) || path.relative(abs, fs.realpathSync(abs)) !== '') throw storageProblem('unsafePath');
     if (!last.isDirectory() && !last.isFile()) throw storageProblem('nonRegular');
     fs.accessSync(abs, fs.constants.R_OK | (last.isDirectory() ? fs.constants.X_OK : 0));
     return { abs, stat: last };
@@ -3683,6 +3685,7 @@ function storagePathStat(local) {
     throw storageProblem('unreadable');
   }
 }
+const generatedPathStat = (local) => storagePathStat(local, false);
 function derivedBudget() {
   if (CONFIG_ERROR) throw new DerivedStorageError(CONFIG_ERROR);
   const value = CONFIG.maxDerivedBytes === undefined ? MAX_DERIVED_BYTES : CONFIG.maxDerivedBytes;
@@ -3708,7 +3711,7 @@ function managedStorage({ derivedOnly = false, delegated = false, targets = new 
   const visit = (local, depth, missingReason = null, rootKind = null) => {
     if (stopped) return;
     try {
-      const { abs, stat } = storagePathStat(local);
+      const { abs, stat } = storagePathStat(local, !derivedOnly);
       if (!stat) { if (missingReason) issue(missingReason); return; }
       const expectedKind = local === SEARCH_FILE || local === SYMBOL_FILE ? 'file' : local === INDEX_DIR ? 'directory' : rootKind;
       if ((expectedKind === 'file' && !stat.isFile()) || (expectedKind === 'directory' && !stat.isDirectory())) { issue('nonRegular'); return; }
@@ -3729,6 +3732,8 @@ function managedStorage({ derivedOnly = false, delegated = false, targets = new 
       const dir = fs.opendirSync(abs, { bufferSize: 32 });
       const names = [];
       try {
+        const reopened = storagePathStat(local, !derivedOnly).stat;
+        if (!reopened || reopened.dev !== stat.dev || reopened.ino !== stat.ino) { issue('changed'); return; }
         for (;;) {
           if (entries >= STORAGE_ENTRY_LIMIT) { issue('entryLimit'); stopped = true; return; }
           const item = dir.readSync();
@@ -3758,19 +3763,23 @@ function derivedWritePlan(plans) {
   const targets = new Set(plans.map((p) => p.file));
   if (targets.size !== plans.length) throw new DerivedStorageError('duplicate generated storage target');
   for (const plan of plans) {
-    const { stat } = storagePathStat(plan.file);
+    const { stat } = generatedPathStat(plan.file);
     if (stat && !stat.isFile()) throw storageProblem('nonRegular');
     if (Buffer.byteLength(plan.text) > MAX_DERIVED_BYTES) throw new DerivedStorageError('generated artifact exceeds the ' + MAX_DERIVED_BYTES + '-byte file limit');
   }
   const existing = managedStorage({ derivedOnly: true, targets });
   if (!existing.complete) throw new DerivedStorageError('derived storage inventory incomplete; inspect ctx storage before rebuilding');
   let projected = existing.total.bytes;
-  for (const plan of plans) projected += Buffer.byteLength(plan.text) - (existing.targetSizes.get(plan.file) || 0);
+  const deltas = new Map();
+  for (const plan of plans) {
+    const delta = Buffer.byteLength(plan.text) - (existing.targetSizes.get(plan.file) || 0);
+    deltas.set(plan.file, delta);
+    projected += delta;
+  }
   if (!Number.isSafeInteger(projected) || projected > budget) throw new DerivedStorageError('derived storage budget exceeded: projected ' + projected + ' bytes, cap ' + budget + ' bytes; no generated files written');
   // Shrink replacements before growing others so the managed, named artifacts
   // do not temporarily exceed the fused cap while migrating a large old index.
-  const delta = (p) => Buffer.byteLength(p.text) - (existing.targetSizes.get(p.file) || 0);
-  plans.sort((a, b) => delta(a) - delta(b) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  plans.sort((a, b) => deltas.get(a.file) - deltas.get(b.file) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   return { projectedBytes: projected, maxDerivedBytes: budget };
 }
 commands.storage = () => {
@@ -3804,7 +3813,7 @@ function validateSymbol(row) {
   return { name: row.name, file: rel(abs), line: row.line ?? null, kind: typeof row.kind === 'string' ? row.kind.slice(0, 80) : '' };
 }
 function symbolIndex() {
-  const { abs: file, stat } = storagePathStat(SYMBOL_FILE);
+  const { abs: file, stat } = generatedPathStat(SYMBOL_FILE);
   if (!stat) return { symbols: [], missing: true };
   const data = JSON.parse(boundedRead(file));
   if (data.schema !== 1 || !Array.isArray(data.symbols) || data.symbols.length > 10000) throw new Error('invalid delegated symbol index');
@@ -3850,7 +3859,7 @@ commands.symbols = () => {
       const symbols = [...new Map(rows.map((r) => [JSON.stringify(r), r])).values()].sort((a,b) => a.name.localeCompare(b.name) || a.file.localeCompare(b.file) || (a.line || 0) - (b.line || 0));
       const payload = { schema: 1, source: rel(from), sourceSha256: createHash('sha256').update(text).digest('hex'), format: flags.format, symbols };
       const written = withLock(() => {
-        const { abs, stat } = storagePathStat(SYMBOL_FILE);
+        const { abs, stat } = generatedPathStat(SYMBOL_FILE);
         if (stat) {
           let prior;
           try { prior = JSON.parse(boundedRead(abs)); } catch { throw new DerivedStorageError('preserving unrecognized symbol index; inspect or move it aside before importing'); }
@@ -3858,7 +3867,7 @@ commands.symbols = () => {
         }
         const text = JSON.stringify(payload) + '\n';
         const health = derivedWritePlan([{ file: SYMBOL_FILE, text }]);
-        if (!stat || boundedRead(abs) !== text) atomicWrite(storagePathStat(SYMBOL_FILE).abs, text);
+        if (!stat || boundedRead(abs) !== text) atomicWrite(generatedPathStat(SYMBOL_FILE).abs, text);
         return health;
       });
       emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source, storage: written }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
@@ -3892,11 +3901,11 @@ function rebuildSearchIndex(ps = pages()) {
   for (const [type, rows] of [...byType.entries()].sort((a,b) => a[0].localeCompare(b[0]))) {
     const file = INDEX_DIR + '/' + type + '.md';
     const text = '<!-- ctx:derived-index -->\n# ' + type + '\n\n' + rows.map((r) => '- [' + r.title.replace(/[\[\]]/g, '') + '](' + posix(path.relative(path.dirname(file), r.page)) + ') — ' + r.summary).join('\n') + '\n';
-    const { abs, stat } = storagePathStat(file);
+    const { abs, stat } = generatedPathStat(file);
     if (stat && !boundedRead(abs).startsWith('<!-- ctx:derived-index -->')) throw new Error('preserving user-owned hierarchical index: ' + file);
     plans.push({file,text}); groups.push({type,file,pages:rows.length});
   }
-  const { abs, stat } = storagePathStat(SEARCH_FILE);
+  const { abs, stat } = generatedPathStat(SEARCH_FILE);
   if (stat) {
     const bytes = boundedRead(abs);
     let prior;
@@ -3907,7 +3916,7 @@ function rebuildSearchIndex(ps = pages()) {
   plans.push({ file: SEARCH_FILE, text: JSON.stringify(payload) + '\n' });
   const storage = derivedWritePlan(plans);
   for (const plan of plans) {
-    const target = storagePathStat(plan.file);
+    const target = generatedPathStat(plan.file);
     if (!target.stat || boundedRead(target.abs) !== plan.text) atomicWrite(target.abs, plan.text);
   }
   return { ...payload, storage };
@@ -3915,7 +3924,7 @@ function rebuildSearchIndex(ps = pages()) {
 function searchIndex(query, limit = 10) {
   const records = searchRecords();
   const fingerprint = searchFingerprint(records);
-  const { abs: file, stat } = storagePathStat(SEARCH_FILE);
+  const { abs: file, stat } = generatedPathStat(SEARCH_FILE);
   let source = 'canonical';
   const cap = derivedBudget();
   if (stat && !stat.isFile()) throw storageProblem('nonRegular');

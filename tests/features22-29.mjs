@@ -174,6 +174,17 @@ test('storage refuses aliases, secret paths, wrong artifact types and depth with
   for (const reason of ['symlink', 'unsafePath', 'depthLimit', 'nonRegular']) assert(report.data.issues[reason] > 0, report.out);
   assert(!report.out.includes('outside-fixture') && !report.out.includes('.env.fixture') && !report.out.includes('not examined'));
   assert(fs.lstatSync(path.join(raw, 'alias-fixture')).isSymbolicLink());
+  const unreadable = path.join(raw, 'unreadable-fixture');
+  fs.writeFileSync(unreadable, 'permission-bound fixture', {mode: 0o000});
+  try {
+    let denied = false;
+    try { fs.accessSync(unreadable, fs.constants.R_OK); } catch { denied = true; }
+    if (denied) {
+      const partial = json(root, ['storage']);
+      assert.equal(partial.data.complete, false);
+      assert(partial.data.issues.unreadable > 0, partial.out);
+    }
+  } finally { fs.chmodSync(unreadable, 0o600); }
   const alias = path.join(root, 'aliased-root');
   fs.symlinkSync(root, alias, 'dir');
   const aliased = json(alias, ['storage']);
@@ -326,6 +337,23 @@ test('storage generated target and derived subtree symlink refusal preserves eve
   assert(!fs.existsSync(path.join(root, 'context/.symbols.json')));
   assert(fs.lstatSync(retained).isSymbolicLink());
   assert.equal(fs.statSync(external).mtimeMs, before);
+});
+
+test('storage explicit inventory strict root, prior search and symbols work via authorized caller alias', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  page(root, 'aliased-search', 'Canonical delegated needle.');
+  const alias = path.join(root, 'caller-alias');
+  fs.symlinkSync(root, alias, 'dir');
+  assert.equal(json(alias, ['search', 'needle']).code, 0);
+  assert.equal(json(alias, ['search', 'rebuild']).code, 0);
+  assert.equal(json(alias, ['search', 'needle']).data.source, 'derived');
+  const file = path.join(root, 'context/.search-index.json');
+  assert(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink());
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  assert.equal(json(alias, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']).code, 0);
+  assert.equal(json(alias, ['symbols', 'search', 'Needle']).data.symbols[0].file, 'src/example.ts');
+  assert.notEqual(json(alias, ['storage']).code, 0);
+  assert.equal(json(root, ['storage']).code, 0);
 });
 
 // Additional feature checks inserted here.
