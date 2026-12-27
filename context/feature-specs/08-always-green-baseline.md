@@ -111,3 +111,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 scoped onboarding review: README links the opt-in packet setup with explicit protocol and live-host limitations. Baseline/version/release gates and measured evidence requirements are unchanged.
 
 - 2026-12-27 scoped diagnostic test review: existing portable matrix adds the bounded local recall-diagnostic fixture, which may run standalone in CI or compare exact trusted prior CLI via an optional local argument; all existing platform and strict gates remain.
+
+- 2026-12-27 packet-boundary scoped source review: The existing matrix already runs the newly expanded packet and federation test files; no workflow, strict gate, version or release rule changed. Added synthetic read guards and decoded-readiness assertions, not a new release claim. Historical confidence and verification records remain unchanged.

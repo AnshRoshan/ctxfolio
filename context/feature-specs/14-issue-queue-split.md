@@ -64,3 +64,5 @@ updated: 2026-10-21
 - 2026-12-27 scoped source review: Shared/local queue scaffolds, exclusion and doctor rules are unchanged. Restricted member queries refuse exposed private queue pages and never project them; storage reports aggregate managed-file metadata, not queue content or verified owner count. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 packet/workspace scoped source review: Shared/local issue scaffolds, ignored paths and doctor behavior unchanged. Packet preflight refuses eligible/configured private queue paths; bounded shared audits refuse these from foreign member evidence, no private content is emitted. Tutorial's actual ignored toy paths do not imply history erasure. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Shared declared-scope preflight prevents a child wiki from becoming caller canonical by overlap, and caller mandatory references cannot cross child roots. Shared/local issue scaffolds and queue ownership are untouched. Historical confidence and verification records remain unchanged.

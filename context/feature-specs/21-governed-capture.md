@@ -60,3 +60,5 @@ confidence: inferred
 - 2026-12-27 scoped source review: Local metadata-only capture, inbox, full-hash approval and guarded promotion are unchanged. Foreign queries exclude private capture/quarantine content; explicit inventory counts metadata only. Optional derived failure does not waive approval or trigger capture. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 packet/workspace scoped source review: Digest/inbox, declared approval/full-hash and governed promotion remain unchanged. Private capture/quarantine pointers refused. Local packet may inspect ordinary own provenance but projects no raw body; bounded shared member mode skips raw/source/history checks. Neither records or approves a capture. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Capture digest, approve/promote, raw exclusion, hash linkage and declared-human approval are unchanged. Shared physical preflight is metadata boundary checking, not captured prose or new approval; implicit cursor validation does not modify capture. Historical confidence and verification records remain unchanged.

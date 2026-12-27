@@ -117,3 +117,5 @@ unverified for the broad historical feature.
 - 2026-12-27 packet/workspace scoped source review: actual serialized UTF-8 bytes, characters/4 selected-page estimates, bounded shared wiki preflight bytes and fixture measures are separate. Neither packet nor tutorial measures model usage/quality or live host compatibility. Existing release declarations remain; no updated semantic or deployment attestation.
 
 - 2026-12-27 scoped adoption guide review: optional local packet/stdio setup documents official host configuration with explicit user trust, supported protocol revisions and CLI fallback. It does not claim live host compatibility or provider usage; historical evidence remains unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: The adoption guide distinguishes successful MCP transport from decoded evidence readiness and explicitly limits supported protocol revisions; guarded boundary results are reported separately from prior tutorial and runtime measurements. Historical confidence and verification records remain unchanged.

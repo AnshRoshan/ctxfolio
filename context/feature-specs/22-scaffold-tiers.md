@@ -55,3 +55,5 @@ Legacy no-full/no-ui/portable-pointers remain supported. Full/no-full resolves c
 - 2026-12-27 scoped source review: Tier selection, defaults, generated templates and preservation of human files are unchanged. No new default presentation or install option; bounded optional cache refresh cannot cancel a successful authored change. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 packet/workspace scoped source review: Scaffold tier selectors, INIT_MAP, templates and preserve-existing behavior are unchanged. The tutorial uses explicit synthetic local setup; packet and federation modes are read-only and do not silently install a tier. Profile selection remains distinct from tier. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Scaffold tiers, selectors/defaults, INIT_MAP/templates and preserve-existing/blank queues are unchanged. Implicit cursor preflight is on the read-only packet, not scaffold/init/setup; shared boundary installs no tier. Historical confidence and verification records remain unchanged.
