@@ -81,3 +81,11 @@ confidence: unverified
 - 2026-12-27 packet/workspace scoped source review: Source classifier, impact/Stop, archive/log local dates and atomic mutation path unchanged. Explicit local/shared packet flags have scope guards preventing silent ignored caps on other commands. Packet queries themselves are read-only. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Source classification, archive/log metadata and cleanup behavior are unchanged; new declared-root validation and implicit cursor check are restricted to the explicit packet operations and do not change accounting fields. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Only the initialize result version is selected through a new helper; source classification, archive/cutoff dates, log bookkeeping, source counts and stale handling are unmodified. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Literal selection accepts existing project-relative lexical selectors only; source inventory and impact classification, Git rename handling, archive windows, dates and log mutation remain as before. No additional source filesystem reads. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The finite candidate inventory is not `sourceFiles()` or a code census; it does not calculate app coverage or archive/log housekeeping state. Source classification, named tally sources, local calendar and archive/log behavior remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Index output explicitly discloses full-list omission and the separately requested llms export now describes the root catalog accurately. Source classification, dates, archive and log contracts stay unchanged. Historical confidence and verification records remain unchanged.

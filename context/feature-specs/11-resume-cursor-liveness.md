@@ -88,3 +88,11 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Ordinary local brief/status/SessionStart cursor advisories remain. Local packet reports local advisory count and an explicitly selected own-agent pointer without cursor body; age advisory is not proof of authority. Shared snapshot counts configured caller memory orientation but does not inspect foreign cursor, Git history or pending-path claims. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Local packet now applies its path boundary to default/scoped implicit cursor before resume observation even if not in orientation; a missing cursor remains advisory. Ordinary status/brief cursor and history logic is untouched. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Negotiation readiness (`negotiated`/`initialized`) is per stdio session, not persisted agent memory. Resume cursor liveness, advisory status/brief evidence and local cursor path checks are untouched. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Existing cursor observation, pending-path and liveness advisories are reused unchanged. The explicit policy can stop reservation for blocked mandatory orientation; it cannot refresh a cursor, assert health or alter standard cursor/brief output. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Preflight observes `memory.md` presence without reading or returning its body, never infers cursor state or recalls a conversation. Ordinary `resumeCursor` observation and Git-history liveness remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Cursor liveness, Git observation and memory writes stay unchanged; an explicit refreshed generated index may reduce existing mandatory orientation estimates but cannot prove current knowledge. Historical confidence and verification records remain unchanged.

@@ -45,3 +45,11 @@ Verification outcome: [Testing evidence](../testing.md#verification-evidence). S
 - 2026-12-27 packet/workspace scoped source review: Both packet surfaces point to the canonical policy and owner pages, not copied instruction or wiki bodies. Shared member aliases keep equal relative pages as independent scoped owners instead of merging authority; native adapters and ownership remain. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Shared lexical/physical scope checks preserve independent canonical ownership; caller mandatory orientation cannot adopt a declared child’s Markdown. No canonical .agents resources or adapters are created, copied or reassigned. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The negotiated revision is transport metadata, not another owner or resource body. Canonical `.agents` resources, native adapters, Markdown ownership and generated host views are unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The reservation uses existing Markdown declaration pointers and existing rows only; no canonical body is duplicated or new instruction authoring route added. Canonical resources, ownership lint, adapters and user-content preservation are untouched. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Preflight identifies likely existing instruction/architecture/decision owners by fixed path metadata only, labels competing candidates for human review, and offers pointers rather than copying/merging bodies. The `.agents` canonical resource layout, migration authority and ordinary adapter generation remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: The generated block remains a replaceable projection, not a new canonical owner or store. When full flat display is omitted, existing canonical search/brief remains available; native ownership is unchanged. Historical confidence and verification records remain unchanged.

@@ -643,6 +643,146 @@ test('setup does the whole mechanical job on a brownfield repo, then no-ops', (d
   assert(fs.readFileSync(path.join(dir, 'context', 'codebase', 'map.md'), 'utf8') === '# FILLED BY HAND\n', 'setup clobbered a hand-filled map');
 });
 
+// Brownfield plans qualify metadata only and preserve the full fixture,
+// including Git configuration/index, native settings, modes and timestamps.
+const setupPlanSnapshot = (root) => {
+  const out = [];
+  const visit = (dir) => {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const f = path.join(dir,name), st=fs.lstatSync(f), local=path.relative(root,f).split(path.sep).join('/');
+      if (st.isSymbolicLink()) out.push([local,'link',fs.readlinkSync(f),st.mode,st.mtimeMs]);
+      else if (st.isDirectory()) { out.push([local,'directory',st.mode,st.mtimeMs]);visit(f); }
+      else if (st.isFile()) out.push([local,'file',createHash('sha256').update(fs.readFileSync(f)).digest('hex'),st.mode,st.mtimeMs]);
+      else out.push([local,'special',st.mode,st.mtimeMs]);
+    }
+  };
+  visit(root);return JSON.stringify(out);
+};
+const planWrite = (dir,file,text) => {const f=path.join(dir,file);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,text);};
+function setupPlanFixture(dir) {
+  for (const [file,text] of Object.entries({
+    'AGENTS.md':'# Authored rules\nPOLICY_BODY_MARKER\n',
+    'CLAUDE.md':'# Independent authored host rule\nHOST_BODY_MARKER\n',
+    'README.md':'# Existing overview\nREADME_BODY_MARKER\n',
+    'docs/architecture.md':'# Existing architecture\nARCHITECTURE_BODY_MARKER\n',
+    'docs/decisions.md':'# Existing decision\nChoose A. DECISION_BODY_MARKER\n',
+    'docs/adr/0001.md':'# Separate ADR\nChoose B. ADR_BODY_MARKER\n',
+    '.claude/settings.json':'{"opaque":"SETTINGS_BODY_MARKER"}\n',
+    '.claude/rules/custom.md':'# User rule\nRULE_BODY_MARKER\n',
+    '.gitignore':'local-cache/\n',
+    'graphify-out/map.md':'# External map\nMAP_BODY_MARKER\n',
+  })) planWrite(dir,file,text);
+  const isolated=path.join(dir,'isolated-home');fs.mkdirSync(isolated);
+  return {HOME:isolated,USERPROFILE:isolated,TMP:isolated,TEMP:isolated,TMPDIR:isolated,GIT_OPTIONAL_LOCKS:'0'};
+}
+function invokeSetupPlan(dir,env,args=[],cmd='setup') {
+  return sh(process.execPath,[CTX_SRC,cmd,'--dry-run','--json','--root',dir,...args],dir,env);
+}
+
+test('brownfield dry-run inventories competing authored owners without touching Git or settings', (dir) => {
+  const env=setupPlanFixture(dir);
+  assert(sh('git',['add','-A'],dir,env).code===0,'fixture staging failed');
+  assert(sh('git',['commit','-qm','synthetic fixture'],dir,env).code===0,'fixture commit failed');
+  const status=sh('git',['-c','core.fsmonitor=false','status','--porcelain','-uall'],dir,env).out;
+  const before=setupPlanSnapshot(dir);
+  const args=['--lite','--portable-pointers'];
+  const a=invokeSetupPlan(dir,env,args),b=invokeSetupPlan(dir,env,args);
+  assert(a.code===0&&b.code===0,a.out);assert(a.out===b.out,'same plan must be deterministic');
+  const p=JSON.parse(a.out),role=id=>p.roles.find(r=>r.role===id);
+  assert(p.command==='setup'&&p.schemaVersion===1&&p.mode==='dry-run'&&p.ok&&p.inventoryComplete&&p.reviewRequired&&!p.applyReady&&p.writesPerformed===0,'invalid plan contract');
+  assert(p.git==='local-marker-observed'&&p.scaffold.tier==='lite'&&p.scaffold.resourceMode==='pointer'&&p.scaffold.detection==='deferred','invalid selection metadata');
+  assert(role('shared-instructions').suggestion==='review-candidates'&&role('decisions').suggestion==='review-candidates','competing candidates not flagged');
+  assert(role('architecture').candidates.some(c=>c.path==='docs/architecture.md'&&c.state==='regular-file'),'architecture candidate absent');
+  assert(role('code-map').candidates.some(c=>c.path==='graphify-out'&&c.state==='directory'),'external map candidate absent');
+  assert(p.destinations.some(d=>d.path==='AGENTS.md'&&d.intent==='preserve-existing')&&p.destinations.some(d=>d.path==='context/architecture.md'&&d.intent==='candidate-create'),'missing conservative destination selection');
+  assert(p.destinations.some(d=>d.path==='.gitignore'&&d.intent==='review-ignore-merge'),'ignore merge must be reviewed');
+  assert(!p.destinations.some(d=>d.path==='context/ui-tokens.md'),'lite must not plan full-only owner');
+  assert(p.handoffSelection==='not-selected'&&p.handoffProfiles.join(',')==='standard,compact,guided','handoff choice must remain explicit');
+  assert(!a.out.includes('BODY_MARKER')&&!a.out.includes(dir)&&Buffer.byteLength(a.out)<=32*1024,'report leaked a body, absolute path or exceeded bound');
+  assert(setupPlanSnapshot(dir)===before,'dry-run touched the fixture or Git state');
+  assert(sh('git',['-c','core.fsmonitor=false','status','--porcelain','-uall'],dir,env).out===status,'Git status changed');
+  assert(setupPlanSnapshot(dir)===before,'read-only Git check changed snapshot');
+});
+
+test('brownfield dry-run handles non-Git existing context without loading authored config/runtime', (dir) => {
+  fs.rmSync(path.join(dir,'.git'),{recursive:true,force:true});const env=setupPlanFixture(dir);
+  planWrite(dir,'context/.ctx.json','not valid JSON CONFIG_BODY_MARKER');
+  planWrite(dir,'context/ctx.mjs','throw new Error("RUNTIME_BODY_MARKER");\n');
+  planWrite(dir,'context/architecture.md','# Canonical existing owner\nWIKI_BODY_MARKER\n');
+  planWrite(dir,'package.json','not valid JSON MANIFEST_BODY_MARKER');
+  // An invalid manifest is harmless to the planner, but Node's CJS preload
+  // loader itself consults package metadata before application code runs.
+  const invalidBefore=setupPlanSnapshot(dir),invalid=invokeSetupPlan(dir,env,['--standard','--no-detect']);
+  assert(invalid.code===0,invalid.out);assert(setupPlanSnapshot(dir)===invalidBefore,'invalid manifest plan changed fixture');
+  planWrite(dir,'package.json','{"name":"fixture","marker":"MANIFEST_BODY_MARKER"}\n');
+  // Enforce metadata-only application behavior, not just absence of body text.
+  const guard=path.join(dir,'isolated-home','no-body.cjs');
+  fs.writeFileSync(guard,`const fs=require('node:fs'),path=require('node:path');const root=process.env.CTX_TEST_NO_BODY_ROOT;for(const key of ['readFileSync','openSync']){const prior=fs[key];fs[key]=function(file,...args){if(typeof file==='string'){const relative=path.relative(root,path.resolve(file));if(!path.isAbsolute(relative)&&relative!=='..'&&!relative.startsWith('..'+path.sep))throw new Error('unexpected project body open');}return prior.call(this,file,...args);};}`);
+  const before=setupPlanSnapshot(dir),r=sh(process.execPath,['--require',guard,CTX_SRC,'setup','--dry-run','--json','--root',dir,'--standard','--no-detect'],dir,{...env,CTX_TEST_NO_BODY_ROOT:dir});assert(r.code===0,r.out);
+  const p=JSON.parse(r.out);assert(p.git==='unknown'&&p.scaffold.resourceMode===null&&p.scaffold.configReviewRequired&&p.scaffold.detection==='disabled','missing uncertainty metadata');
+  assert(p.roles.find(x=>x.role==='architecture').suggestion==='review-candidates','existing owner and external docs must be reviewed');
+  assert(p.destinations.some(d=>d.path==='context/architecture.md'&&d.intent==='preserve-existing'),'existing authored target not preserved');
+  assert(p.scaffold.manifestCandidates.some(m=>m.path==='package.json'&&m.state==='regular-file'),'manifest candidate not listed');
+  assert(!r.out.includes('BODY_MARKER')&&!r.out.includes(dir),'planner read/echoed authored bodies');
+  assert(setupPlanSnapshot(dir)===before,'no-Git plan changed existing context');
+});
+
+test('brownfield dry-run recognizes only declared relative aliases and refuses linked paths without target output', (dir) => {
+  requireNativeLinks(dir);const root=path.join(dir,'project'),outside=path.join(dir,'outside');fs.mkdirSync(root);fs.mkdirSync(outside);
+  planWrite(root,'AGENTS.md','# Shared owner\nLOCAL_BODY_MARKER\n');planWrite(outside,'architecture.md','OUTSIDE_BODY_MARKER\n');
+  fs.symlinkSync('AGENTS.md',path.join(root,'CLAUDE.md'),'file');
+  fs.symlinkSync(outside,path.join(root,'docs'),'dir');fs.symlinkSync('missing.md',path.join(root,'GEMINI.md'),'file');
+  const before=setupPlanSnapshot(dir),r=invokeSetupPlan(root,{},['--lite','--portable-pointers']);assert(r.code!==0,r.out);
+  const p=JSON.parse(r.out),policy=p.roles.find(x=>x.role==='shared-instructions');
+  assert(!p.ok&&!p.inventoryComplete&&!p.applyReady&&p.writesPerformed===0,'unsafe path plan must fail closed');
+  assert(policy.candidates.some(c=>c.path==='CLAUDE.md'&&c.state==='known-shared-alias'),'known canonical alias not recognized');
+  assert(policy.candidates.some(c=>c.path==='GEMINI.md'&&c.state==='unsafe'),'dangling alias not refused');
+  assert(p.diagnostics.some(c=>c.path==='docs/architecture.md'&&c.reason==='symlink'),'linked ancestor not refused');
+  assert(!r.out.includes(outside)&&!r.out.includes('OUTSIDE_BODY_MARKER')&&!r.out.includes('missing.md'),'target path/body leaked');
+  assert(setupPlanSnapshot(dir)===before,'linked path plan touched fixture or external sentinel');
+});
+
+test('brownfield dry-run reviews a real installed native layout without traversing directory aliases', (dir) => {
+  requireNativeLinks(dir);nativeSetup(dir);
+  const before=setupPlanSnapshot(dir),r=invokeSetupPlan(dir,{},['--standard']);assert(r.code===0,r.out);
+  const p=JSON.parse(r.out),native=p.roles.find(x=>x.role==='native-settings');
+  assert(p.ok&&p.scaffold.resourceMode===null&&p.scaffold.configReviewRequired&&!p.applyReady,'existing layout mode must be explicitly reviewed');
+  assert(native.candidates.some(c=>c.path==='.claude/rules'&&c.state==='known-shared-alias')&&native.candidates.some(c=>c.path==='.cursor/rules'&&c.state==='known-shared-alias'),'valid declared directory aliases not recognized');
+  assert(p.destinations.some(c=>c.path==='.cursor/rules/project-context.mdc'&&c.state==='deferred-native-alias'&&c.intent==='review-native-layout'),'child through known link not deferred');
+  assert(setupPlanSnapshot(dir)===before,'planner traversed/mutated the installed layout');
+});
+
+test('brownfield dry-run flags hardlinked authored candidates without reading or changing the sentinel', (dir) => {
+  const root=path.join(dir,'project'),outside=path.join(dir,'outside');fs.mkdirSync(root);fs.mkdirSync(outside);
+  planWrite(outside,'architecture.md','HARDLINK_BODY_MARKER\n');fs.mkdirSync(path.join(root,'docs'));
+  try {fs.linkSync(path.join(outside,'architecture.md'),path.join(root,'docs','architecture.md'));}
+  catch(e){if(['EPERM','EACCES','ENOTSUP','EXDEV'].includes(e.code)){const skip=new Error(`native hardlink unavailable (${e.code})`);skip.nativeSkip=true;throw skip;}throw e;}
+  const before=setupPlanSnapshot(dir),r=invokeSetupPlan(root,{},['--lite']);assert(r.code!==0,r.out);
+  const p=JSON.parse(r.out);assert(p.diagnostics.some(d=>d.path==='docs/architecture.md'&&d.reason==='hardlink'),'hardlink not flagged');
+  assert(!r.out.includes(outside)&&!r.out.includes('HARDLINK_BODY_MARKER'),'hardlink target leaked');
+  assert(setupPlanSnapshot(dir)===before,'hardlink inventory changed fixture');
+});
+
+test('brownfield dry-run parallel planners produce equal output with no temporary or project changes', (dir) => {
+  const env=setupPlanFixture(dir),driver=path.join(dir,'isolated-home','parallel.cjs');
+  fs.writeFileSync(driver,`const {spawn}=require('node:child_process');const [cli,root]=process.argv.slice(2);function run(){return new Promise((resolve,reject)=>{const p=spawn(process.execPath,[cli,'setup','--dry-run','--json','--root',root,'--full','--portable-pointers'],{cwd:root});let stdout='',stderr='';p.stdout.on('data',b=>stdout+=b);p.stderr.on('data',b=>stderr+=b);p.on('error',reject);p.on('close',code=>resolve({code,stdout,stderr}));});}Promise.all([run(),run()]).then(r=>console.log(JSON.stringify(r))).catch(e=>{console.error(e.message);process.exitCode=1;});`);
+  const before=setupPlanSnapshot(dir),result=sh(process.execPath,[driver,CTX_SRC,dir],dir,env);assert(result.code===0,result.out);
+  const [a,b]=JSON.parse(result.out);assert(a.code===0&&b.code===0&&a.stderr===''&&b.stderr==='',`${a.stderr} ${b.stderr}`);assert(a.stdout===b.stdout,'parallel plans differ');
+  const off=invokeSetupPlan(dir,env,['--full','--no-ui','--portable-pointers']);assert(off.code===0,off.out);
+  assert(!JSON.parse(off.out).destinations.some(d=>/^context\/ui-(tokens|rules|registry)\.md$/.test(d.path)),'explicit no-ui plan must not list impossible UI paths');
+  assert(setupPlanSnapshot(dir)===before,'parallel plans wrote to project or isolated HOME/TMP');
+});
+
+test('brownfield dry-run rejects init, conflicting options and mutating flags before writes', (dir) => {
+  const env=setupPlanFixture(dir),before=setupPlanSnapshot(dir);
+  const invalid=[['init',['--lite','--portable-pointers']],['setup',['--lite','--full']],['setup',['--symlinks','--portable-pointers']],['setup',['--migrate']],['setup',['--agent','nobody']],['setup',['--federate']],['setup',['--write']],['setup',['--unexpected']]];
+  for(const [cmd,args] of invalid){const r=invokeSetupPlan(dir,env,args,cmd);assert(r.code!==0,`${cmd} ${args.join(' ')} must fail`);assert(JSON.parse(r.out).ok===false,'invalid setup must return error payload');assert(setupPlanSnapshot(dir)===before,'invalid dry-run changed fixture');}
+  for (const cmd of ['setup','init']) for (const spelling of ['--dry-run=true','--dry-run=false','--dry-run=']) {
+    const r=sh(process.execPath,[CTX_SRC,cmd,spelling,'--json','--root',dir,'--lite','--portable-pointers'],dir,env);
+    assert(r.code!==0&&JSON.parse(r.out).ok===false,`${cmd} ${spelling} must fail before writes`);assert(setupPlanSnapshot(dir)===before,'ambiguous equals-form dry-run applied changes');
+  }
+});
+
 test('setup upgrades a project scaffolded by an older version', (dir) => {
   setupRepo(dir);
   const cfgP = path.join(dir, 'context', '.ctx.json');

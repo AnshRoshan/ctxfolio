@@ -57,3 +57,11 @@ Legacy no-full/no-ui/portable-pointers remain supported. Full/no-full resolves c
 - 2026-12-27 packet/workspace scoped source review: Scaffold tier selectors, INIT_MAP, templates and preserve-existing behavior are unchanged. The tutorial uses explicit synthetic local setup; packet and federation modes are read-only and do not silently install a tier. Profile selection remains distinct from tier. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Scaffold tiers, selectors/defaults, INIT_MAP/templates and preserve-existing/blank queues are unchanged. Implicit cursor preflight is on the read-only packet, not scaffold/init/setup; shared boundary installs no tier. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Lite/standard/full tier selection, `INIT_MAP` and existing-page preservation are untouched; protocol setup remains an explicit server invocation rather than a new scaffold operation. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: No tier-selection predicates, INIT_MAP, templates, queue or existing file preservation rules change. Only an explicit local read-only brief can reserve currently selected project owners. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Actual setup keeps the same `INIT_MAP` predicates, pure shared `scaffoldEntries(tier)` filter and preserve-existing logic. `setup --dry-run` now reports bounded static/conditional candidate destinations, excludes impossible explicit `--no-ui` rows, does not classify actual manifest contents, and separates tier from later handoff profile. It is not a complete future write set or apply permission. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Existing tier and template selection rules stay intact. A completed ordinary setup still refreshes the index; compact fallback only changes its generated block when necessary. Historical confidence and verification records remain unchanged.

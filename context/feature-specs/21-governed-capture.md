@@ -62,3 +62,11 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Digest/inbox, declared approval/full-hash and governed promotion remain unchanged. Private capture/quarantine pointers refused. Local packet may inspect ordinary own provenance but projects no raw body; bounded shared member mode skips raw/source/history checks. Neither records or approves a capture. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Capture digest, approve/promote, raw exclusion, hash linkage and declared-human approval are unchanged. Shared physical preflight is metadata boundary checking, not captured prose or new approval; implicit cursor validation does not modify capture. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The supported legacy date is selected entirely within the local transport. Governed capture digest/approve/promote, raw exclusion and declared-human acknowledgment remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The collector references loaded page declaration metadata, not changed-source content or new captured dossiers; capture digest/approval/promotion and its raw/secret boundaries are untouched. It provides no automatic approval or verification. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The metadata-only setup preview is independent of `capture` digest/approve/promote. It collects no transcript/prose, persists no inbox, creates no approval and does not change governed maintenance or raw exclusions. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: No capture, approval, promotion or authored-page truncation. A bounded catalog projection does not replace the explicit governed evidence lifecycle. Historical confidence and verification records remain unchanged.

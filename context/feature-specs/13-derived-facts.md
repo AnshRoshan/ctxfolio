@@ -66,3 +66,11 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Facts source/count calculation, explicit marked-block writes and lint drift guard remain. The new developer and regression source inventory requires actual generated facts refresh; packet bytes, audit counts and fixture evidence are distinct declared measurements, not model usage. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Facts calculation and marked-block drift guard remain unchanged; refresh generated facts against the genuinely reviewed documentation and current source. Packet trust results are fixture evidence, not generated counts or model measures. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: `factsReport`, named inventory sources and generated-block truth check are unchanged. Refresh the recorded facts from the current checkout after owner review; the negotiation test count is focused test evidence rather than a derived inventory. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: No change to facts definitions, read-only reporting, named sources or marked-block update rule. New measured route fixture evidence belongs to testing; live facts must be recounted after this actual owner review. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Derived `factsReport` inventory and named sources remain unchanged. The preflight reports fixed-path states and an explicit incomplete flag, not a new source count or generated persisted fact; refresh existing facts after this scope review. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Fact inventory, coverage and orientation-estimate attribution remain unchanged. Recalculate actual facts on the integrated source; isolated byte measurements are not universal live counts. Historical confidence and verification records remain unchanged.

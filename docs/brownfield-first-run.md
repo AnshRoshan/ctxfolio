@@ -95,6 +95,14 @@ The covered dispatch owner becomes stale, impact exits 2 for a review obligation
 
 ## Adopt this pattern in a real repository
 
+Before any scaffold writes, use the reviewed checkout CLI's [read-only setup preflight](../references/scale-and-hosts.md#read-only-brownfield-preflight) from an explicitly chosen project root:
+
+```bash
+node /path/to/ctxfolio/scripts/ctx.mjs setup --dry-run --lite --portable-pointers --json
+```
+
+Inspect existing owner candidates and `reviewRequired` before applying. The inventory does not read or reconcile competing instruction/decision bodies, infer the stack from manifests, change settings, or claim a complete write set. Use existing owners by reference, not duplicate content. The fictional walkthrough above still demonstrates the explicitly authorized apply and later routing/maintenance; it is not a real-project audit. Older published CLI bytes may not contain this operation; use a reviewed checkout/new installation rather than trying an unknown dry-run flag.
+
 1. Commit or back up the existing project and review the scope of a local setup.
 2. Run setup from the authorized root; keep existing project instructions and inspect the diff.
 3. Add only owner pages for facts and boundaries your team actually understands. Use inferred/unverified labels where source evidence is missing.

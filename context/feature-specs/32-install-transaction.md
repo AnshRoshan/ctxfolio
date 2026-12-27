@@ -92,3 +92,11 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 - 2026-12-27 packet/workspace scoped source review: SHIP, name validation, backups/install swaps, setup schema and CLI/package version remain. The tutorial deliberately drives existing offline isolated install/dry-run/setup/copy parity and rerun preservation, not native host loader or new release mode. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: SHIP, destination validation, backups/swap and setup migration remain unchanged. Source/mirror changes are read-scope guards, not changed install behavior, publication or loader/authentication claims. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Skill shipping allowlist, setup/install stage/swap, backup, destination validation and `.ctx.json` migration are unchanged. Exact source/mirror parity is preserved; no package release or installation was performed. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The runtime source/copy mirror stays byte-identical, but SHIP, setup refresh, destination validation, backups/swap, config schema migration and installed skill version are unchanged. No install or release is triggered by selection. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The install-only `--dry-run` contract and skill publication transaction are unchanged. The new `setup --dry-run` is a separate metadata-only preflight; `init --dry-run` and ambiguous equals-mode flags fail before any mutation, and normal explicit setup retains config/runtime refresh and backup behavior. The plan cannot certify a future apply or infer existing unread layout. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: SHIP/install/setup refresh recovery and migration remain as before; the scope is generated catalog presentation, not shared runtime or new global installation. Historical confidence and verification records remain unchanged.

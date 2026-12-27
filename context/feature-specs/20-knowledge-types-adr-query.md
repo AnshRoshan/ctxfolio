@@ -62,3 +62,11 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Optional knowledge templates, ADR lifecycle/split and explicit query draft filing stay unchanged. Packets do not create, automatically accept, merge or promote owner pages. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Optional templates and new/adr/query lifecycle, evidence-path filing, stable split and duplicate refusal are unchanged. New guards are read-only and do not create, merge or verify owners. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: ADR/query filing, optional knowledge types, canonical owner templates and duplicate refusal are unchanged. Version negotiation adds no writable tool or approval to create/verify these pages. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The policy recognizes any safe scalar type slug and existing non-retired lifecycle values without defining a registry; malformed/unknown metadata declines reservation. Optional security/quality/risk/debt templates, ADR lifecycle and query filing remain unchanged. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Existing decision/ADR candidates are named as paths and require explicit owner review when multiple exist; no content comparison, duplicate claim adjudication, ADR split or write occurs. Existing knowledge types, query filing and decision lifecycle remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: No change to knowledge page types, ADR/query filing, evidence links or lifecycle. Canonical owner pages remain discoverable by ordinary search/brief even if their catalog lines are omitted. Historical confidence and verification records remain unchanged.

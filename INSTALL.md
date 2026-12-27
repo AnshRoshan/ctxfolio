@@ -93,7 +93,13 @@ ctx --help
 
 ## 3. The scaffold — one command
 
-**Run from your project's root.** This is the only command anywhere that references a path outside the project; everything after setup is project-relative:
+**Run from your project's root.** Existing projects can first use a checkout/installed CLI containing the [read-only brownfield preflight](references/scale-and-hosts.md#read-only-brownfield-preflight):
+
+```bash
+node /path/to/ctxfolio/scripts/ctx.mjs setup --dry-run --lite --portable-pointers --json
+```
+
+Review owner candidates and layout risk; this is fixed-path metadata, not a complete future write-set or approval to apply. Only explicit setup without `--dry-run` scaffolds the project. After setup, all routine commands are project-relative:
 
 ```bash
 cd /path/to/your-project

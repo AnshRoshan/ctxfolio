@@ -98,3 +98,11 @@ The 2026-10-21 audit found that `ctx new feature` chooses `max + 1`, so a branch
 - 2026-12-27 packet/workspace scoped source review: Roadmap reservations/spec/task/ledger integrity and numbering remain. External GitHub issue labels 18/19 are not internal Feature18/19 IDs, and new packet commands do not change queue state. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Roadmap reservation, feature numbering, spec/decision validation and required tracker sections are unchanged. Packet boundary fixtures do not mutate the queue or introduce new internal feature IDs. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Feature IDs, roadmap reservations, task/spec queue validation and tracker workflow are unchanged. This is a scoped follow-up to existing Feature 28 / issue #35, not a new internal feature reservation. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: No internal numbered feature, roadmap reservation, task state transition, owner lifecycle or decision ID is created/changed. The existing Feature 17 owns this within current spec/tracker invariants. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: No new internal feature number, roadmap reservation, task/spec queue or approval state is created. This is one narrow brownfield preflight step of existing public issue #20; remaining maintenance and cross-root adoption acceptance are not complete. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Existing roadmap, spec numbering and task ledger invariants are unchanged; no new internal numbered feature or tracker mutation is required. Historical confidence and verification records remain unchanged.

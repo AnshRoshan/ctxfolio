@@ -72,3 +72,11 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Existing stamp/date/actor/reachability/confidence semantics remain. Local packet preserves verification flags and mandatory STOP rather than exposing raw provenance text/actors. Shared fingerprint is of bounded canonical/config and caller mandatory bytes, not a Git commit or valid claim; no foreign actor/date/raw/source proof or automatic confidence upgrade. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Claim actor/date/reachability and stamp semantics remain as before. The new packet preflight validates physical boundary and local cursor shape, not claim correctness or verification provenance. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Supported/selected protocol revision is declared transport compatibility, not verified actor identity or claim provenance. Page trust, evidence reachability, validity and stamp rules are unaffected; no provenance stamps are renewed here. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Reservation requires scalar facet type and a recognized non-retired status, but not a new provenance claim. Existing actor/date/reachability/raw confidence checks and verification warnings stay on the same rows, including draft/stale; stamp and lint provenance are unchanged. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The first-run plan cannot label any document content verified or adjudicate decisions. `reviewRequired` and `applyReady:false` are advisory scope states; provenance actors, validity intervals, evidence reachability and stamp semantics are unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Smaller generated orientation has no provenance or freshness authority; existing verification warnings remain on selected source pointers and no confidence is promoted. Historical confidence and verification records remain unchanged.

@@ -57,3 +57,11 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 packet/workspace scoped source review: Symbol import schema/source hash, generated storage checks and ordinary --symbols route remain unchanged. Explicit local packet --symbols may use the existing validated local imported index, never runs delegated tools or copies untrusted symbol evidence; shared member snapshot never reads symbol caches. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Explicit Ctags/Graphify import/search, source hash/schema and local symbol routing remain unchanged. Packet implicit cursor is boundary-checked before routing, and shared disjoint-root preflight precedes canonical body audit without foreign symbol indexes or delegated execution. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Imported Ctags/Graphify schemas, source hash validation, local symbol routing and delegated-tool execution boundaries are unchanged. Negotiation does not add symbols or cross-scope access. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Existing delegated symbol selection still contributes to scoring when requested, but symbols/prose are not converted into literal ownership obligations. The new policy reads no symbol-source files, delegates no tools and changes neither symbol import nor derived index behavior. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The optional `graphify-out/` and `tags` candidates are observation-only metadata. No tool probe, invocation, symbol import or map parsing is performed; existing delegated import/schema/path/routing behavior remains unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: No symbol producer/import/lookup or delegated path changes. Optional derived preflight and retained artifacts are not evicted to force a catalog view. Historical confidence and verification records remain unchanged.

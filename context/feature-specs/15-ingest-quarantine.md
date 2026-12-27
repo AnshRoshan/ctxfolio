@@ -69,3 +69,11 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Local scanner, acknowledgements, provenance and capture/stamp mutation contracts are unchanged. Ordinary local packet reuses local brief provenance checks and may inspect declared local raw evidence, projecting categories/pointers only. Shared snapshot skips foreign raw/source/Git provenance and rejects exposed private/quarantine paths; all member evidence requires owning-project verification. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The shared preflight prevents foreign context/raw paths from being traversed through nested or aliased scope boundaries, before wiki body reads. Existing local raw quarantine and provenance acknowledgement behavior is unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The bounded MCP read guard and existing raw-evidence quarantine are unchanged. An initialize revision never authorizes raw ingress, hash acknowledgment, source promotion or command execution. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: New reservation only references existing collected declaration metadata; it does not ingest raw text, copy embedded instructions, acknowledge sources or change quarantine/propagation guards. Existing trust warnings remain on the original rows. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: No raw body is read or source claim imported by the fixed scaffold target inventory. Raw instruction quarantine, hash-bound acknowledgment and guarded ingest/promotion are unchanged; owner candidates are path metadata, not evidence authority. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Catalog compaction does not introduce raw-body ingestion, acknowledgement, quarantine or source-propagation behavior. Existing derived-write bounds and canonical owners remain. Historical confidence and verification records remain unchanged.

@@ -12,11 +12,11 @@ covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs, test
 ## TL;DR
 
 - Goal: Expose bounded context queries over standard initialized JSON-RPC stdio.
-- Boundary: Add ctx mcp with modern newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call.
+- Boundary: Add ctx mcp with legacy initialize-based newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call.
 
 ## What to build
 
-Add ctx mcp with modern newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call. By default advertise read-only brief/status/facts/search; explicit --packets enables the local packet tool documented below. Strictly validate arguments, preflight non-secret project paths and symlinks, bound request/response payloads and execution. No arbitrary commands, shell, remote fetch or writes. stdout contains JSON lines only; Content-Length legacy framing is intentionally unsupported.
+Add ctx mcp with legacy initialize-based newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call. By default advertise read-only brief/status/facts/search; explicit --packets enables the local packet tool documented below. Strictly validate arguments, preflight non-secret project paths and symlinks, bound request/response payloads and execution. No arbitrary commands, shell, remote fetch or writes. stdout contains JSON lines only; Content-Length legacy framing is intentionally unsupported.
 
 ## Explicitly NOT in this spec
 
@@ -34,7 +34,7 @@ The original completed implementation evidence below remains historical; the tra
 | Tool payloads | Existing readonly CLI APIs and derived search API |
 | Limits | 256KiB RPC messages in both directions, bounded tool subprocess timeout |
 
-Successful version negotiation must precede the initialized notification. A new negotiation resets readiness, and its response must fit the payload bound before tools can become available. Bounded transport errors preserve correlation identifiers when they fit; when they do not, the identifier is null. This does not add a new tool, host, or write permission. The brief tool explicitly uses the established standard route/response, independent of opt-in local CLI presentation preferences.
+Legacy negotiation returns an exact implemented offer unchanged or the newest implemented revision for another valid date offer; malformed dates fail closed. The client must accept the returned revision before acknowledgment. No modern discovery/per-request lifecycle or live host support is implied. Successful version negotiation must precede the initialized notification. A new negotiation resets readiness, and its response must fit the payload bound before tools can become available. Bounded transport errors preserve correlation identifiers when they fit; when they do not, the identifier is null. This does not add a new tool, host, or write permission. The brief tool explicitly uses the established standard route/response, independent of opt-in local CLI presentation preferences.
 
 ## Verification checklist
 
@@ -62,3 +62,11 @@ A server explicitly started with `--packets` adds the version-1 local pointer pa
 - 2026-12-27 packet/workspace scoped source review: Default server preserves all four original tool definitions, standard brief behavior, negotiation and bounded response contract. Explicit --packets adds one versioned local-only tool; exact decoded roundtrip, typed request validation, independent RPC and native format byte caps. No shared-workspace federation tool or native host installation. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 local packet trust-boundary review: `packetPreflight` validates the default or declared scoped cursor even when omitted from orientation before the implicit resume-cursor read. Missing cursor remains advisory; linked cursor is refused by local packet/opt-in MCP. Transport success is distinct from decoded `packet.ok` and `route.ready`; legacy standard brief remains unchanged.
+
+- 2026-12-27 legacy negotiation follow-up: the focused synthetic `node tests/trust-interop.mjs` run passed 9/9 (0 failed, 0 skipped). Exact before/after parsed replies and tool catalogs matched for both implemented revisions with ordinary and explicit packet-enabled stdio; newer legacy date offers selected 2025-03-26, and malformed/oversized negotiation remained locked. This is scoped local fixture evidence, not live-client certification, broader suite, or hosted CI.
+
+- 2026-12-27 literal-owner selection scoped review: The explicit selection flag is rejected outside local brief; neither default MCP brief nor opt-in packet receives the private switch. Tool schemas, negotiation, message bounds, transport versus route readiness and packet payloads are unchanged. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Read-only setup inventory is a native CLI branch, not an MCP tool and not automatic server loading. Existing default/opt-in catalog, transport negotiation, local read guard and packet/standard brief behavior remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Index refresh is an existing explicit write, not a new MCP tool or permitted query-side rebuild. Search, packet and legacy brief query boundaries remain unchanged by this optimization. Historical confidence and verification records remain unchanged.
