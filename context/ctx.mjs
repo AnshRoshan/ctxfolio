@@ -34,6 +34,7 @@
  *   coverage    source files that no page documents (blind spots)
  *   log         append a greppable entry to context/log.md
  *   task        task ledger: list|add|start|done|block (Now/Up next/Blocked/Completed)
+ *   storage     measure managed logical bytes/files and derived budget (read-only)
  *   archive     rotate old log/tracker entries into context/archive/ (growth control)
  *   stamp       mark pages re-verified against current code
  *   new         create wiki pages or canonical agent|rule|skill resources
@@ -237,6 +238,7 @@ let CONFIG = { ...DEFAULTS };
 let CONFIG_ERROR = '';
 try {
   const cfgPath = path.join(CTX, '.ctx.json');
+  if (cmd === 'storage') storagePathStat('context/.ctx.json');
   if (fs.existsSync(cfgPath)) {
     safeLocalFile('context/.ctx.json', ROOT, true);
     const cfg = JSON.parse(boundedRead(cfgPath, 4 * 1024 * 1024));
@@ -1813,8 +1815,8 @@ commands.index = (date = today()) => withLock(() => {
     }
   }
   if (ps.length > 150 || orientationFiles().reduce((n,p) => n+p.tokens,0) > 6000) {
-    const built = rebuildSearchIndex(ps);
-    md = `${IDX_START}\n_Derived hierarchical catalog; canonical pages and manual routes are unchanged._\n` + built.groups.map((g) => `- [${g.type}](${g.file.replace(/^context\//, '')}) — ${g.pages} pages`).join('\n') + '\n';
+    const built = optionalDerivedIndex(ps);
+    if (built) md = `${IDX_START}\n_Derived hierarchical catalog; canonical pages and manual routes are unchanged._\n` + built.groups.map((g) => `- [${g.type}](${g.file.replace(/^context\//, '')}) — ${g.pages} pages`).join('\n') + '\n';
   }
   md += `${IDX_END}`;
   const idxPath = path.join(CTX, 'index.md');
@@ -3642,6 +3644,159 @@ function boundedRead(file, max = MAX_DERIVED_BYTES) {
   if (!fs.statSync(file).isFile() || fs.statSync(file).size > max) throw new Error('file is not regular or exceeds the bounded read limit');
   return fs.readFileSync(file, 'utf8');
 }
+/* ---- bounded managed storage, metadata only; no content or persisted inventory */
+const STORAGE_ENTRY_LIMIT = 20000;
+const STORAGE_DEPTH_LIMIT = 32;
+const STORAGE_CATEGORIES = ['canonical', 'runtime', 'raw', 'archive', 'captures', 'artifacts', 'derived', 'delegated'];
+class DerivedStorageError extends Error {}
+function storageProblem(reason) {
+  // This helper can also run during configuration initialization, before
+  // the later derived-budget class is initialized.
+  const e = new Error('managed storage path refused: ' + reason);
+  e.storageReason = reason;
+  return e;
+}
+function storagePathStat(local) {
+  // Deliberately stricter than general project paths: no symbolic-link component,
+  // including the project root/parents, and no secret or traversal aliases.
+  const names = typeof local === 'string' ? local.split('/') : [];
+  if (!names.length || local.length > 1024 || /[\\\x00-\x1f\x7f]/.test(local) ||
+      path.isAbsolute(local) || /^[A-Za-z]:/.test(local) ||
+      names.some((n) => !n || n === '.' || n === '..' || /^\.env/i.test(n))) throw storageProblem('unsafePath');
+  let abs = ROOT, last;
+  try {
+    const root = fs.lstatSync(ROOT);
+    if (!root.isDirectory() || root.isSymbolicLink() || path.relative(ROOT, fs.realpathSync(ROOT)) !== '') throw storageProblem('unsafeRoot');
+    for (let i = 0; i < names.length; i++) {
+      abs = path.join(abs, names[i]);
+      try { last = fs.lstatSync(abs, { bigint: true }); }
+      catch (e) { if (e.code === 'ENOENT') return { abs: path.join(abs, ...names.slice(i + 1)), stat: null }; throw e; }
+      if (last.isSymbolicLink()) throw storageProblem('symlink');
+      if (i + 1 < names.length && !last.isDirectory()) throw storageProblem('nonRegular');
+    }
+    if (!pathInside(ROOT, abs) || path.relative(abs, fs.realpathSync(abs)) !== '') throw storageProblem('unsafePath');
+    if (!last.isDirectory() && !last.isFile()) throw storageProblem('nonRegular');
+    fs.accessSync(abs, fs.constants.R_OK | (last.isDirectory() ? fs.constants.X_OK : 0));
+    return { abs, stat: last };
+  } catch (e) {
+    if (e.storageReason) throw e;
+    throw storageProblem('unreadable');
+  }
+}
+function derivedBudget() {
+  if (CONFIG_ERROR) throw new DerivedStorageError(CONFIG_ERROR);
+  const value = CONFIG.maxDerivedBytes === undefined ? MAX_DERIVED_BYTES : CONFIG.maxDerivedBytes;
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_DERIVED_BYTES) throw new DerivedStorageError('maxDerivedBytes must be an integer from 0 to ' + MAX_DERIVED_BYTES + ' in context/.ctx.json');
+  return value;
+}
+function storageCategory(local) {
+  if (local === SEARCH_FILE || local === SYMBOL_FILE || local === INDEX_DIR || local.startsWith(INDEX_DIR + '/')) return 'derived';
+  if (local === 'context/ctx.mjs') return 'runtime';
+  if (/^context\/raw(?:\/|$)/.test(local)) return 'raw';
+  if (/^context\/archive(?:\/|$)/.test(local)) return 'archive';
+  if (/^context\/(?:inbox|quarantine)(?:\/|$)/.test(local)) return 'captures';
+  if (/^context\/(?:designs|screenshots)(?:\/|$)/.test(local)) return 'artifacts';
+  if (local === 'graphify-out' || local.startsWith('graphify-out/')) return 'delegated';
+  return 'canonical';
+}
+function managedStorage({ derivedOnly = false, delegated = false, targets = new Set() } = {}) {
+  const categories = Object.fromEntries(STORAGE_CATEGORIES.map((name) => [name, { files: 0, bytes: 0 }]));
+  const issues = {};
+  const targetSizes = new Map();
+  let entries = 0, stopped = false, totalBytes = 0, totalFiles = 0, oversizedDerivedFiles = 0;
+  const issue = (reason) => { issues[reason] = (issues[reason] || 0) + 1; };
+  const visit = (local, depth, missingReason = null, rootKind = null) => {
+    if (stopped) return;
+    try {
+      const { abs, stat } = storagePathStat(local);
+      if (!stat) { if (missingReason) issue(missingReason); return; }
+      const expectedKind = local === SEARCH_FILE || local === SYMBOL_FILE ? 'file' : local === INDEX_DIR ? 'directory' : rootKind;
+      if ((expectedKind === 'file' && !stat.isFile()) || (expectedKind === 'directory' && !stat.isDirectory())) { issue('nonRegular'); return; }
+      if (stat.isFile()) {
+        const bytes = Number(stat.size);
+        if (!Number.isSafeInteger(bytes) || bytes < 0 || !Number.isSafeInteger(totalBytes + bytes)) { issue('sizeOverflow'); return; }
+        const category = storageCategory(local);
+        categories[category].files++; categories[category].bytes += bytes;
+        totalFiles++; totalBytes += bytes;
+        if (category === 'derived' && bytes > MAX_DERIVED_BYTES) oversizedDerivedFiles++;
+        if (targets.has(local)) targetSizes.set(local, bytes);
+        return;
+      }
+      if (depth >= STORAGE_DEPTH_LIMIT) { issue('depthLimit'); return; }
+      // opendir caps the number of entries materialized. Do not consume a
+      // nondeterministic prefix of an oversized directory; its entire remainder
+      // is unknown. Sorting only the bounded names makes complete walks stable.
+      const dir = fs.opendirSync(abs, { bufferSize: 32 });
+      const names = [];
+      try {
+        for (;;) {
+          if (entries >= STORAGE_ENTRY_LIMIT) { issue('entryLimit'); stopped = true; return; }
+          const item = dir.readSync();
+          if (!item) break;
+          entries++;
+          names.push(item.name);
+        }
+      } finally { dir.closeSync(); }
+      names.sort();
+      for (const name of names) visit(local + '/' + name, depth + 1, 'changed');
+    } catch (e) { issue(e.storageReason || 'unreadable'); }
+  };
+  const roots = derivedOnly
+    ? [[SEARCH_FILE, false, 'file'], [SYMBOL_FILE, false, 'file'], [INDEX_DIR, false, 'directory']]
+    : [['context', true, 'directory'], ['AGENTS.md', false, 'file'], ['memory.md', false, 'file'],
+       ['.agents/agents', false, 'directory'], ['.agents/rules', false, 'directory'], ['.agents/skills', false, 'directory'],
+       ...(delegated ? [['graphify-out', false, 'directory']] : [])];
+  for (const [local, required, kind] of roots) visit(local, 0, required ? 'missingContext' : null, kind);
+  const complete = Object.keys(issues).length === 0;
+  return { categories, total: { files: totalFiles, bytes: totalBytes }, complete, issues, entries, oversizedDerivedFiles, targetSizes };
+}
+function derivedWritePlan(plans) {
+  // Called inside the existing writer lock, before the first generated write.
+  // Retained (including unrecognized/user-owned) files in the managed derived
+  // namespaces count toward the fused cap. Never delete or evict any of them.
+  const budget = derivedBudget();
+  const targets = new Set(plans.map((p) => p.file));
+  if (targets.size !== plans.length) throw new DerivedStorageError('duplicate generated storage target');
+  for (const plan of plans) {
+    const { stat } = storagePathStat(plan.file);
+    if (stat && !stat.isFile()) throw storageProblem('nonRegular');
+    if (Buffer.byteLength(plan.text) > MAX_DERIVED_BYTES) throw new DerivedStorageError('generated artifact exceeds the ' + MAX_DERIVED_BYTES + '-byte file limit');
+  }
+  const existing = managedStorage({ derivedOnly: true, targets });
+  if (!existing.complete) throw new DerivedStorageError('derived storage inventory incomplete; inspect ctx storage before rebuilding');
+  let projected = existing.total.bytes;
+  for (const plan of plans) projected += Buffer.byteLength(plan.text) - (existing.targetSizes.get(plan.file) || 0);
+  if (!Number.isSafeInteger(projected) || projected > budget) throw new DerivedStorageError('derived storage budget exceeded: projected ' + projected + ' bytes, cap ' + budget + ' bytes; no generated files written');
+  // Shrink replacements before growing others so the managed, named artifacts
+  // do not temporarily exceed the fused cap while migrating a large old index.
+  const delta = (p) => Buffer.byteLength(p.text) - (existing.targetSizes.get(p.file) || 0);
+  plans.sort((a, b) => delta(a) - delta(b) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return { projectedBytes: projected, maxDerivedBytes: budget };
+}
+commands.storage = () => {
+  try {
+    if (pos.length || Object.keys(flags).some((f) => !['root', 'json', 'include-delegated'].includes(f))) throw new Error('usage: ctx storage [--include-delegated] [--json] [--root dir]');
+    const budget = derivedBudget();
+    const inventory = managedStorage({ delegated: !!flags['include-delegated'] });
+    const { categories, total, complete, issues, entries, oversizedDerivedFiles } = inventory;
+    const budgetStatus = categories.derived.bytes > budget || oversizedDerivedFiles ? 'exceeded' : complete ? 'within' : 'unknown';
+    const ok = complete && budgetStatus === 'within';
+    const payload = { command: 'storage', ok, complete, measurement: 'logical file bytes (not allocated disk space)', lowerBound: !complete,
+      scope: { context: true, rootMemory: true, canonicalResources: true, delegatedGraphify: !!flags['include-delegated'], repositorySource: false },
+      categories, total, limits: { directoryEntries: STORAGE_ENTRY_LIMIT, depth: STORAGE_DEPTH_LIMIT, maxDerivedFileBytes: MAX_DERIVED_BYTES },
+      entriesExamined: entries, issues, derived: { maxDerivedBytes: budget, status: budgetStatus, oversizedFiles: oversizedDerivedFiles, freshness: 'notChecked' },
+      exitCode: ok ? 0 : 1 };
+    emit(payload, () => {
+      console.log('ctx storage — logical file bytes' + (complete ? '' : ' (lower bound; incomplete)'));
+      for (const [name, data] of Object.entries(categories)) console.log(name + ': ' + data.bytes + ' bytes, ' + data.files + ' files' + (name === 'delegated' && !flags['include-delegated'] ? ' (not scanned)' : ''));
+      console.log('total: ' + total.bytes + ' bytes, ' + total.files + ' files; derived cap: ' + budget + ' bytes (' + budgetStatus + ')');
+      if (!complete) console.log('incomplete: ' + Object.entries(issues).map(([reason, count]) => reason + '=' + count).join(', '));
+      console.log('Metadata only. No repository-source scan, content inspection, freshness claim or deletion.');
+    });
+    if (!ok) process.exit(1);
+  } catch (e) { die(e.message); }
+};
+
 function validateSymbol(row) {
   if (!row || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 240 || /[\x00-\x1f]/.test(row.name)) throw new Error('invalid delegated symbol name');
   const abs = safeLocalFile(row.file);
@@ -3649,8 +3804,8 @@ function validateSymbol(row) {
   return { name: row.name, file: rel(abs), line: row.line ?? null, kind: typeof row.kind === 'string' ? row.kind.slice(0, 80) : '' };
 }
 function symbolIndex() {
-  const file = safeLocalFile(SYMBOL_FILE);
-  if (!fs.existsSync(file)) return { symbols: [], missing: true };
+  const { abs: file, stat } = storagePathStat(SYMBOL_FILE);
+  if (!stat) return { symbols: [], missing: true };
   const data = JSON.parse(boundedRead(file));
   if (data.schema !== 1 || !Array.isArray(data.symbols) || data.symbols.length > 10000) throw new Error('invalid delegated symbol index');
   return { ...data, symbols: data.symbols.map(validateSymbol) };
@@ -3694,8 +3849,19 @@ commands.symbols = () => {
       }
       const symbols = [...new Map(rows.map((r) => [JSON.stringify(r), r])).values()].sort((a,b) => a.name.localeCompare(b.name) || a.file.localeCompare(b.file) || (a.line || 0) - (b.line || 0));
       const payload = { schema: 1, source: rel(from), sourceSha256: createHash('sha256').update(text).digest('hex'), format: flags.format, symbols };
-      withLock(() => atomicWrite(safeLocalFile(SYMBOL_FILE), JSON.stringify(payload, null, 2) + '\n'));
-      emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
+      const written = withLock(() => {
+        const { abs, stat } = storagePathStat(SYMBOL_FILE);
+        if (stat) {
+          let prior;
+          try { prior = JSON.parse(boundedRead(abs)); } catch { throw new DerivedStorageError('preserving unrecognized symbol index; inspect or move it aside before importing'); }
+          if (prior?.schema !== 1 || !Array.isArray(prior.symbols)) throw new DerivedStorageError('preserving unrecognized symbol index; inspect or move it aside before importing');
+        }
+        const text = JSON.stringify(payload) + '\n';
+        const health = derivedWritePlan([{ file: SYMBOL_FILE, text }]);
+        if (!stat || boundedRead(abs) !== text) atomicWrite(storagePathStat(SYMBOL_FILE).abs, text);
+        return health;
+      });
+      emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source, storage: written }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
     } else if (pos[0] === 'search' && pos.length > 1) {
       const symbols = symbolQuery(pos.slice(1).join(' '));
       emit({ command: 'symbols', ok: true, symbols }, () => { for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : '')); });
@@ -3711,8 +3877,11 @@ function searchRecords(ps = pages()) {
   return ps.filter((p) => p.has && !['superseded','archived'].includes(p.data.status)).map((p) => ({ page: p.rel, title: String(p.data.title || ''), type: String(p.data.type || 'other'), summary: String(p.data.summary || ''), status: String(p.data.status || ''), covers: asList(p.data.covers), fingerprint: digest(p.text), text: p.body.slice(0, 12000) })).sort((a,b) => a.page.localeCompare(b.page));
 }
 function searchFingerprint(records) { return digest(records.map((r) => r.page + ':' + r.fingerprint).join('\n')); }
+function compactSearchRecords(records) { return records.map(({page, fingerprint}) => ({page, fingerprint})); }
 function rebuildSearchIndex(ps = pages()) {
+  if (derivedBudget() === 0) throw new DerivedStorageError('derived storage disabled by maxDerivedBytes=0; use canonical search');
   const records = searchRecords(ps);
+  if (records.length > 10000) throw new DerivedStorageError('derived search exceeds the 10000-page catalog limit; use canonical search');
   const byType = new Map();
   for (const r of records) {
     const type = /^[a-z][a-z0-9-]{0,40}$/.test(r.type) ? r.type : 'other';
@@ -3723,54 +3892,61 @@ function rebuildSearchIndex(ps = pages()) {
   for (const [type, rows] of [...byType.entries()].sort((a,b) => a[0].localeCompare(b[0]))) {
     const file = INDEX_DIR + '/' + type + '.md';
     const text = '<!-- ctx:derived-index -->\n# ' + type + '\n\n' + rows.map((r) => '- [' + r.title.replace(/[\[\]]/g, '') + '](' + posix(path.relative(path.dirname(file), r.page)) + ') — ' + r.summary).join('\n') + '\n';
-    const abs = safeLocalFile(file);
-    if (fs.existsSync(abs) && !boundedRead(abs).startsWith('<!-- ctx:derived-index -->')) throw new Error('preserving user-owned hierarchical index: ' + file);
-    plans.push({abs,text}); groups.push({type,file,pages:rows.length});
+    const { abs, stat } = storagePathStat(file);
+    if (stat && !boundedRead(abs).startsWith('<!-- ctx:derived-index -->')) throw new Error('preserving user-owned hierarchical index: ' + file);
+    plans.push({file,text}); groups.push({type,file,pages:rows.length});
   }
-  const abs = safeLocalFile(SEARCH_FILE);
-  if (fs.existsSync(abs)) {
+  const { abs, stat } = storagePathStat(SEARCH_FILE);
+  if (stat) {
     const bytes = boundedRead(abs);
     let prior;
     try { prior = JSON.parse(bytes); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
-    if (prior?.schema !== 1) throw new Error('preserving unsupported derived index; move it aside before rebuilding');
+    if (![1, 2].includes(prior?.schema) || !Array.isArray(prior.records) || !Array.isArray(prior.groups)) throw new Error('preserving unsupported derived index; move it aside before rebuilding');
   }
-  const payload = { schema: 1, fingerprint: searchFingerprint(records), records, groups };
-  const text = JSON.stringify(payload, null, 2) + '\n';
-  if (Buffer.byteLength(text) > MAX_DERIVED_BYTES) throw new Error('search index exceeds size limit; reduce page text or split corpus');
-  for (const plan of plans) if (!fs.existsSync(plan.abs) || boundedRead(plan.abs) !== plan.text) atomicWrite(plan.abs, plan.text);
-  if (!fs.existsSync(abs) || boundedRead(abs) !== text) atomicWrite(abs, text);
-  return payload;
+  const payload = { schema: 2, fingerprint: searchFingerprint(records), records: compactSearchRecords(records), groups };
+  plans.push({ file: SEARCH_FILE, text: JSON.stringify(payload) + '\n' });
+  const storage = derivedWritePlan(plans);
+  for (const plan of plans) {
+    const target = storagePathStat(plan.file);
+    if (!target.stat || boundedRead(target.abs) !== plan.text) atomicWrite(target.abs, plan.text);
+  }
+  return { ...payload, storage };
 }
 function searchIndex(query, limit = 10) {
   const records = searchRecords();
   const fingerprint = searchFingerprint(records);
-  const file = safeLocalFile(SEARCH_FILE);
-  let source = 'canonical', used = records;
-  if (fs.existsSync(file)) {
-    // Path policy, I/O failures and read limits still fail closed. Only the
-    // contents of this optional derived view may fall back, never the wiki.
+  const { abs: file, stat } = storagePathStat(SEARCH_FILE);
+  let source = 'canonical';
+  const cap = derivedBudget();
+  if (stat && !stat.isFile()) throw storageProblem('nonRegular');
+  if (stat && stat.size > BigInt(Math.min(cap, MAX_DERIVED_BYTES))) {
+    // Oversized optional metadata is not read; canonical knowledge remains available.
+    source = 'canonical (derived index exceeds storage budget; inspect ctx storage)';
+  } else if (stat) {
+    // Path policy and I/O still fail closed. Only optional derived contents
+    // may fall back, never canonical pages.
     const bytes = boundedRead(file);
     let data;
     try { data = JSON.parse(bytes); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
     source = 'canonical (invalid derived index; inspect the cache before rebuilding)';
-    if (data?.schema === 1 && Array.isArray(data.records) && data.records.length <= 10000 &&
+    if ([1, 2].includes(data?.schema) && Array.isArray(data.records) && data.records.length <= 10000 &&
         data.records.every((r) => r && typeof r.page === 'string')) {
       for (const r of data.records) { safeLocalFile(r.page); if (!r.page.startsWith('context/') || !r.page.endsWith('.md')) throw new Error('invalid indexed page'); }
       if (data.fingerprint !== fingerprint) source = 'canonical (derived index stale; explicit rebuild required)';
       // A source stamp proves nothing about the cached rows themselves (e.g.
       // a partial restore can retain the stamp but lose or mix up records).
-      else if (isDeepStrictEqual(data.records, records)) { used = data.records; source = 'derived'; }
+      else if (isDeepStrictEqual(data.records, data.schema === 1 ? records : compactSearchRecords(records))) source = 'derived';
     }
   }
   const terms = query.toLocaleLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
-  const results = used.map((r) => ({ page:r.page,title:r.title,summary:r.summary,status:r.status, score: terms.reduce((n,t) => n + ((r.title + ' ' + r.summary + ' ' + r.text).toLocaleLowerCase().includes(t) ? 1 : 0),0) })).filter((r) => r.score > 0).sort((a,b) => b.score-a.score || a.page.localeCompare(b.page)).slice(0,limit);
-  return { command:'search', ok:true, source, fingerprint, results };
+  const results = records.map((r) => ({ page:r.page,title:r.title,summary:r.summary,status:r.status, score: terms.reduce((n,t) => n + ((r.title + ' ' + r.summary + ' ' + r.text).toLocaleLowerCase().includes(t) ? 1 : 0),0) })).filter((r) => r.score > 0).sort((a,b) => b.score-a.score || a.page.localeCompare(b.page)).slice(0,limit);
+  return { command:'search', ok:true, source, scoringSource:'canonical', fingerprint, results };
 }
 commands.search = () => {
   try {
     if (pos[0] === 'rebuild') {
       const built = withLock(() => rebuildSearchIndex());
-      emit({command:'search',ok:true,rebuild:true,pages:built.records.length,fingerprint:built.fingerprint,groups:built.groups},()=>console.log('search: rebuilt ' + built.records.length + ' canonical pages'));
+      emit({command:'search',ok:true,rebuild:true,pages:built.records.length,fingerprint:built.fingerprint,groups:built.groups,storage:built.storage},()=>console.log('search: rebuilt ' + built.records.length + ' canonical pages'));
     } else if (pos.length) {
       const limit = flags.limit === undefined ? 10 : Number(flags.limit);
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error('--limit must be 1..100');
@@ -3780,10 +3956,19 @@ commands.search = () => {
     } else throw new Error('usage: ctx search rebuild | <query> [--limit 1..100]');
   } catch(e) { die(e.message); }
 };
+function optionalDerivedIndex(ps) {
+  try { return rebuildSearchIndex(ps); }
+  catch (e) {
+    // An optional derived view must not make an authored mutation appear to
+    // fail after it succeeded. Explicit rebuild remains the strict repair path.
+    console.warn('WARN optional derived refresh skipped: ' + String(e.message).slice(0, 500) + '; canonical search remains available');
+    return null;
+  }
+}
 function maybeAutoIndex() {
   _pages = undefined;
   const ps = pages();
-  if (ps.length > 150 || orientationFiles().reduce((n,p) => n+p.tokens,0) > 6000) withLock(() => rebuildSearchIndex(ps));
+  if (ps.length > 150 || orientationFiles().reduce((n,p) => n+p.tokens,0) > 6000) withLock(() => optionalDerivedIndex(ps));
 }
 
 /* ---- MCP read-only JSON-RPC newline stdio */

@@ -3,7 +3,7 @@ title: Derived search and hierarchy
 type: feature
 status: complete
 summary: Scale retrieval with deterministic derived indexes without hidden read writes
-updated: 2026-10-21
+updated: 2026-12-27
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -21,6 +21,12 @@ Add ctx search rebuild and bounded read-only query. Fingerprints derive from can
 ## Explicitly NOT in this spec
 
 No network, dependency additions, hidden writes or canonical repository edits.
+
+## Storage refinement
+
+- The optional schema-2 search view persists page paths and fingerprints, not wiki body text. Legacy schema-1 reads remain compatible; canonical text determines scores. Do not claim a retrieval speedup.
+- The generated search, hierarchical and symbol views share a configurable lower cap within the existing 4 MiB hard limit. Preflight all replacement sizes and retained managed derived files; never evict authored or unrecognized files. Automatic optional rebuild failure warns and leaves canonical routing available.
+- `ctx storage` is an explicit bounded metadata-only inventory of managed logical file bytes. Categories distinguish runtime, canonical, raw, archive, captures, artifacts and derived files. Local graphify output is opt-in. Unsafe or truncated scans return lower bounds and non-green status.
 
 ## Clarifications
 

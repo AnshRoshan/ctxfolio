@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 const src=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/ctx.mjs');
 const filter=process.argv[2] || '';
 let count=0;
@@ -103,6 +104,230 @@ test('27 large readonly variants never rebuild derived indexes',root=>{
     assert.equal(fs.readFileSync(path.join(root,'context/index.md'),'utf8'),before,args.join(' ')+' must not refresh routing');
   }
 });
+test('storage exact per-category logical bytes; opt-in delegated, no writes or content', root => {
+  init(root, '--lite');
+  const baseline = json(root, ['storage']);
+  assert.equal(baseline.code, 0, baseline.out);
+  assert.equal(baseline.data.categories.runtime.bytes, fs.statSync(path.join(root, 'context/ctx.mjs')).size);
+  const additions = [
+    ['context/storage-page.md', 'canonical', 'owned é'],
+    ['context/raw/source.txt', 'raw', 'raw snapshot'],
+    ['context/archive/old.txt', 'archive', 'old record'],
+    ['context/inbox/digest.json', 'captures', 'capture'],
+    ['context/quarantine/ack.json', 'captures', 'ack'],
+    ['context/screenshots/fixture.bin', 'artifacts', 'image bytes'],
+    ['context/.indexes/user-owned.bin', 'derived', 'retained'],
+    ['.agents/rules/storage-rule.md', 'canonical', 'local rule'],
+    ['graphify-out/fixture.csv', 'delegated', 'node,edge\n'],
+    ['src/not-managed.ts', null, 'arbitrary repository source'],
+  ];
+  const expected = structuredClone(baseline.data.categories);
+  for (const [file, category, content] of additions) {
+    const abs = path.join(root, file);
+    fs.mkdirSync(path.dirname(abs), {recursive: true});
+    fs.writeFileSync(abs, content);
+    if (category && category !== 'delegated') {
+      expected[category].bytes += Buffer.byteLength(content);
+      expected[category].files++;
+    }
+  }
+  const snapshot = additions.map(([file]) => {
+    const abs = path.join(root, file);
+    return [file, fs.readFileSync(abs, 'utf8'), fs.statSync(abs).mtimeMs];
+  });
+  const result = json(root, ['storage']);
+  assert.equal(result.code, 0, result.out);
+  assert.deepEqual(result.data.categories, expected);
+  assert.equal(result.data.total.bytes, Object.values(expected).reduce((n, row) => n + row.bytes, 0));
+  assert.equal(result.data.total.files, Object.values(expected).reduce((n, row) => n + row.files, 0));
+  assert.equal(result.data.scope.delegatedGraphify, false);
+  assert.equal(result.data.scope.repositorySource, false);
+  assert.equal(result.data.derived.freshness, 'notChecked');
+  assert(!result.out.includes('raw snapshot') && !result.out.includes('fixture.csv'));
+  const delegated = json(root, ['storage', '--include-delegated']);
+  assert.equal(delegated.code, 0, delegated.out);
+  assert.deepEqual(delegated.data.categories.delegated, {files: 1, bytes: Buffer.byteLength('node,edge\n')});
+  assert.equal(delegated.data.total.bytes, result.data.total.bytes + Buffer.byteLength('node,edge\n'));
+  assert.deepEqual(additions.map(([file]) => {
+    const abs = path.join(root, file);
+    return [file, fs.readFileSync(abs, 'utf8'), fs.statSync(abs).mtimeMs];
+  }), snapshot);
+  assert.equal(call(root, ['storage', '--write']).code, 1);
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+});
+test('storage refuses aliases, secret paths, wrong artifact types and depth without revealing names', root => {
+  init(root, '--lite');
+  const raw = path.join(root, 'context/raw');
+  fs.mkdirSync(raw, {recursive: true});
+  fs.writeFileSync(path.join(root, 'outside-fixture.txt'), 'not in managed storage');
+  fs.symlinkSync(path.join(root, 'outside-fixture.txt'), path.join(raw, 'alias-fixture'));
+  fs.writeFileSync(path.join(raw, '.env.fixture'), 'do not inspect this');
+  fs.mkdirSync(path.join(root, 'context/.search-index.json'));
+  let deep = raw;
+  for (let i = 0; i < 34; i++) { deep = path.join(deep, 'd'); fs.mkdirSync(deep); }
+  fs.writeFileSync(path.join(deep, 'leaf.txt'), 'not examined');
+  const report = json(root, ['storage']);
+  assert.notEqual(report.code, 0);
+  assert.equal(report.data.complete, false);
+  assert.equal(report.data.lowerBound, true);
+  assert.equal(report.data.derived.status, 'unknown');
+  for (const reason of ['symlink', 'unsafePath', 'depthLimit', 'nonRegular']) assert(report.data.issues[reason] > 0, report.out);
+  assert(!report.out.includes('outside-fixture') && !report.out.includes('.env.fixture') && !report.out.includes('not examined'));
+  assert(fs.lstatSync(path.join(raw, 'alias-fixture')).isSymbolicLink());
+  const alias = path.join(root, 'aliased-root');
+  fs.symlinkSync(root, alias, 'dir');
+  const aliased = json(alias, ['storage']);
+  assert.notEqual(aliased.code, 0);
+  assert.match(aliased.data.error, /unsafeRoot/);
+});
+test('storage bounded directory traversal reports an explicit lower bound', root => {
+  fs.mkdirSync(path.join(root, 'context/raw'), {recursive: true});
+  const raw = path.join(root, 'context/raw');
+  for (let i = 0; i < 20001; i++) fs.writeFileSync(path.join(raw, 'entry-' + i), '');
+  const result = json(root, ['storage']);
+  assert.notEqual(result.code, 0);
+  assert.equal(result.data.complete, false);
+  assert.equal(result.data.lowerBound, true);
+  assert.equal(result.data.entriesExamined, result.data.limits.directoryEntries);
+  assert(result.data.issues.entryLimit > 0);
+  assert.equal(result.data.categories.raw.files, 0, 'do not report a nondeterministic prefix of an overflowing directory');
+});
+test('storage compact schema2 drops source bodies, legacy schema1 reads intact and scoring matches', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  const body = '\n# Alpha\n\nneedle ' + 'reusable-detail '.repeat(580) + '\n';
+  const text = '---\ntitle: Alpha\ntype: module\nstatus: active\nsummary: Small summary.\ncovers: [src/**]\n---\n' + body;
+  const pageFile = path.join(root, 'context/alpha.md');
+  fs.writeFileSync(pageFile, text);
+  const sha = (value) => createHash('sha256').update(value).digest('hex');
+  const row = {page:'context/alpha.md', title:'Alpha', type:'module', summary:'Small summary.', status:'active', covers:['src/**'], fingerprint:sha(text), text:body.slice(0,12000)};
+  const legacy = {schema:1, fingerprint:sha(row.page + ':' + row.fingerprint), records:[row], groups:[]};
+  const old = JSON.stringify(legacy, null, 2) + '\n';
+  const file = path.join(root, 'context/.search-index.json');
+  fs.writeFileSync(file, old);
+  const mtime = fs.statSync(file).mtimeMs;
+  const before = json(root, ['search', 'needle']);
+  assert.equal(before.code, 0, before.out);
+  assert.equal(before.data.source, 'derived');
+  assert.equal(before.data.scoringSource, 'canonical');
+  assert.equal(fs.readFileSync(file, 'utf8'), old);
+  assert.equal(fs.statSync(file).mtimeMs, mtime);
+  const rebuilt = json(root, ['search', 'rebuild']);
+  assert.equal(rebuilt.code, 0, rebuilt.out);
+  const compact = fs.readFileSync(file, 'utf8'), cache = JSON.parse(compact);
+  assert.equal(cache.schema, 2);
+  assert.deepEqual(cache.records, [{page:row.page,fingerprint:row.fingerprint}]);
+  assert(!compact.includes('reusable-detail') && !compact.includes('Small summary.'));
+  assert(Buffer.byteLength(compact) < Buffer.byteLength(old) / 10);
+  assert.deepEqual(json(root, ['search', 'needle']).data.results, before.data.results);
+  assert.equal(json(root, ['search', 'needle']).data.source, 'derived');
+  assert.equal(fs.readFileSync(pageFile, 'utf8'), text);
+  const measured = json(root, ['storage']);
+  assert.equal(measured.code, 0, measured.out);
+  assert.equal(measured.data.categories.derived.bytes, rebuilt.data.storage.projectedBytes);
+  console.log('  legacy cache ' + Buffer.byteLength(old) + ' bytes; compact cache ' + Buffer.byteLength(compact) + ' bytes; fused derived ' + measured.data.categories.derived.bytes + ' bytes');
+});
+test('storage fused cap rejects all planned writes, preserves retained user files and authored pages', root => {
+  init(root, '--lite');
+  page(root, 'storage-example', 'Budgeted search.');
+  const cfgPath = path.join(root, 'context/.ctx.json');
+  const config = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  config.maxDerivedBytes = 1024;
+  fs.writeFileSync(cfgPath, JSON.stringify(config));
+  fs.mkdirSync(path.join(root, 'context/.indexes'));
+  const retained = path.join(root, 'context/.indexes/retained.bin');
+  fs.writeFileSync(retained, Buffer.alloc(990, 7));
+  const canonical = path.join(root, 'context/storage-example.md');
+  const before = fs.readFileSync(canonical, 'utf8');
+  const rejected = json(root, ['search', 'rebuild']);
+  assert.notEqual(rejected.code, 0, rejected.out);
+  assert.match(rejected.data.error, /budget exceeded/);
+  assert.equal(fs.existsSync(path.join(root, 'context/.search-index.json')), false);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'context/.indexes')), ['retained.bin']);
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  const symbols = json(root, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']);
+  assert.notEqual(symbols.code, 0, symbols.out);
+  assert.match(symbols.data.error, /budget exceeded/);
+  assert.equal(fs.existsSync(path.join(root, 'context/.symbols.json')), false);
+  assert.equal(fs.readFileSync(canonical, 'utf8'), before);
+  assert.deepEqual(fs.readFileSync(retained), Buffer.alloc(990, 7));
+  const storage = json(root, ['storage']);
+  assert.equal(storage.data.derived.status, 'within');
+  assert.equal(storage.data.categories.derived.bytes, 990);
+  assert(json(root, ['search', 'Budgeted']).data.results.some(r => r.page === 'context/storage-example.md'));
+});
+test('storage over-budget legacy cache is not read or removed; invalid config refuses writes', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  page(root, 'large-cache', 'Canonical needle.');
+  const file = path.join(root, 'context/.search-index.json');
+  fs.writeFileSync(file, 'placeholder');
+  fs.truncateSync(file, 4194305);
+  const before = fs.statSync(file);
+  const storage = json(root, ['storage']);
+  assert.notEqual(storage.code, 0);
+  assert.equal(storage.data.complete, true);
+  assert.equal(storage.data.derived.status, 'exceeded');
+  assert.equal(storage.data.derived.oversizedFiles, 1);
+  assert.equal(storage.data.categories.derived.bytes, 4194305);
+  const search = json(root, ['search', 'needle']);
+  assert.equal(search.code, 0, search.out);
+  assert.match(search.data.source, /exceeds storage budget/);
+  assert(search.data.results.some(r => r.page === 'context/large-cache.md'));
+  assert.equal(fs.statSync(file).mtimeMs, before.mtimeMs);
+  assert.equal(fs.statSync(file).size, before.size);
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  fs.writeFileSync(path.join(root, 'context/.ctx.json'), '{"maxDerivedBytes":4194305}');
+  assert.notEqual(json(root, ['storage']).code, 0);
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  assert.equal(fs.statSync(file).size, before.size);
+});
+test('storage disabled derived budget keeps automatic writes and flat catalog usable', root => {
+  init(root, '--lite');
+  const config = path.join(root, 'context/.ctx.json');
+  const data = JSON.parse(fs.readFileSync(config, 'utf8'));
+  data.maxDerivedBytes = 0;
+  fs.writeFileSync(config, JSON.stringify(data));
+  for (let n = 0; n < 151; n++) page(root, 'budget-module-' + n, 'Owned budget module ' + n + '.');
+  const index = path.join(root, 'context/index.md');
+  fs.appendFileSync(index, '\nManual storage routing remains.\n');
+  const result = call(root, ['index']);
+  assert.equal(result.code, 0, result.out);
+  const text = fs.readFileSync(index, 'utf8');
+  assert(text.includes('Manual storage routing remains.') && text.includes('budget-module-150.md'));
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+  assert(!fs.existsSync(path.join(root, 'context/.indexes')));
+  assert.equal(call(root, ['log', 'fix', 'An authored log with disabled derived storage', '-m', 'synthetic note']).code, 0);
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+  assert(json(root, ['search', 'Owned budget module 150']).data.results.length > 0);
+  assert.equal(json(root, ['storage']).data.derived.status, 'within');
+});
+
+test('storage generated target and derived subtree symlink refusal preserves every target', root => {
+  init(root, '--lite');
+  page(root, 'symlink-budget', 'Canonical independent text.');
+  const external = path.join(root, 'unmanaged.txt');
+  fs.writeFileSync(external, 'untouched unmanaged fixture');
+  const searchFile = path.join(root, 'context/.search-index.json');
+  fs.symlinkSync(external, searchFile);
+  const before = fs.statSync(external).mtimeMs;
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  assert.notEqual(call(root, ['search', 'canonical']).code, 0);
+  assert(fs.lstatSync(searchFile).isSymbolicLink());
+  assert.equal(fs.statSync(external).mtimeMs, before);
+  assert.equal(fs.readFileSync(external, 'utf8'), 'untouched unmanaged fixture');
+  // Remove only the test-created link from this throwaway fixture.
+  fs.unlinkSync(searchFile);
+  fs.mkdirSync(path.join(root, 'context/.indexes'));
+  const retained = path.join(root, 'context/.indexes/retained-link');
+  fs.symlinkSync(external, retained);
+  assert.notEqual(json(root, ['search', 'rebuild']).code, 0);
+  assert(!fs.existsSync(searchFile));
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  assert.notEqual(json(root, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']).code, 0);
+  assert(!fs.existsSync(path.join(root, 'context/.symbols.json')));
+  assert(fs.lstatSync(retained).isSymbolicLink());
+  assert.equal(fs.statSync(external).mtimeMs, before);
+});
+
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');
 if(failures.length){
