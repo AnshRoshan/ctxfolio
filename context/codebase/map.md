@@ -14,6 +14,8 @@ confidence: inferred
 
 ## TL;DR
 
+- Baseline fixture history repair: `tests/check-baseline.mjs` mirrors the source checkout's main ref into its disposable clone, never candidate HEAD. Existing CLI/module routes are unchanged; [testing](../testing.md#baseline-and-release-gates) owns the guard behavior.
+
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Current claims remain inferred, not finally verified. Source: scripts/ctx.mjs dispatch and source pointers below.
 
 - CLI entrypoint: `scripts/ctx.mjs`; behavior checks: `tests/run.mjs`; development-only baseline/release gates: tests/check-baseline.mjs and tests/check-versions.mjs.
@@ -79,3 +81,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-10-21 navigation checkpoint: portable facts attribution now survives either CLI entrypoint. File-location routes remain unchanged; the shared invariant note is owned by [architecture](../architecture.md). This is bookkeeping evidence, not new semantic verification.
 
 - 2026-10-21 publication checkpoint (map): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
+
+- 2026-12-26 scope check: the [derived-search correction](../feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.

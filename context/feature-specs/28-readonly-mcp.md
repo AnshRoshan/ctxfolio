@@ -49,3 +49,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-10-21: Portable facts source attribution was corrected and checked across source/project CLI; this unit's substantive scoped contracts are unchanged. This records a narrow bookkeeping review, not new semantic verification.
 
 - 2026-10-21 publication checkpoint (28): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
+
+- 2026-12-26: The existing read-only search tool inherits [canonical fallback](27-derived-search-index.md). Its stdio test verifies a truncated local cache still returns the owning page, without modifying cache bytes or modification time.

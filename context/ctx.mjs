@@ -53,6 +53,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -3727,7 +3728,12 @@ function rebuildSearchIndex(ps = pages()) {
     plans.push({abs,text}); groups.push({type,file,pages:rows.length});
   }
   const abs = safeLocalFile(SEARCH_FILE);
-  if (fs.existsSync(abs) && JSON.parse(boundedRead(abs)).schema !== 1) throw new Error('preserving unsupported derived index');
+  if (fs.existsSync(abs)) {
+    const bytes = boundedRead(abs);
+    let prior;
+    try { prior = JSON.parse(bytes); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+    if (prior?.schema !== 1) throw new Error('preserving unsupported derived index; move it aside before rebuilding');
+  }
   const payload = { schema: 1, fingerprint: searchFingerprint(records), records, groups };
   const text = JSON.stringify(payload, null, 2) + '\n';
   if (Buffer.byteLength(text) > MAX_DERIVED_BYTES) throw new Error('search index exceeds size limit; reduce page text or split corpus');
@@ -3741,11 +3747,20 @@ function searchIndex(query, limit = 10) {
   const file = safeLocalFile(SEARCH_FILE);
   let source = 'canonical', used = records;
   if (fs.existsSync(file)) {
-    const data = JSON.parse(boundedRead(file));
-    if (data.schema !== 1 || !Array.isArray(data.records) || data.records.length > 10000) throw new Error('invalid derived search index');
-    for (const r of data.records) { safeLocalFile(r.page); if (!r.page.startsWith('context/') || !r.page.endsWith('.md')) throw new Error('invalid indexed page'); }
-    if (data.fingerprint === fingerprint) { used = data.records; source = 'derived'; }
-    else source = 'canonical (derived index stale; explicit rebuild required)';
+    // Path policy, I/O failures and read limits still fail closed. Only the
+    // contents of this optional derived view may fall back, never the wiki.
+    const bytes = boundedRead(file);
+    let data;
+    try { data = JSON.parse(bytes); } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+    source = 'canonical (invalid derived index; inspect the cache before rebuilding)';
+    if (data?.schema === 1 && Array.isArray(data.records) && data.records.length <= 10000 &&
+        data.records.every((r) => r && typeof r.page === 'string')) {
+      for (const r of data.records) { safeLocalFile(r.page); if (!r.page.startsWith('context/') || !r.page.endsWith('.md')) throw new Error('invalid indexed page'); }
+      if (data.fingerprint !== fingerprint) source = 'canonical (derived index stale; explicit rebuild required)';
+      // A source stamp proves nothing about the cached rows themselves (e.g.
+      // a partial restore can retain the stamp but lose or mix up records).
+      else if (isDeepStrictEqual(data.records, records)) { used = data.records; source = 'derived'; }
+    }
   }
   const terms = query.toLocaleLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
   const results = used.map((r) => ({ page:r.page,title:r.title,summary:r.summary,status:r.status, score: terms.reduce((n,t) => n + ((r.title + ' ' + r.summary + ' ' + r.text).toLocaleLowerCase().includes(t) ? 1 : 0),0) })).filter((r) => r.score > 0).sort((a,b) => b.score-a.score || a.page.localeCompare(b.page)).slice(0,limit);

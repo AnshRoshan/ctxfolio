@@ -16,8 +16,28 @@ const cli = (...args) => node('context/ctx.mjs', ...args);
 const clean = (result) => assert(result.status === 0, `${result.stdout || ''}${result.stderr || ''}`);
 const write = (file, value) => fs.writeFileSync(path.join(fixture, file), value);
 const read = (file) => fs.readFileSync(path.join(fixture, file), 'utf8');
+// A local clone copies advertised local branches, not the checkout's remote-tracking
+// refs. CI checks out a detached PR merge with the real main only at origin/main.
+// Carry that exact source ref into the disposable clone; never use candidate HEAD
+// as main or turn an unknown/unreachable provenance warning into a pass.
+function preserveMainProvenance() {
+  for (const ref of ['refs/remotes/origin/main', 'refs/heads/main']) {
+    const sourceRef = run('git', ['rev-parse', '--verify', `${ref}^{commit}`], source);
+    if (sourceRef.status !== 0) continue;
+    const expected = sourceRef.stdout.trim();
+    assert(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(expected), 'invalid source main commit');
+    // This is a local-path fetch from our verified source checkout, never a network fetch.
+    clean(run('git', ['fetch', '--quiet', '--no-tags', source, `+${ref}:refs/remotes/origin/main`]));
+    const fixtureRef = run('git', ['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}']);
+    clean(fixtureRef);
+    assert(fixtureRef.stdout.trim() === expected, 'fixture main provenance differs from source');
+    return expected;
+  }
+  throw new Error('Source main provenance unavailable: use a full checkout with origin/main or local main.');
+}
 try {
   clean(run('git', ['clone', '--quiet', '--no-hardlinks', '-c', 'core.symlinks=true', source, fixture], temp));
+  const mainCommit = preserveMainProvenance();
   // The clone is a history substrate; current candidate bytes include uncommitted work.
   for (const entry of ['AGENTS.md', 'memory.md', 'context', '.agents', '.claude', '.cursor', '.github', '.claude-plugin', 'assets', 'scripts', 'tests', 'SKILL.md', 'README.md', 'CHANGELOG.md', 'package.json', '.gitignore']) {
     const target = path.resolve(fixture, entry);
@@ -35,6 +55,21 @@ try {
   clean(cli('lint', '--strict'));
   clean(cli('stale', '--strict'));
   clean(cli('doctor'));
+
+  // The fixture commit must never become main. Verify the actual strict lint gate
+  // rejects an otherwise valid provenance record that points only to this candidate.
+  const candidate = run('git', ['rev-parse', 'HEAD']); clean(candidate);
+  const candidateCommit = candidate.stdout.trim();
+  assert(candidateCommit !== mainCommit, 'fixture commit accidentally became source main');
+  const provenancePage = 'context/codebase/modules/website.md';
+  const provenance = read(provenancePage);
+  const changedProvenance = provenance.replace(/^verified_at: .+$/m, `verified_at: ${candidateCommit}`);
+  assert(changedProvenance !== provenance, 'fixture provenance mutation did not change the page');
+  write(provenancePage, changedProvenance);
+  const invalidProvenance = cli('lint', '--strict', '--json');
+  const provenanceReport = JSON.parse(invalidProvenance.stdout);
+  assert(invalidProvenance.status !== 0 && provenanceReport.warns.some((warning) => warning.includes(`${provenancePage}: verified_at is invalid or unreachable from main`)), 'self-context gate accepted a candidate-only checkpoint as main provenance');
+  write(provenancePage, provenance);
 
   const testing = read('context/testing.md');
   write('context/testing.md', testing + '\n{{CI_UNFILLED}}\n');
@@ -91,7 +126,7 @@ try {
   }
   clean(run('git', ['tag', 'v99.99.99']));
   assert(node('tests/check-versions.mjs', '--require-tag').status !== 0, 'release check missed a mismatched newest tag');
-  console.log('Baseline guards: placeholder drift, committed source drift, seven version/mapping mutations and release-tag mismatch detected.');
+  console.log('Baseline guards: candidate-only provenance, placeholder drift, committed source drift, seven version/mapping mutations and release-tag mismatch detected.');
 } finally {
   // Verify the absolute disposable target before deleting only our own fixture.
   assert(path.dirname(temp) === fs.realpathSync(os.tmpdir()) && path.basename(temp).startsWith('ctx-baseline-'), 'unsafe fixture cleanup path');

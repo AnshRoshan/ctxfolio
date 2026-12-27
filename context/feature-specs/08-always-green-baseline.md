@@ -14,6 +14,8 @@ confidence: unverified
 
 ## TL;DR
 
+- 2026-12-27 follow-up: a detached PR checkout retains the actual remote-tracking main ref, which a local fixture clone does not advertise by default. The fixture imports precisely that real ref, asserts its commit identity, and also injects a candidate-only provenance mutation that must fail. All original strict lint, stale, doctor and version/tag guards remain unconditional; [testing](../testing.md#baseline-and-release-gates) owns the harness details.
+
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Historical completion dates/evidence/checks are retained, not reverified. Source: dated evidence/checklist below and ../testing.md#verification-evidence.
 
 - Goal: every commit on `main` proves three things in CI — the CLI suite passes on all three OSes, this repo's own wiki passes `ctx lint --strict` and `ctx stale --strict`, and the published release matches the documented version mapping.
@@ -91,3 +93,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-10-21: Portable facts source attribution was corrected and checked across source/project CLI; this unit's substantive scoped contracts are unchanged. This records a narrow bookkeeping review, not new semantic verification.
 
 - 2026-10-21 publication checkpoint (08): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
+
+- 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.

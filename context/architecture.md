@@ -13,6 +13,8 @@ confidence: inferred
 
 ## TL;DR
 
+- 2026-12-27: The development-only baseline fixture carries the source checkout's actual main provenance into its local clone. This repairs detached-CI history transport, not CLI or runtime contract behavior; see [testing](testing.md#baseline-and-release-gates).
+
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Current claims remain inferred, not finally verified. Source: scripts/ctx.mjs profile/scaffold flow; existing Evidence section.
 
 - The skill compiles project-local knowledge and shared agent resources into routable markdown and native host adapters.
@@ -64,3 +66,5 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-10-21: Portable facts source attribution was corrected and checked across source/project CLI; this unit's substantive scoped contracts are unchanged. This records a narrow bookkeeping review, not new semantic verification.
 
 - 2026-10-21 publication checkpoint (architecture): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
+
+- 2026-12-26 scope check: the [derived-search correction](feature-specs/27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
