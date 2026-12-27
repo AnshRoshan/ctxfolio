@@ -1687,6 +1687,10 @@ function packetPreflight() {
   if (CONFIG_ERROR) throw new Error(CONFIG_ERROR);
   const cursor = flags.agent ? agentCursorPath() : null;
   const policy = packetPath('AGENTS.md', cursor);
+  // resumeCursor() observes the default/scoped cursor even when it is not
+  // configured as a mandatory orientation page. Apply the packet's boundary
+  // before that implicit local read; a missing cursor remains an advisory.
+  packetPath(cursor || 'memory.md', cursor);
   for (const raw of CONFIG.alwaysRead) {
     const f = (raw === 'memory.md' && cursor ? cursor : raw).replace(/^\.\//, '');
     packetPath(f, cursor);
@@ -4602,7 +4606,7 @@ function federationDeclarations(data) {
 function federationPrivateWikiPath(name) {
   return /^(?:context\/(?:raw|inbox|quarantine|agents|\.indexes|archive|designs|screenshots)(?:\/|$)|context\/(?:issues\.local|current-issues|log)\.md$)/i.test(name);
 }
-function auditFederationMember(member, totals, adoptSnapshot = false, primaryPacket = false) {
+function auditFederationMember(member, totals, adoptSnapshot = false, primaryPacket = false, declaredChildRoots = []) {
   const root = member.root;
   federationPathStat(root, 'directory');
   federationPathStat(path.join(root,'context'), 'directory');
@@ -4665,6 +4669,7 @@ function auditFederationMember(member, totals, adoptSnapshot = false, primaryPac
   const orientationNames = new Set((primaryPacket ? ['AGENTS.md',...orientation,...(missingPrimaryIndex?['context/index.md']:[])] : [...orientation,'memory.md']).map(raw=>federationPath(raw.replace(/^\.\//,''))));
   for (const name of orientationNames) {
     if (!name.endsWith('.md') || federationPrivateWikiPath(name)) throw federationFailure('unsafe', primaryPacket ? 'caller packet orientation must select non-private project-relative Markdown, never raw sources or credentials' : 'member alwaysRead must select non-private project-relative Markdown, never raw sources or credentials');
+    if (primaryPacket && declaredChildRoots.some(child=>pathInside(child,path.join(root,name)))) throw federationFailure('unsafe', 'caller mandatory orientation overlaps a declared child member root; keep caller policy and orientation separate from member evidence');
     // Missing shared memory is an ordinary member advisory; every caller
     // mandatory pointer (including missing AGENTS) is retained for STOP.
     if (primaryPacket || name === 'memory.md') {
@@ -4813,6 +4818,60 @@ function sharedPacketBytes(packet) {
   }
   throw new Error('could not account for shared packet output bytes');
 }
+// Each bounded canonical scan starts at its own context/. Validate the
+// physical and lexical boundaries of every explicitly declared scope before
+// any caller/member wiki body audit. Otherwise a sibling alias to a nested
+// member could be scanned as the enclosing member's wiki before its own
+// boundary was applied. Metadata-only realpath does not authorize a query.
+function sharedCallerRoot(declaration) {
+  const root=fs.realpathSync(ROOT), childRoots=new Set();
+  federationDeclarations(declaration); // validate the declared list and bound
+  const scopes=[[root]];
+  const malformed=()=>{ throw new Error('shared federation cannot establish disjoint canonical scopes for a malformed or inaccessible declaration; use bounded normalized non-secret relative roots'); };
+  const overlap=()=>{ throw new Error('shared federation member overlaps caller context directory or another declared scope context directory; move the member outside context/ or remove the declaration and its nested wiki before retrying'); };
+  function rememberChild(candidate) {
+    // Caller or ancestor declarations are already invalid. Only keep actual
+    // child boundaries: otherwise an invalid ancestor blocks all local policy.
+    if (pathInside(root,candidate) && !federationSamePath(root,candidate)) childRoots.add(candidate);
+  }
+  for (const row of declaration.federation.roots) {
+    const raw=row?.path;
+    if (typeof raw !== 'string' || !raw || raw.length>1024 || /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069\\:<>|?*]/.test(raw) || path.isAbsolute(raw)) malformed();
+    // Do not realpath absolute, drive/UNC, secret, malformed-reserved or
+    // unbounded input. Only redundant non-secret relative path segments may
+    // normalize for boundary detection; their original declaration remains
+    // invalid for querying. No directory enumeration or file body reads.
+    let named=false;
+    for (const component of raw.split('/')) {
+      if (!component || component==='.') continue;
+      // A parent segment after a named path component might traverse a
+      // symlink before moving to its actual parent. Never normalize it away.
+      if (component==='..') { if (named) malformed(); continue; }
+      named=true;
+      try { federationPath(component); }
+      catch { malformed(); }
+    }
+    const lexical=path.resolve(root,raw), members=[lexical];
+    rememberChild(lexical);
+    let resolved;
+    try { resolved=fs.realpathSync(lexical); }
+    catch(e) {
+      // A normally missing member remains an explicit unavailable scope.
+      // Other resolution failures cannot establish independent boundaries.
+      if (!['ENOENT','ENOTDIR'].includes(e.code)) malformed();
+    }
+    if (resolved) { rememberChild(resolved); if (!federationSamePath(lexical,resolved)) members.push(resolved); }
+    scopes.push(members);
+  }
+  for (let i=0;i<scopes.length;i++) for (let j=0;j<scopes.length;j++) {
+    if (i===j) continue;
+    for (const enclosing of scopes[i]) for (const member of scopes[j]) {
+      if (pathInside(path.join(enclosing,'context'),member)) overlap();
+    }
+  }
+  return {root,childRoots:[...childRoots]};
+}
+
 function sharedFederationBrief(args) {
   if (!flags.json || !args.length || !args.join(' ').trim() || args.join(' ').length>1000 || Object.keys(flags).some(k=>!['root','json','budget','limit','max-bytes'].includes(k))) throw new Error('usage: ctx federation brief TASK --budget TOKENS [--limit N] [--max-bytes N] --json');
   const budget=Number(flags.budget), limit=Number(flags.limit ?? SHARED_PACKET.defaultLimit), maxBytes=Number(flags['max-bytes'] ?? SHARED_PACKET.defaultBytes);
@@ -4822,7 +4881,8 @@ function sharedFederationBrief(args) {
   const totals={entries:0,bytes:0};
   // Validate exactly one caller declaration, without importing member policies.
   const declaration=federationTeam();
-  const primary = auditFederationMember({root:fs.realpathSync(ROOT)},totals,true,true);
+  const caller = sharedCallerRoot(declaration);
+  const primary = auditFederationMember({root:caller.root},totals,true,true,caller.childRoots);
   const mandatoryTokens=primary.mandatory.reduce((n,p)=>n+p.estimatedPageTokens,0);
   const stop=[];
   if (primary.mandatory.some(p=>p.missing)) stop.push('missing-caller-mandatory');

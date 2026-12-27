@@ -617,6 +617,148 @@ cp.execFileSync=function(bin,args,opts){
     for(const member of [changed,stable]){assert.equal(fs.readFileSync(path.join(member,'context/.search-index.json'),'utf8'),sentinels[2]);assert.equal(fs.readFileSync(path.join(member,'memory.md'),'utf8'),sentinels[0]);assert(!fs.existsSync(path.join(member,'context/.indexes')));}
   }finally{if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
 });
+test('29 federation shared scope refuses context-contained member before any wiki-body read',root=>{
+  const caller=path.join(root,'caller'), nested=path.join(caller,'context/nested');
+  fs.mkdirSync(caller,{recursive:true});init(caller,'--lite');page(caller,'caller-owner','BoundaryNeedle caller evidence');
+  fs.mkdirSync(nested,{recursive:true});init(nested,'--lite');page(nested,'foreign-owner','BoundaryNeedle foreign evidence');
+  page(nested,'raw/private','BoundaryNeedle SyntheticPrivateNestedMarker');
+  const denied=path.join(root,'forbidden-body-read.txt'), hook=path.join(root,'nested-read-guard.mjs');
+  // Guard all file-body reads below the member, not directory metadata. This
+  // catches the parent primary scan even when no child CLI ever executes.
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const nested=${JSON.stringify(nested)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) { const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null; if(!local)return false; const rel=path.relative(nested,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep); }
+for(const name of ['readFileSync','openSync']) {const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic nested body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    function refuse(declared) {
+      federationMembers(caller,declared);
+      const r=json(caller,['federation','brief','BoundaryNeedle','--budget','60000']);
+      assert.notEqual(r.code,0,r.out);
+      assert.match(r.data.error,/shared federation member overlaps caller context directory/);
+      assert(!r.out.includes('SyntheticPrivateNestedMarker'));
+      assert(!fs.existsSync(denied),'nested member body read occurred before refusal');
+    }
+    refuse([['nested','context/nested']]);
+    refuse([['nested','./context/nested']]); // invalid lexical alias also refuses pre-scan
+    const alias=path.join(caller,'packages','alias');fs.mkdirSync(path.dirname(alias),{recursive:true});
+    let linked=false;
+    try {fs.symlinkSync(nested,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+    catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+    if(linked){refuse([['alias','packages/alias']]);refuse([['alias','./packages/alias']]);fs.unlinkSync(alias);}
+    // Move the actual project outside the canonical wiki tree. A legitimate
+    // monorepo child remains supported, not merely an unavailable scope.
+    const sdk=path.join(caller,'packages','sdk');fs.renameSync(nested,sdk);
+    federationMembers(caller,[['sdk','packages/sdk']]);
+    const good=json(caller,['federation','brief','BoundaryNeedle','--budget','60000']);
+    assert.equal(good.code,0,good.out);assert.equal(good.data.ok,true);
+    assert(good.data.scopes.some(s=>s.repository==='sdk'&&s.state==='ready'));
+    assert(good.data.selection.rows.some(r=>r.scope==='sdk'&&r.selected));
+    assert(!good.out.includes('SyntheticPrivateNestedMarker'));
+    assert(!fs.existsSync(denied));
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
+});
+test('29 federation shared mandatory cannot import declared child private or cursor bytes',root=>{
+  const caller=path.join(root,'caller'), sdk=path.join(caller,'packages/sdk');
+  fs.mkdirSync(caller,{recursive:true});init(caller,'--lite');page(caller,'owner','MandatoryBoundaryNeedle caller evidence');
+  fs.mkdirSync(sdk,{recursive:true});init(sdk,'--lite');page(sdk,'owner','MandatoryBoundaryNeedle member evidence');
+  page(sdk,'raw/private','SyntheticMandatoryForeignRawMarker');
+  fs.writeFileSync(path.join(sdk,'memory.md'),'SyntheticMandatoryForeignCursorMarker');
+  const cfg=path.join(caller,'context/.ctx.json'), original=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  const denied=path.join(root,'mandatory-denied.txt'), hook=path.join(root,'mandatory-guard.mjs');
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const sdk=${JSON.stringify(sdk)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) {const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null;if(!local)return false;const rel=path.relative(sdk,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);}
+for(const name of ['readFileSync','openSync']){const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic child body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  function assertRefusal(declarations, file) {
+    federationMembers(caller,declarations);
+    fs.writeFileSync(cfg,JSON.stringify({...original,alwaysRead:[...original.alwaysRead,file]}));
+    const r=json(caller,['federation','brief','MandatoryBoundaryNeedle','--budget','60000']);
+    assert.notEqual(r.code,0,r.out);assert.match(r.data.error,/caller mandatory orientation overlaps a declared child member root/);
+    assert(!r.out.includes('SyntheticMandatoryForeignRawMarker')&&!r.out.includes('SyntheticMandatoryForeignCursorMarker'));
+    assert(!fs.existsSync(denied),'declared child body read occurred before mandatory refusal');
+  }
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    assertRefusal([['sdk','packages/sdk']],'packages/sdk/memory.md');
+    assertRefusal([['sdk','packages/sdk']],'packages/sdk/context/raw/private.md');
+    assertRefusal([['sdk','./packages/sdk']],'packages/sdk/memory.md');
+    assertRefusal([['sdk','packages/sdk'],['sdk2','packages/sdk']],'packages/sdk/memory.md');
+    const alias=path.join(caller,'packages/alias');let linked=false;
+    try {fs.symlinkSync(sdk,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+    catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+    if(linked){assertRefusal([['alias','./packages/alias']],'packages/sdk/context/raw/private.md');fs.unlinkSync(alias);}
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;fs.writeFileSync(cfg,JSON.stringify(original));}
+  federationMembers(caller,[['sdk','packages/sdk']]);
+  const good=json(caller,['federation','brief','MandatoryBoundaryNeedle','--budget','60000']);assert.equal(good.code,0,good.out);
+  assert(good.data.ok&&good.data.selection.rows.some(p=>p.scope==='sdk'&&p.selected));
+  assert(!good.out.includes('SyntheticMandatoryForeignRawMarker')&&!good.out.includes('SyntheticMandatoryForeignCursorMarker'));
+});
+test('29 federation shared scope refuses physical context overlap between declared members',root=>{
+  const caller=path.join(root,'caller'), lib=path.join(root,'lib'), nested=path.join(lib,'context','nested');
+  for(const project of [caller,lib,nested]){fs.mkdirSync(project,{recursive:true});init(project,'--lite');page(project,'owner','MemberAliasNeedle current evidence');}
+  page(nested,'raw/private','SyntheticInterMemberPrivateMarker');
+  const denied=path.join(root,'overlap-denied.txt'), hook=path.join(root,'overlap-guard.mjs');
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const nested=${JSON.stringify(nested)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) {const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null;if(!local)return false;const rel=path.relative(nested,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);}
+for(const name of ['readFileSync','openSync']){const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic nested body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  const alias=path.join(caller,'packages/alias');fs.mkdirSync(path.dirname(alias),{recursive:true});
+  let linked=false;
+  try {fs.symlinkSync(nested,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+  catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    function refuse(declarations,expected) {
+      federationMembers(caller,declarations);
+      const r=json(caller,['federation','brief','MemberAliasNeedle','--budget','60000']);
+      assert.notEqual(r.code,0,r.out);assert.match(r.data.error,expected);
+      assert(!r.out.includes('SyntheticInterMemberPrivateMarker'));
+      assert(!fs.existsSync(denied),'nested member wiki body was read before scope preflight');
+    }
+    refuse([['lib','../lib'],['nested','../lib/context/nested']],/another declared scope context directory/);
+    if(linked){
+      refuse([['lib','../lib'],['alias','packages/alias']],/another declared scope context directory/);
+      refuse([['alias','./packages//alias'],['lib','../lib']],/another declared scope context directory/);
+    }
+    // Never normalize/resolve an unbounded or secret/absolute/malformed member
+    // declaration whose independence cannot be established safely.
+    refuse([['lib','../lib'],['oversize','./'.repeat(520)+'packages/alias']],/cannot establish disjoint canonical scopes/);
+    refuse([['lib','../lib'],['invalid','packages/.env/../alias']],/cannot establish disjoint canonical scopes/);
+    refuse([['lib','../lib'],['invalid','packages/alias/../nested']],/cannot establish disjoint canonical scopes/);
+    if(linked)fs.unlinkSync(alias);
+    // The nested project is now an independent ordinary sibling. A normally
+    // missing declared root remains partial, while valid member ranks survive.
+    const moved=path.join(root,'moved');fs.renameSync(nested,moved);
+    federationMembers(caller,[['lib','../lib'],['moved','../moved'],['missing','../not-here']]);
+    const partial=json(caller,['federation','brief','MemberAliasNeedle','--budget','60000']);
+    assert.equal(partial.code,0,partial.out);assert.equal(partial.data.ok,false);
+    assert(partial.data.scopes.some(s=>s.repository==='missing'&&s.state==='unavailable'));
+    assert(partial.data.scopes.some(s=>s.repository==='lib'&&s.state==='ready'));
+    assert(partial.data.scopes.some(s=>s.repository==='moved'&&s.state==='ready'));
+    assert(partial.data.selection.rows.some(r=>r.scope==='lib'&&r.selected));
+    assert(partial.data.selection.rows.some(r=>r.scope==='moved'&&r.selected));
+    assert(!partial.out.includes('SyntheticInterMemberPrivateMarker'));assert(!fs.existsSync(denied));
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
+});
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');
 if(failures.length){

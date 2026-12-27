@@ -5,7 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const source = fileURLToPath(new URL('../scripts/ctx.mjs', import.meta.url));
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ctx-packet-')));
@@ -145,7 +145,11 @@ try {
     assert.deepEqual(declared.annotations,{readOnlyHint:true,destructiveHint:false,openWorldHint:false});
     assert.equal(opts[2].result.isError,false);
     const output=opts[2].result.content[0].text;
-    assert.deepEqual(JSON.parse(output),compact);
+    const decoded=JSON.parse(output);
+    assert.deepEqual(decoded,compact);
+    // A valid transport response can still require verification before action.
+    assert.equal(decoded.ok,false);
+    assert.equal(decoded.route.ready,false);
     assert.equal(Buffer.byteLength(output+'\n'),compact.sizes.jsonBytes);
     assert.equal(opts[3].result.isError,false);
     const brief=JSON.parse(opts[3].result.content[0].text);
@@ -209,6 +213,57 @@ try {
     assert(missing.policy.missing&&!missing.route.ready);
     assert(good(packetArgs()).includes('STOP:'));
     fs.renameSync(path.join(root,'POLICY-SAVED.md'),path.join(root,'AGENTS.md'));
+  });
+  test('unconfigured cursor preflight rejects aliases before implicit packet cursor read; absent cursor stays advisory',()=>{
+    // Cursor validation is not conditional on its inclusion in alwaysRead.
+    // Use an invented regular file and hardlinked default/scoped cursor.
+    const outside=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'ctx-packet-cursor-link-')));
+    const target=path.join(outside,'fixture.md'), denied=path.join(outside,'denied.txt'), hook=path.join(outside,'guard.mjs');
+    fs.writeFileSync(target,'SyntheticUnconfiguredCursorBody');
+    const memory=path.join(root,'memory.md'), saved=path.join(root,'MEMORY-SAVED.md'), scoped=path.join(root,'context/agents/reviewer/MEMORY.md');
+    fs.mkdirSync(path.dirname(scoped),{recursive:true});
+    const previousScoped=fs.existsSync(scoped)?fs.readFileSync(scoped):null;
+    const oldOptions=env.NODE_OPTIONS;
+    fs.renameSync(memory,saved);
+    fs.writeFileSync(config,JSON.stringify({...fixtureConfig,alwaysRead:['context/index.md']}));
+    try {
+      const missing=JSON.parse(good([...packetArgs(),'--json']));
+      assert.deepEqual(missing.orientation.map(p=>p.path),['context/index.md']);
+      assert(missing.route.cursorWarnings>0,'missing unconfigured cursor remains an ordinary advisory');
+      fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const cursors=new Set(${JSON.stringify([memory,scoped])}),denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+for(const name of ['readFileSync','openSync']){const original=fs[name];fs[name]=function(value,...args){const f=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null;if(f&&cursors.has(path.resolve(f))){append(denied,'body-read\\n');throw new Error('synthetic cursor body read denied');}return original.call(this,value,...args);};}
+`);
+      env.NODE_OPTIONS=(oldOptions?oldOptions+' ':'')+'--import='+pathToFileURL(hook).href;
+      fs.linkSync(target,memory);
+      reject([...packetArgs(),'--json'],/regular single-link file/);
+      assert(!fs.existsSync(denied),'default cursor body was read before packet preflight');
+      const replies=exchange(['--packets'],[initialize,acknowledged,tool(2,'packet',{query,version:1,profile:'compact'})]);
+      assert.equal(replies[1].result.isError,true);
+      assert.match(replies[1].result.content[0].text,/single-link file/);
+      assert(!fs.existsSync(denied),'MCP cursor body was read before packet preflight');
+      fs.unlinkSync(memory);fs.renameSync(saved,memory);
+      put('context/team.json',JSON.stringify({schema:1,agents:{reviewer:{cursor:'context/agents/reviewer/MEMORY.md'}},ownership:[]}));
+      if(fs.existsSync(scoped))fs.unlinkSync(scoped);
+      fs.linkSync(target,scoped);
+      reject([...packetArgs(),'--agent','reviewer','--json'],/regular single-link file/);
+      assert(!fs.existsSync(denied),'scoped cursor body was read before packet preflight');
+      const agentReplies=exchange(['--packets','--agent','reviewer'],[initialize,acknowledged,tool(3,'packet',{query,version:1,profile:'compact'})]);
+      assert.equal(agentReplies[1].result.isError,true);
+      assert.match(agentReplies[1].result.content[0].text,/single-link file/);
+      assert(!fs.existsSync(denied));
+    } finally {
+      if(oldOptions===undefined)delete env.NODE_OPTIONS;else env.NODE_OPTIONS=oldOptions;
+      if(fs.existsSync(saved)){if(fs.existsSync(memory))fs.unlinkSync(memory);fs.renameSync(saved,memory);}
+      if(fs.existsSync(scoped))fs.unlinkSync(scoped);
+      if(previousScoped!==null)fs.writeFileSync(scoped,previousScoped);
+      fs.writeFileSync(config,JSON.stringify(fixtureConfig));
+      assert(path.basename(outside).startsWith('ctx-packet-cursor-link-'));fs.rmSync(outside,{recursive:true,force:true});
+    }
   });
 } finally {
   assert(path.basename(root).startsWith('ctx-packet-'));

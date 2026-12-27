@@ -97,3 +97,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 website-verification candidate: `tests/website/check-built-site.py` audits the built static HTML, and `tests/website/ci-browser.mjs` orchestrates the existing `web/tests/` CDP proofs. The PR entrypoint is `.github/workflows/website-check.yml`. No website source, CLI entrypoint or shipping boundary changed.
 
 - 2026-12-27 scoped shared packet test map: tests/features22-29.mjs includes a disposable synthetic parent/child revision-change regression; no new source location or mutation authority in runtime. Existing route locations and historical confidence retained.
+
+- 2026-12-27 packet boundary test map: `tests/features22-29.mjs` adds guarded nested-context, mandatory cross-member and inter-member alias/ambiguous path cases; `tests/context-packet.mjs` adds local implicit cursor hardlink and decoded-readiness parity cases.
