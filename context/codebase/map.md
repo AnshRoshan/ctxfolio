@@ -65,11 +65,12 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
 | change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
-| change local declared path-cover diagnostic | `declaredPathCoverage` / `recallDiagnosticLines` / tests/recall-diagnostics.mjs |
+| change local declared path-cover diagnostic or explicit literal-owner reservation | `collectDeclaredPathCoverage` / `declaredPathCoverage` / `literalOwnerReservation` / `recallDiagnosticLines`; tests/recall-diagnostics.mjs |
 | change portable context packets | `packetRequest` + `createContextPacket` + `finalizePacket`; optional MCP `packet` tool; references/context-routing.md and tests/context-packet.mjs |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
 | inspect derived budgets and compact cache | derivedWritePlan / generatedPathStat / searchIndex / commands.storage |
+| bound the generated root catalog | commands.index (existing markers, prospective orientation and explicit omission summary) |
 | change member wiki scope and isolation | federationDeclarations / auditFederationMember / federatedRead / federationPage |
 | change read-only MCP transport | commands.mcp / mcpCall / bounded response |
 | change canonical host integration | `resourceInventory()` / `adapterReport()` / `commands.adapters` |
@@ -99,3 +100,9 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 scoped shared packet test map: tests/features22-29.mjs includes a disposable synthetic parent/child revision-change regression; no new source location or mutation authority in runtime. Existing route locations and historical confidence retained.
 
 - 2026-12-27 packet boundary test map: `tests/features22-29.mjs` adds guarded nested-context, mandatory cross-member and inter-member alias/ambiguous path cases; `tests/context-packet.mjs` adds local implicit cursor hardlink and decoded-readiness parity cases.
+
+- 2026-12-27 legacy negotiation scoped source review: `negotiateLegacyMcpVersion` is the only new runtime helper, called by `commands.mcp` initialize handling. `tests/trust-interop.mjs` covers exact supported offers, valid fallbacks, malformed/reset and bounded response cases; routing, tools and all ordinary CLI dispatch remain as before. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: New read-only helpers split collected literal metadata from selection-aware diagnostic projection, and reserve the complete unique owner union in briefData only with the local CLI flag. No new source module or shipped runtime entrypoint. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: `setupPlanning` guards config load and invalid dry-run dispatch; `setupInventory` uses bounded fixed paths and known native link contracts, not `detect` or any writer. `scaffoldEntries` is the shared pure template filter with existing init. `tests/run.mjs` brownfield dry-run cases exercise real entrypoints, byte/mtime/Git state, malformed options, no-body-open checks and native aliases. Historical confidence and verification records remain unchanged.

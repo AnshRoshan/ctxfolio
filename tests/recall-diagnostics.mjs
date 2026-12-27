@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { writeEfficiencySource, writeEfficiencyOwners, efficiencyFixture } from './context-efficiency.mjs';
 
 const candidate=fileURLToPath(new URL('../scripts/ctx.mjs',import.meta.url));
-const usage='usage: node tests/recall-diagnostics.mjs [/trusted/baseline/ctx.mjs]';
-assert(process.argv.length<=3,usage);
-const baseline=process.argv[2] ? path.resolve(process.argv[2]) : null;
-if (baseline) assert(fs.statSync(baseline).isFile(),usage);
+const usage='usage: node tests/recall-diagnostics.mjs [/trusted/pre-diagnostic/ctx.mjs | --selection-baseline /trusted/pre-selection/ctx.mjs]';
+const arg=process.argv[2], selectionBaseline=arg==='--selection-baseline' && process.argv[3] ? path.resolve(process.argv[3]) : null;
+assert(selectionBaseline ? process.argv.length===4 : process.argv.length<=3 && arg!=='--selection-baseline',usage);
+const baseline=arg && !selectionBaseline ? path.resolve(arg) : null;
+for (const file of [baseline,selectionBaseline].filter(Boolean)) assert(fs.statSync(file).isFile(),usage);
 const scratch=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'ctx-recall-diagnostics-')));
 const project=path.join(scratch,'project'), home=path.join(scratch,'home');
 const config=path.join(project,'context/.ctx.json');
@@ -32,31 +33,33 @@ function exec(cmd,args,input,expect=0){
 }
 const git=(...args)=>exec('git',args).trim();
 function commit(msg){git('add','--all');git('commit','-qm',msg);return git('rev-parse','HEAD');}
-function snapshot(){
+function snapshot(dirRoot=project){
   const rows={};
   function walk(dir){for(const name of fs.readdirSync(dir).sort()){
     if(name==='.git')continue;
     const abs=path.join(dir,name),st=fs.lstatSync(abs);
-    if(st.isDirectory())walk(abs);else if(st.isFile())rows[path.relative(project,abs)]={hash:sha(fs.readFileSync(abs)),mtime:st.mtimeMs};
+    if(st.isDirectory())walk(abs);else if(st.isFile())rows[path.relative(dirRoot,abs)]={hash:sha(fs.readFileSync(abs)),mtime:st.mtimeMs};
   }}
-  walk(project);return rows;
+  walk(dirRoot);return rows;
 }
 // Guard the Node CLI itself against any new app-source stat/read/open from these
 // local read-only queries. Existing optional-lock Git metadata subprocesses are
 // outside this shim; no source contents are returned by the experiment.
-const guard='data:text/javascript,'+encodeURIComponent(`import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';const banned=${JSON.stringify(path.join(project,'src'))};for(const name of ['readFileSync','statSync','lstatSync','realpathSync','accessSync','existsSync','openSync','opendirSync','readdirSync']){const orig=fs[name];const check=(f)=>{if(f instanceof URL)f=fileURLToPath(f);if(typeof f==='string'){const abs=path.resolve(f);if(abs===banned||abs.startsWith(banned+path.sep))throw new Error('unexpected application source filesystem probe: '+name);}};const guarded=function(...args){check(args[0]);return orig.apply(this,args)};if(orig.native)guarded.native=function(...args){check(args[0]);return orig.native.apply(this,args)};fs[name]=guarded;}`);
+const guardFor=root=>'data:text/javascript,'+encodeURIComponent(`import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';const banned=${JSON.stringify(path.join(root,'src'))};for(const name of ['readFileSync','statSync','lstatSync','realpathSync','accessSync','existsSync','openSync','opendirSync','readdirSync']){const orig=fs[name];const check=(f)=>{if(f instanceof URL)f=fileURLToPath(f);if(typeof f==='string'){const abs=path.resolve(f);if(abs===banned||abs.startsWith(banned+path.sep))throw new Error('unexpected application source filesystem probe: '+name);}};const guarded=function(...args){check(args[0]);return orig.apply(this,args)};if(orig.native)guarded.native=function(...args){check(args[0]);return orig.native.apply(this,args)};fs[name]=guarded;}`);
+const guard=guardFor(project);
 function raw(args,entry=candidate,expect=0){
   const before=snapshot(), output=exec(process.execPath,['--import',guard,entry,...args,'--root',project],undefined,expect);
   assert.deepEqual(snapshot(),before,'read-only diagnostic altered fixture metadata or bytes');return output;
 }
 const json=(args,entry=candidate)=>JSON.parse(raw([...args,'--json'],entry));
 const brief=(inputs,profile,limit,budget=6000,entry=candidate)=>json(['brief',...inputs,'--profile',profile,'--limit',String(limit),'--budget',String(budget)],entry);
+const reserve=(inputs,profile,limit,budget=6000)=>json(['brief',...inputs,'--profile',profile,'--selection','literal-owners','--limit',String(limit),'--budget',String(budget)]);
 const packet=(query,{profile='compact',limit=4,budget=6000,maxBytes=16384}={},entry=candidate)=>json(['packet',query,'--packet-version','1','--profile',profile,'--limit',String(limit),'--budget',String(budget),'--packet-bytes',String(maxBytes)],entry);
 const find=(data,selector)=>data.routingCoverage.selectors.find(row=>row.selector===selector);
 const keys=(record)=>Object.keys(record).sort();
 function assertLegacyReady(route){
   assert(route.ok,'otherwise-ready legacy fixture not isolated');
-  assert(!('routingCoverage' in route)&&!('handoff' in route));
+  assert(!('routingCoverage' in route)&&!('handoff' in route)&&!('selectionPolicy' in route));
   assert.deepEqual(route.blindSpots,[]);assert.deepEqual(route.routingErrors,[]);
   assert(!route.budgetExceeded);assert(route.pages.every(p=>!p.verificationRequired));
   assert(route.alwaysRead.every(p=>!p.missing&&!p.verificationRequired));
@@ -75,6 +78,7 @@ function assertPacketSelection(result,legacy,{profile='compact',limit,budget=600
   assert.equal(result.request.profile,profile);assert.equal(result.request.limit,limit);
   assert.equal(result.request.budget,budget);assert.equal(result.request.maxBytes,maxBytes);
   assert.equal(result.schemaVersion,1);assert.equal(result.authority,'evidence-pointers-only');
+  assert(!('selectionPolicy' in result)&&!('selectionPolicy' in result.route),'packet without selection must remain unchanged');
 }
 function assertMemberShape(result,costed){
   assert.deepEqual(keys(result),['authority','command','ok','pages','revision','verificationRequired',...(costed?['candidateOmissions']:[])].sort());
@@ -156,6 +160,35 @@ try {
     assert.deepEqual(row.literalDetails[0].additiveBlockers,['limit','budget']);
     assert.equal(both.profile.limit,4);assert.equal(both.budget,min-1);
   });
+  test('literal reservation explicit policy keeps infeasible five-owner route and both cap blockers unchanged',()=>{
+    const ordinary=brief(pressure.inputs,'compact',4), short=reserve(pressure.inputs,'compact',4);
+    assertSameSelection(short,ordinary);assert(!short.ok);assert.equal(short.selectionPolicy.state,'insufficient-owner-capacity');
+    assert.deepEqual(short.selectionPolicy.blockers,['limit']);assert.equal(short.selectionPolicy.requiredTaskSlots,5);
+    assert.deepEqual(short.selectionPolicy.reservedTaskPages,[]);assert(short.selectionPolicy.reviewRequired);
+    const complete=reserve(pressure.inputs,'guided',5);
+    assert.equal(complete.selectionPolicy.state,'applied');assert.equal(complete.selectionPolicy.requiredTaskSlots,5);
+    assert.equal(complete.routingCoverage.counts.uniqueSelected,5);assert(complete.ok);
+    assert.equal(complete.pages.length,5);assert.equal(new Set(complete.selectionPolicy.reservedTaskPages).size,5);
+    const min=complete.selectionPolicy.minimumEstimatedReadTokens;
+    assert.equal(min,complete.routingCoverage.uniqueLiteralLowerBound.estimatedPageTokensIncludingOrientation);
+    assert.equal(complete.estimatedTokens,min);
+    for (const [limit,budget,blockers] of [[8,min-1,['budget']],[4,min-1,['limit','budget']]]) {
+      const old=brief(pressure.inputs,'compact',limit,budget), r=reserve(pressure.inputs,'compact',limit,budget);
+      assertSameSelection(r,old);assert.deepEqual(r.selectionPolicy.blockers,blockers);
+      assert(!r.ok&&r.selectionPolicy.reviewRequired);assert(r.estimatedTokens<=budget&&r.pages.length<=limit);
+    }
+  });
+  test('literal reservation orientation owner is not a task slot and mandatory trust remains separate',()=>{
+    put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',owner('ledger')]}));
+    try {
+      const r=reserve(cross.inputs,'compact',1);
+      assert.equal(r.selectionPolicy.state,'applied');assert.equal(r.selectionPolicy.requiredTaskSlots,1);
+      assert.deepEqual(r.selectionPolicy.reservedTaskPages,[owner('dispatch')]);
+      assert.deepEqual(r.pages.map(p=>p.page),[owner('dispatch')]);
+      assert.equal(find(r,'src/ledger.js').literalDetails[0].placement,'orientation');
+      assert.equal(r.estimatedTokens,r.alwaysRead.reduce((n,p)=>n+p.tokens,0)+r.pages[0].tokens);
+    } finally {put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md']}));}
+  });
   test('mandatory selected exact owner is counted without consuming task slot; historical-only covers are not current',()=>{
     put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',owner('ledger')]}));
     const r=brief(cross.inputs,'compact',1);
@@ -200,6 +233,120 @@ try {
     assert.deepEqual(r.routingCoverage.uniqueLiteralLowerBound.blockers,[]);
     assert.deepEqual(omitted.literalDetails[0].additiveBlockers,['limit']);
     assert(!JSON.stringify(r.routingCoverage).includes('INVENTED_PRIVATE_BODY'));
+  });
+  if (selectionBaseline) test('exact pre-selection baseline: ordinary CLI output bytes remain identical',()=>{
+    const basic=['brief',...cross.inputs,'--limit','2','--budget','6000'];
+    const cases=[basic,[...basic,'--profile','standard'],[...basic,'--profile','compact'],[...basic,'--profile','guided'],
+      ['brief','src/ledger.js','--profile','compact','--limit','1'],
+      ['brief','請求 reconciliation','--profile','guided','--limit','4'],
+      ['packet','src/ledger.js','--packet-version','1','--profile','compact','--limit','1'],
+      ['packet','src/ledger.js','--packet-version','1','--profile','guided','--limit','1']];
+    for (const args of cases) for(const suffix of [[],['--json']]) {
+      const cmd=[...args,...suffix];
+      assert.equal(raw(cmd),raw(cmd,selectionBaseline),'ordinary bytes changed for '+cmd.join(' '));
+    }
+    for(const extra of [[],['--federation-candidates']]) {
+      const cmd=['brief','src/ledger.js','--federation-member',...extra,'--limit','5','--json'];
+      assert.equal(raw(cmd),raw(cmd,selectionBaseline),'restricted member bytes changed');
+    }
+  });
+  test('literal reservation same-cap broad distractor is displaced using exact existing ranked owners',()=>{
+    const current=brief(cross.inputs,'compact',2);
+    assert(!('selectionPolicy' in current),'default active profile must not activate reservation');
+    assert(current.pages.some(p=>p.page==='context/a-broad-boundary.md')&&!current.ok);
+    const oracle=brief(cross.inputs,'compact',8);
+    const improved=reserve(cross.inputs,'compact',2);
+    assert.equal(improved.selectionPolicy.state,'applied');assert(!improved.selectionPolicy.reviewRequired);
+    assert.equal(improved.routingCoverage.status,'declared-exact-selected');assert(improved.ok);
+    assert.deepEqual(improved.selectionPolicy.reservedTaskPages,[owner('dispatch'),owner('ledger')]);
+    assert.deepEqual(improved.pages,oracle.pages.filter(p=>[owner('dispatch'),owner('ledger')].includes(p.page)));
+    assert(improved.skipped.some(p=>p.page==='context/a-broad-boundary.md'&&p.reason==='limit'));
+    assert.equal(improved.estimatedTokens,improved.alwaysRead.reduce((n,p)=>n+p.tokens,0)+improved.pages.reduce((n,p)=>n+p.tokens,0));
+    assert.equal(improved.profile.limit,2);assert.equal(improved.budget,6000);
+    const single=reserve(['src/ledger.js'],'guided',1);
+    assert.equal(single.selectionPolicy.state,'applied');assert.deepEqual(single.pages.map(p=>p.page),[owner('ledger')]);
+    const output=raw(['brief','src/ledger.js','--profile','guided','--selection','literal-owners','--limit','1','--budget','6000']);
+    assert.equal(output,single.handoff.text);assert.equal(Buffer.byteLength(output),single.handoff.bytes);
+    assert(output.includes('Explicit literal-owner selection: applied')&&output.includes('Reserved task pointers:'));
+    const prose=reserve(['請求 reconciliation'],'compact',4), ordinary=brief(['請求 reconciliation'],'compact',4);
+    assert.equal(prose.selectionPolicy.state,'not-applicable');assertSameSelection(prose,ordinary);
+    for(const args of [
+      ['brief','src/ledger.js','--profile','standard','--selection','literal-owners'],
+      ['brief','src/ledger.js','--profile','compact','--selection','unknown'],
+      ['brief','src/ledger.js','--selection','literal-owners'],
+      ['packet','src/ledger.js','--profile','compact','--packet-version','1','--selection','literal-owners'],
+      ['search','ledger','--selection','literal-owners'],
+      ['mcp','--selection','literal-owners'],
+      ['brief','src/ledger.js','--profile','compact','--federate','--selection','literal-owners'],
+      ['brief','src/ledger.js','--federation-member','--limit','5','--selection','literal-owners'],
+    ]) assert(raw([...args,'--json'],candidate,1).includes('error'));
+  });
+  test('literal reservation retains mandatory STOP and never promotes a related edge',()=>{
+    put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md','missing.md']}));
+    try {
+      const ordinary=brief(['src/ledger.js'],'compact',1), r=reserve(['src/ledger.js'],'compact',1);
+      assertSameSelection(r,ordinary);assert.equal(r.selectionPolicy.state,'mandatory-blocked');
+      assert(!r.ok&&r.selectionPolicy.reviewRequired);assert.deepEqual(r.selectionPolicy.reservedTaskPages,[]);
+    } finally {put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md']}));}
+    const file=owner('ledger'), original=fs.readFileSync(path.join(project,file),'utf8'), related='context/optional-relation.md';
+    authoredPage(related,'module',['other/optional.txt'],initial,'Optional fixture detail','Optional concern');
+    put(file,original.replace(/^---\n/,'---\nrelated: [../../optional-relation.md]\n'));
+    try {
+      const r=reserve(cross.inputs,'compact',2);
+      assert.equal(r.selectionPolicy.state,'applied');assert.deepEqual(r.pages.map(p=>p.page).sort(),[owner('dispatch'),owner('ledger')]);
+      assert(r.skipped.some(p=>p.page===related&&p.reason==='limit'),'related optional pointer was not accounted for');
+      assert(!r.selectionPolicy.reservedTaskPages.includes(related));
+    } finally {put(file,original);fs.unlinkSync(path.join(project,related));}
+  });
+  test('literal reservation stale exact owner keeps VERIFY rather than replacing trust with readiness',()=>{
+    const file='context/stale-literal-owner.md';
+    authoredPage(file,'module',['other/stale.js'],initial,'Synthetic stale contract requiring review','Synthetic stale contract');
+    put(file,fs.readFileSync(path.join(project,file),'utf8').replace('status: active','status: stale'));
+    try {
+      const old=brief(['other/stale.js'],'standard',2), r=reserve(['other/stale.js'],'guided',1);
+      assert.equal(r.selectionPolicy.state,'applied');assert.equal(r.routingCoverage.status,'declared-exact-selected');
+      assert.deepEqual(r.pages.map(p=>p.page),[file]);assert(r.pages[0].verificationRequired&&r.pages[0].stale);
+      assert.deepEqual(r.pages[0],old.pages.find(p=>p.page===file));assert(!r.ok);
+    } finally {fs.unlinkSync(path.join(project,file));}
+  });
+  test('literal reservation falls back for malformed or unknown owner facets and lifecycle, including mandatory owners',()=>{
+    const cases=[
+      ['array-type','[module]','active'],['invalid-type','bad+facet','active'],['missing-type',null,'active'],
+      ['array-status','module','[active]'],['unknown-status','module','current'],['missing-status','module',null],
+    ];
+    const fixture=(id,type,status)=>{
+      const file='context/owner-'+id+'.md', selector='other/owner-'+id+'.js';
+      authoredPage(file,type||'module',[selector],initial,'Synthetic exact declaration','Synthetic '+id);
+      let text=fs.readFileSync(path.join(project,file),'utf8');
+      if(type===null) text=text.replace(/^type:.*\n/m,'');
+      text=status===null?text.replace(/^status:.*\n/m,''):text.replace('status: active','status: '+status);
+      put(file,text);
+      return {file,selector};
+    };
+    const bad=cases.map(args=>fixture(...args));
+    const good=fixture('custom-current','custom-facet','in-progress');
+    put('memory.md','# Synthetic cursor after facet lifecycle declarations\n');commit('Synthetic literal-owner lifecycle fixtures');
+    for(const {file,selector} of bad) {
+      const old=brief([selector],'compact',1), r=reserve([selector],'compact',1);
+      assert(old.ok,'otherwise-ready malformed fixture not isolated: '+selector);
+      assert.equal(find(old,selector).state,'unique-selected');
+      assertSameSelection(r,old);assert.deepEqual(r.routingCoverage,old.routingCoverage,'ordinary diagnostic changed');
+      assert.equal(r.selectionPolicy.state,'owner-metadata-unavailable');assert(r.selectionPolicy.reviewRequired&&!r.ok);
+      assert.deepEqual(r.selectionPolicy.reservedTaskPages,[]);assert.equal(r.pages[0].page,file);
+    }
+    const exact=reserve([good.selector],'compact',1);
+    assert.equal(exact.selectionPolicy.state,'applied');assert(exact.ok,'valid custom scalar facet should work');
+    assert.deepEqual(exact.selectionPolicy.reservedTaskPages,[good.file]);
+    const joint=[good.selector,bad[0].selector], old=brief(joint,'compact',2), r=reserve(joint,'compact',2);
+    assertSameSelection(r,old);assert.deepEqual(r.selectionPolicy.reservedTaskPages,[]);
+    assert.equal(r.selectionPolicy.state,'owner-metadata-unavailable');assert(!r.ok);
+    put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',bad[3].file]}));
+    try {
+      const ordinary=brief([bad[3].selector],'compact',1), mandatory=reserve([bad[3].selector],'compact',1);
+      assert.equal(find(ordinary,bad[3].selector).literalDetails[0].placement,'orientation');
+      assertSameSelection(mandatory,ordinary);assert.equal(mandatory.selectionPolicy.state,'owner-metadata-unavailable');
+      assert(mandatory.selectionPolicy.reviewRequired&&!mandatory.ok);assert.deepEqual(mandatory.selectionPolicy.reservedTaskPages,[]);
+    } finally {put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md']}));}
   });
   test('local packet single explicit literal reports omitted exact owner without changing owners or hard caps',()=>{
     const query='src/ledger.js', opt={limit:1};
@@ -269,6 +416,14 @@ try {
       }
     }
   });
+  test('literal reservation refuses ambiguous uncovered glob-only unsafe or truncated declarations',()=>{
+    for (const inputs of [['src/ledger.js'],['src/glob-only.js'],['other/uncovered.ts'],['../PRIVATE_TEST_MARKER/.env'],Array.from({length:17},(_,i)=>'src/request'+i+'.js')]) {
+      const ordinary=brief(inputs,'compact',2), r=reserve(inputs,'compact',2);
+      assertSameSelection(r,ordinary);assert(!r.ok&&r.selectionPolicy.reviewRequired);
+      assert(['unresolved-selectors','incomplete-scan'].includes(r.selectionPolicy.state));
+      assert.deepEqual(r.selectionPolicy.reservedTaskPages,[]);assert(!JSON.stringify(r.selectionPolicy).includes('PRIVATE_TEST_MARKER'));
+    }
+  });
   test('malformed array facet type is serialized as null, never coerced or copied',()=>{
     const malformed='context/facet-malformed.md';
     authoredPage(malformed,'[module]',['src/ledger.js'],initial);
@@ -290,7 +445,30 @@ try {
     assert.equal(x.routingCoverage.uniqueLiteralLowerBound.pages,1);assert.equal(x.routingCoverage.uniqueLiteralLowerBound.taskSlots,1);
     assert.equal(x.routingCoverage.counts.uniqueSelected,2);assert.equal(x.routingCoverage.status,'declared-exact-selected');
   });
-  console.log('Recall diagnostics: '+passed+' passed ('+(baseline?'exact baseline comparison':'standalone fixture')+')');
+  test('literal reservation medium fictional broad distractor retains both exact owners at unchanged cap',()=>{
+    const medium=path.join(scratch,'medium');
+    fs.mkdirSync(medium);
+    writeEfficiencySource(medium,'medium');writeEfficiencyOwners(medium,'medium');
+    function mediumPut(file,text){const abs=path.join(medium,file);fs.mkdirSync(path.dirname(abs),{recursive:true});fs.writeFileSync(abs,text);}
+    mediumPut('context/index.md','# Synthetic medium index\n');
+    mediumPut('memory.md','# Synthetic medium cursor\n');
+    mediumPut('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md']}));
+    mediumPut('context/a-broad-boundary.md','---\ntitle: src ledger.js src dispatch.js overview\ntype: architecture\nstatus: active\nsummary: Synthetic local evidence\ncovers: [src/**]\nconfidence: inferred\n---\n\n# Synthetic broad overview\n\n## TL;DR\n- INVENTED_PRIVATE_BODY src ledger.js src ledger.js src ledger.js src ledger.js\n');
+    function runMedium(opt=false) {
+      const before=snapshot(medium);
+      const args=['--import',guardFor(medium),candidate,'brief',...cross.inputs,'--profile','compact',...(opt?['--selection','literal-owners']:[]),'--limit','2','--budget','6000','--root',medium,'--json'];
+      const r=spawnSync(process.execPath,args,{cwd:medium,env,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+      assert.ifError(r.error);assert.equal(r.status,0,r.stderr||r.stdout);assert.deepEqual(snapshot(medium),before,'medium read route altered source/wiki bytes');
+      return JSON.parse(r.stdout);
+    }
+    const old=runMedium(), newer=runMedium(true);
+    assert(old.pages.some(p=>p.page==='context/a-broad-boundary.md'));
+    assert.equal(old.pages.filter(p=>[owner('dispatch'),owner('ledger')].includes(p.page)).length,1);
+    assert.equal(newer.selectionPolicy.state,'applied');assert.deepEqual(newer.pages.map(p=>p.page).sort(),[owner('dispatch'),owner('ledger')]);
+    assert.equal(newer.profile.limit,2);assert.equal(newer.budget,6000);assert(newer.estimatedTokens<=6000);
+    assert(newer.pages.every(p=>p.verificationRequired));assert(!newer.ok,'selection must not promote inferred medium fixture evidence');
+  });
+  console.log('Recall diagnostics: '+passed+' passed ('+(selectionBaseline?'exact pre-selection baseline comparison':baseline?'exact pre-diagnostic baseline comparison':'standalone fixture')+')');
 } finally {
   assert(path.basename(scratch).startsWith('ctx-recall-diagnostics-'));
   fs.rmSync(scratch,{recursive:true,force:true});

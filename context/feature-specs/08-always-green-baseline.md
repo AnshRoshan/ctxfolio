@@ -113,3 +113,11 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 scoped diagnostic test review: existing portable matrix adds the bounded local recall-diagnostic fixture, which may run standalone in CI or compare exact trusted prior CLI via an optional local argument; all existing platform and strict gates remain.
 
 - 2026-12-27 packet-boundary scoped source review: The existing matrix already runs the newly expanded packet and federation test files; no workflow, strict gate, version or release rule changed. Added synthetic read guards and decoded-readiness assertions, not a new release claim. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The existing CI matrix already runs `tests/trust-interop.mjs`; the expanded synthetic negotiation cases fit that existing job. No workflow, tag/version guard, dependency or release contract changes. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The existing supported Node/OS matrix already exercises tests/recall-diagnostics.mjs; new cap, facet/lifecycle and fallback cases are additive. Optional exact pre-selection byte comparison complements the existing historical pre-diagnostic comparison. No CI job, assertion relaxation, version or tag change. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Seven new disposable cases live in the existing `tests/run.mjs` matrix, not a new CI workflow. They distinguish successful read-only plan, refusal before writes, existing setup/idempotence and link guards. Version/release and strict context gate contracts remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Existing CI runs the expanded features22-29 harness: exact small flat format, bounded zero/low-cap fallback, retained bytes and successful hierarchy. No workflow, release or negative-gate changes. Historical confidence and verification records remain unchanged.

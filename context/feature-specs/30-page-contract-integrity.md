@@ -84,3 +84,11 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-12-27 packet/workspace scoped source review: Frontmatter/glob contract parsing unchanged. contextPage accepts the actual audited relative identifier in snapshot-only mode. Local diagnostic pointer output and explicit unverified-mandatory STOP do not promote malformed claims; shared projected evidence always requires local verification. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Frontmatter parser, glob compiler, malformed keys and glob errors remain unchanged. Alias/scope and implicit cursor path checks occur before snapshot body parsing; no YAML schema or scoring change. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: JSON-RPC date validation lives outside page frontmatter/glob parsing. The page schema, `covers` compiler, duplicate/invalid contract diagnostics and `lint`/`brief` handling are unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Frontmatter parser and glob engine are unchanged. The new policy consumes a scalar-safe projected type and recognized lifecycle only for explicit eligibility; malformed/unknown metadata falls back with review without coercion. The existing diagnostic serialization and lint parser contract stay intact. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Owner suggestions use path metadata only; do not parse Markdown/frontmatter or validate decisions against contents. Page schema, glob compiler, covers/related and malformed contract handling remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Existing parser/glob and generated marker replacement scope remain; no new repair claim for malformed marker layouts. The bounded generated block leaves authored surrounding routes intact in the valid-layout contract. Historical confidence and verification records remain unchanged.

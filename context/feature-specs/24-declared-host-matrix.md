@@ -57,3 +57,11 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 packet/workspace scoped source review: Declared HOST_MATRIX, settings destinations and host capability verification remain unchanged. The optional packet tool is an explicit server startup feature, not a provider/host inference or live native integration claim. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Host IDs/capability declarations, TOOL_HOMES and installation/Qoder/resource aliases are unchanged. The guide clarifies explicit absolute root, opt-in tools and decoded readiness without live host verification, modern protocol claims or identity inference. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The declared host capability matrix, `TOOL_HOMES`, native config paths and declared-not-live-verified scope are unchanged. A legacy client must accept the actual returned implemented revision; date fallback does not certify a newer protocol or infer model identity. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Active compact/guided profile is the existing declared project/agent/CLI preference; no new host or capability inference. Host IDs, TOOL_HOMES, Qoder opt-in discovery and native adapter configuration are unchanged. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Existing host settings are presence-only, not parsed; directory aliases are checked only against declared relative metadata, not a live host. The host matrix/TOOL_HOMES remain unchanged; no global home lookup or guessed host/model choice in preflight. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: No host capability, loader, native layout or install destination change is involved in the catalog slice; no native-host certification. Historical confidence and verification records remain unchanged.

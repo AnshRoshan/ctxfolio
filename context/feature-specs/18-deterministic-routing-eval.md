@@ -60,3 +60,11 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Frozen eval directly invokes ordinary brief without either packet path; questions, metrics and gate unchanged. The tutorial, observed packet sizes and audited bytes are synthetic structural evidence, not answer quality or actual token/billing measurements. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The frozen evaluator still invokes ordinary briefData; fixture questions, definitions, thresholds and legacy gates remain unchanged. Guarded packet tests give structural boundary evidence, not a new evaluation score. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Frozen `ctx eval` questions, route metrics, blind spots, thresholds and `briefData` invocation remain unchanged; the focused MCP fixture measures protocol behavior, not evaluation scores or model quality. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The frozen evaluator still calls ordinary briefData without the private reservation switch; fixture, thresholds, metrics and source paths are unchanged. The separate explicit selection test measures declared owner selection under fixed caps, not a new evaluator score. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Frozen evaluation questions/metrics and ordinary `briefData` are unchanged. First-run metadata and no-write fixtures provide deterministic scope evidence, not retrieval score, model quality or efficiency improvements. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Frozen evaluator fixture, gates and default ranking are unchanged by the index optimization; actual generated-page sizes can influence estimated read cost, not answer-quality evidence. Historical confidence and verification records remain unchanged.

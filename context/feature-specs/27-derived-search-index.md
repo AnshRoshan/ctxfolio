@@ -16,7 +16,7 @@ covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 
 ## What to build
 
-Add ctx search rebuild and bounded read-only query. Fingerprints derive from canonical page bytes, ordering is deterministic, stale indexes fall back to current canonical pages without writing. Explicit rebuild creates separate .indexes type catalogs; ctx index compacts only its existing generated block above 150 pages or 6000 orientation tokens. Other existing locked write commands may attempt derived search refresh after threshold; manual routes and canonical page contents remain unchanged.
+Add ctx search rebuild and bounded read-only query. Fingerprints derive from canonical page bytes, ordering is deterministic, stale indexes fall back to current canonical pages without writing. Explicit rebuild creates separate .indexes type catalogs; ctx index compacts only its existing generated block above 150 pages, 6000 current/prospective orientation estimates (characters/4), or a 24,000-byte flat generated block. Other existing locked write commands may attempt derived search refresh after threshold; manual routes and canonical page contents remain unchanged.
 
 ## Explicitly NOT in this spec
 
@@ -63,3 +63,11 @@ The original completion evidence below remains historical; the storage refinemen
 - 2026-12-27 packet/workspace scoped source review: Derived search cache schema, budget/preflight and canonical fallback remain unchanged. Shared packet costed ranking uses audited canonical snapshots and bypasses foreign optional indexes; local packet may consume the existing explicit symbol route. New queries do not rebuild or write any index. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Derived search schemas, canonical scoring/fallback, generated budget/threshold/write rules remain unchanged. Metadata-only lexical/physical checks before shared canonical audit and child mandatory refusal do not require derived writes, foreign indexes or a whole-workspace cache. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: `searchIndex`, derived cache schema, canonical fallback and bounded write/accounting rules are unchanged, as is the read-only MCP search argument contract. The requested revision never changes selected data sources. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The declaration collector lives only during a local brief; it adds no store/cache, persistent hierarchy, rebuild or automatic write. Existing canonical search fallback, storage cap and index fingerprint/ranking remain unchanged. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Dry-run does not read or rebuild derived caches or measure managed storage. It inventories bounded fixed owner paths; canonical search ranking, cache schema, generated budget and rebuild semantics remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 isolated bounded-router source review (#41): the generated block checks its prospective small-wiki orientation and UTF-8 ceiling, retains the established flat display when it fits, uses complete bounded hierarchical links when available, and otherwise explicitly omits the full flat list with canonical search/brief guidance. No additional persisted view, deletion, authored truncation, search/ranking or cache-schema change. Paired local measurements and focused tests are recorded in [testing](../testing.md#verification-evidence); not hosted/release verification. Historical confidence and verification records remain unchanged.

@@ -72,3 +72,7 @@ Roadmap position: [build plan](build-plan.md) Phase 4 Wave 0 and Features 11–2
 ## Session notes
 
 - 2026-10-06: detect() substring bug found by dogfooding — 'gin' matched "context-engineering" → backend false positive; fixed with word-boundary regex over manifest text (dep names keep substring match).
+
+- 2026-12-27: Feature 28 follow-up [#35](https://github.com/AnshRoshan/ctxfolio/issues/35) implements legacy initialize version selection without expanding actual protocol support; focused local trust/interop proof recorded in [testing](testing.md#verification-evidence). Hosted matrix and maintainer review remain pending; no release or native-host certification.
+
+- 2026-12-27: Public [#20](https://github.com/AnshRoshan/ctxfolio/issues/20) brownfield metadata-only setup preflight is locally qualified; actual fixture results in [testing](testing.md#verification-evidence). Advisory inventory only, no auto-apply or capture; remaining adoption/maintenance and hosted review stay separate.
