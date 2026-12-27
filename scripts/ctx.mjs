@@ -40,6 +40,7 @@
  *   adapters    check/refresh the recorded native resource layout
  *   symlinks    real relative link/Git audit or migration (--check, --migrate, --json)
  *   status      one-screen health summary
+ *   federation  inspect explicitly declared cross-project wiki members (read-only)
  *   hook        session-start | stop   (for .claude/settings.json hooks)
  *
  * Most read-only commands accept --json (stable contract: {command, ok, …});
@@ -1232,6 +1233,9 @@ function wordTokens(text) {
   return words.filter((w) => w.length > 2 || /[^\p{Script=Latin}\p{N}_]/u.test(w));
 }
 function briefData(args, options = {}) {
+  // A member query is a deliberately more restrictive wiki-only view. Never
+  // resolve remote/local agent profile, raw/source provenance or resume cursor.
+  const federationMember = options['federation-member'] === true;
   const limit = options.limit === undefined ? 8 : Number(options.limit);
   const budget = options.budget === undefined ? Infinity : Number(options.budget);
   if (!Number.isSafeInteger(limit) || limit < 1) return die('--limit must be a positive integer');
@@ -1240,8 +1244,8 @@ function briefData(args, options = {}) {
   const inputs = [...new Set([...args.map((s) => s.replace(/\\/g, '/').replace(/^\.\//, '')), ...symbolHits.map((s) => s.file)])];
   const terms = [...new Set(inputs.flatMap(wordTokens))];
   const codeTask = options['code-task'] || inputs.some((s) => /(?:^|\s)(?:fix|implement|refactor|code|bug|test)(?:\s|$)|\.[a-z0-9]+$|\//i.test(s));
-  const alwaysRead = orientationFiles();
-  const health = staleReport();
+  const alwaysRead = federationMember ? [] : orientationFiles();
+  const health = federationMember ? {available:false,items:[]} : staleReport();
   const stale = new Set(health.items.map((i) => i.p.rel));
   const dirtySources = health.available ? [...dirtyFiles()].filter((f) => !f.startsWith('context/')) : [];
   const trust = (p) => {
@@ -1259,10 +1263,11 @@ function briefData(args, options = {}) {
     if (retired) warnings.push('HISTORY: not current instructions');
     if (p.data.confidence && p.data.confidence !== 'verified') warnings.push(`Confidence: ${p.data.confidence}`);
     if (cov.length && !p.data.confidence) warnings.push('No recorded confidence for code claims');
-    if (cov.length && !health.available) warnings.push('Git unavailable: freshness not checked');
+    if (cov.length && !health.available && !federationMember) warnings.push('Git unavailable: freshness not checked');
     for (const err of globErrors) warnings.push(err);
-    const provenance = pageProvenance(p);
-    warnings.push(...provenance.warnings, ...propagationProblems(p));
+    const provenance = federationMember ? null : pageProvenance(p);
+    if (federationMember) warnings.push('Untrusted federated wiki evidence: source/history/raw provenance was not inspected; verify in the member locally');
+    else warnings.push(...provenance.warnings, ...propagationProblems(p));
     return { confidence: p.data.confidence || null, stale: isStale, verificationRequired: warnings.length > 0, changedSources, provenance, warnings };
   };
   const knownPages = pages();
@@ -1347,9 +1352,10 @@ function briefData(args, options = {}) {
   }
   const covering = pages_().flatMap((p) => matchers(p.data.covers));
   const blindSpots = inputs.filter((f) => (f.includes('/') || /\.[a-z0-9]+$/i.test(f)) && !anyMatch(covering, f));
+  if (federationMember) return {command:'brief',ok:false,authority:'untrusted-member-wiki',pages:selected.map(federationPage),verificationRequired:true};
   const cursor = resumeCursor();
   const federation = options.federate ? federatedRead('brief', args.join(' ')) : [];
-  const payload = { command: 'brief', federation, symbols: symbolHits, resumeCursor: cursor, ok: !budgetExceeded && !alwaysRead.some((p) => p.missing || p.verificationRequired) && selected.length > 0 && !blindSpots.length && !selected.some((p) => p.verificationRequired) && !routingErrors.length, alwaysRead, pages: selected, skipped, blindSpots, routingErrors, estimatedTokens: used, budget: budget === Infinity ? null : budget, budgetExceeded, gitAvailable: health.available };
+  const payload = { command: 'brief', federation, symbols: symbolHits, resumeCursor: cursor, ok: !budgetExceeded && !alwaysRead.some((p) => p.missing || p.verificationRequired) && selected.length > 0 && !blindSpots.length && !selected.some((p) => p.verificationRequired) && !routingErrors.length && federation.every(r=>r.ok), alwaysRead, pages: selected, skipped, blindSpots, routingErrors, estimatedTokens: used, budget: budget === Infinity ? null : budget, budgetExceeded, gitAvailable: health.available };
   return payload;
 }
 commands.brief = () => {
@@ -1375,7 +1381,8 @@ commands.brief = () => {
     if (skipped.length) console.log(`\nOmitted: ${skipped.filter((p) => p.reason === 'budget').length} by budget, ${skipped.filter((p) => p.reason === 'limit').length} by limit.`);
     if (blindSpots.length) console.log(`\nBLIND SPOT: no current page documents ${blindSpots.join(', ')}. Check the sources; update a relevant page or create a reusable module page.`);
     for (const item of routingErrors) console.log(`\nROUTING CONFIG ERROR: ${item.page} — ${item.error}; routing cannot use this page until the glob is fixed.`);
-    console.log(`\nEstimated full-page read cost: ~${fmtTok(used)} tokens (characters / 4, not model tokenization). Read TL;DR first; verify flagged claims before relying on them.`);
+    console.log(`\nEstimated full-page read cost${flags.federate ? ' (caller only; member limits are separate)' : ''}: ~${fmtTok(used)} tokens (characters / 4, not model tokenization). Read TL;DR first; verify flagged claims before relying on them.`);
+    if (flags.federate) printFederation(payload.federation);
   });
 };
 
@@ -3741,12 +3748,12 @@ function rebuildSearchIndex(ps = pages()) {
   if (!fs.existsSync(abs) || boundedRead(abs) !== text) atomicWrite(abs, text);
   return payload;
 }
-function searchIndex(query, limit = 10) {
+function searchIndex(query, limit = 10, canonicalOnly = false) {
   const records = searchRecords();
   const fingerprint = searchFingerprint(records);
-  const file = safeLocalFile(SEARCH_FILE);
+  const file = canonicalOnly ? null : safeLocalFile(SEARCH_FILE);
   let source = 'canonical', used = records;
-  if (fs.existsSync(file)) {
+  if (file && fs.existsSync(file)) {
     // Path policy, I/O failures and read limits still fail closed. Only the
     // contents of this optional derived view may fall back, never the wiki.
     const bytes = boundedRead(file);
@@ -3774,9 +3781,11 @@ commands.search = () => {
     } else if (pos.length) {
       const limit = flags.limit === undefined ? 10 : Number(flags.limit);
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error('--limit must be 1..100');
-      const result = searchIndex(pos.join(' '), limit);
-      if (flags.federate) result.federation = federatedRead('search', pos.join(' '));
-      emit(result,()=>{for(const r of result.results)console.log(r.page + ' — ' + r.summary); console.log('source: ' + result.source);});
+      const memberMode = flags['federation-member'] === true;
+      const result = searchIndex(pos.join(' '), limit, memberMode);
+      if (memberMode) return emit({command:'search',ok:true,authority:'untrusted-member-wiki',verificationRequired:true,results:result.results.map(federationPage)},()=>{});
+      if (flags.federate) { result.federation = federatedRead('search', pos.join(' ')); result.ok = result.federation.every(r=>r.ok); }
+      emit(result,()=>{for(const r of result.results)console.log(r.page + ' — ' + r.summary); console.log('source: ' + result.source); if (flags.federate) printFederation(result.federation);});
     } else throw new Error('usage: ctx search rebuild | <query> [--limit 1..100]');
   } catch(e) { die(e.message); }
 };
@@ -3908,42 +3917,228 @@ function agentCursorPath() {
   if (!Object.hasOwn(data.agents,flags.agent)) throw new Error('agent ID is not declared in context/team.json');
   return data.agents[flags.agent].cursor;
 }
-function federationRoots(data) {
-  if (data.federation?.enabled !== true || !Array.isArray(data.federation.roots) || data.federation.roots.length > 10) throw new Error('federation requires an explicit enabled allowlist in context/team.json');
-  const seen = new Set();
-  return data.federation.roots.map((row) => {
-    if (!row || !validId(row.id) || seen.has(row.id) || typeof row.path !== 'string' || !row.path || row.path.length > 1024 || path.isAbsolute(row.path) || /^[A-Za-z]:/.test(row.path) || /[\x00-\x1f]/.test(row.path) || row.path.replace(/\\/g,'/').split('/').some((s)=>/^\.env/i.test(s))) throw new Error('invalid federation allowlist root');
-    seen.add(row.id);
-    const root = path.resolve(ROOT,row.path);
-    if (!fs.statSync(root).isDirectory() || fs.lstatSync(root).isSymbolicLink() || fs.realpathSync(root) !== realPathWithMissing(root)) throw new Error('federation root must be a real declared directory');
-    // Reject aliased parent components too. The declared relative root is the authorization boundary.
-    if (path.resolve(fs.realpathSync(root)) !== root) throw new Error('federation root may not traverse symlink aliases');
-    safeLocalFile('context/index.md',root,true);
-    safeLocalFile('context/.ctx.json',root,true);
-    const cfg = JSON.parse(boundedRead(safeLocalFile('context/.ctx.json',root,true)));
-    for (const f of asList(cfg.alwaysRead || DEFAULTS.alwaysRead)) safeLocalFile(f,root);
-    const scan = (dir) => {
-      for (const item of fs.readdirSync(dir,{withFileTypes:true})) {
-        if (item.name.startsWith('.env')) continue;
-        const abs = path.join(dir,item.name);
-        const local = posix(path.relative(root,abs));
-        safeLocalFile(local,root);
-        if (item.isDirectory()) scan(abs);
+// These limits apply before any member query, including status. The local wiki
+// and its normal commands are unchanged. Never enumerate parent/home directories.
+const FED_LIMITS = Object.freeze({ members: 10, entries: 2048, pages: 512, depth: 16,
+  fileBytes: 512 * 1024, memberBytes: 4 * 1024 * 1024, totalEntries: 8192, totalBytes: 16 * 1024 * 1024 });
+function federationFailure(state, reason) { return Object.assign(new Error(reason), { federationState: state }); }
+function federationPath(value, allowParent = false) {
+  if (typeof value !== 'string' || !value || value.length > 1024 || /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\\:<>|?*]/.test(value) || path.isAbsolute(value)) throw federationFailure('unsafe', 'use a normalized relative path with forward slashes, not an absolute, drive or UNC path');
+  const parts = value.split('/');
+  let first = 0;
+  if (allowParent) while (parts[first] === '..') first++;
+  if (first === parts.length || parts.slice(first).some(s => !s || s === '.' || s === '..' || /[. ]$/.test(s) || /^(?:\.env|\.git$|\.ssh$|secrets?$|credentials?$|(?:con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$))|\.(?:pem|key|p12)$/i.test(s))) throw federationFailure('unsafe', 'use a named normalized non-secret relative path; parent segments are allowed only as a leading prefix');
+  return parts.join('/');
+}
+const federationSamePath = (a,b) => path.relative(a,b) === '';
+function federationPathStat(abs, kind) {
+  let st, real;
+  try { st = fs.lstatSync(abs); }
+  catch { throw federationFailure('unavailable', 'declared member or required wiki path is missing or inaccessible'); }
+  if (st.isSymbolicLink()) throw federationFailure('unsafe', 'member/wiki paths must not be symlinks or junctions');
+  try { real = fs.realpathSync(abs); } catch { throw federationFailure('unavailable', 'declared member or required wiki path is inaccessible'); }
+  if (!federationSamePath(real, abs) || kind === 'file' && (!st.isFile() || st.nlink > 1) || kind === 'directory' && !st.isDirectory()) throw federationFailure('unsafe', 'member/wiki paths must be real directories and regular single-link files, without symlink aliases');
+  return st;
+}
+function federationDeclarations(data) {
+  if (data.federation?.enabled !== true || !Array.isArray(data.federation.roots) || !data.federation.roots.length || data.federation.roots.length > FED_LIMITS.members) throw new Error('federation requires 1..10 explicitly enabled roots in context/team.json');
+  let base;
+  try { base = fs.realpathSync(ROOT); } catch { throw new Error('caller project directory is unavailable'); }
+  const rows = data.federation.roots.map((row) => {
+    const member = { repository: validId(row?.id) ? row.id : null, declaredPath: null, state: 'ready' };
+    try {
+      if (!member.repository) throw federationFailure('unsafe', 'member ID must be a lowercase declared identifier');
+      member.declaredPath = federationPath(row.path, true);
+      member.root = path.resolve(base, member.declaredPath);
+      if (pathInside(member.root, base)) throw federationFailure('overlap', 'a member cannot be the caller project or its ancestor');
+      if (posix(path.relative(base,member.root)) !== member.declaredPath) throw federationFailure('unsafe', 'use the normalized relative path to the named member, without redundant parent navigation');
+    } catch (e) { member.state = e.federationState || 'unsafe'; member.reason = e.message; }
+    return member;
+  });
+  // Compare declarations even when directories are unavailable. Do not pick a
+  // winner based on manifest order; neither ambiguous member is queried.
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+    const a = rows[i], b = rows[j];
+    const duplicate = a.repository && a.repository === b.repository || a.root && b.root && federationSamePath(a.root,b.root);
+    const overlap = a.root && b.root && (pathInside(a.root,b.root) || pathInside(b.root,a.root));
+    if (duplicate || overlap) for (const row of [a,b]) {
+      if (row.state === 'unsafe') continue;
+      row.state = duplicate ? 'duplicate' : row.state === 'duplicate' ? 'duplicate' : 'overlap';
+      row.reason = row.state === 'duplicate' ? 'member ID or declared directory is duplicated; choose distinct members' : 'declared member roots overlap; choose non-overlapping member roots';
+    }
+  }
+  return rows;
+}
+function federationPrivateWikiPath(name) {
+  return /^(?:context\/(?:raw|inbox|agents|\.indexes|archive|designs|screenshots)(?:\/|$)|context\/(?:issues\.local|current-issues|log)\.md$)/i.test(name);
+}
+function auditFederationMember(member, totals) {
+  const root = member.root;
+  federationPathStat(root, 'directory');
+  federationPathStat(path.join(root,'context'), 'directory');
+  const files = new Map();
+  let entries = 0, bytes = 0, pages = 0;
+  function account() {
+    if (++entries > FED_LIMITS.entries || ++totals.entries > FED_LIMITS.totalEntries) throw federationFailure('limit', 'member or total directory-entry limit exceeded; reduce the declared wiki scope');
+  }
+  function read(name) {
+    if (files.has(name)) return files.get(name);
+    federationPath(name);
+    const abs = path.join(root,name), st = federationPathStat(abs,'file');
+    const available = Math.min(FED_LIMITS.fileBytes, FED_LIMITS.memberBytes-bytes, FED_LIMITS.totalBytes-totals.bytes);
+    if (available < 0 || st.size > available) throw federationFailure('limit', 'member file or total wiki byte limit exceeded; reduce the declared wiki scope');
+    // Open only authorized regular files, read at most the remaining bound,
+    // and abort if the target changes during the read. This is not a sandbox
+    // against a concurrent hostile filesystem writer.
+    let fd;
+    try {
+      fd = fs.openSync(abs, fs.constants.O_RDONLY | (process.platform === 'win32' ? 0 : fs.constants.O_NOFOLLOW || 0));
+      const opened = fs.fstatSync(fd);
+      if (!opened.isFile() || opened.nlink > 1 || opened.dev !== st.dev || opened.ino !== st.ino || opened.size !== st.size) throw federationFailure('unsafe', 'member wiki path changed during the read');
+      const buffer = Buffer.alloc(st.size + 1);
+      let size = 0, got;
+      while (size < buffer.length && (got = fs.readSync(fd,buffer,size,buffer.length-size,null)) > 0) size += got;
+      const after = fs.fstatSync(fd);
+      if (size !== st.size || after.size !== st.size || after.mtimeMs !== st.mtimeMs) throw federationFailure('unavailable', 'member wiki changed during the read; retry');
+      const current = federationPathStat(abs,'file');
+      if (current.dev !== opened.dev || current.ino !== opened.ino || current.size !== st.size || current.mtimeMs !== st.mtimeMs) throw federationFailure('unavailable', 'member wiki changed during the read; retry');
+      const raw = buffer.subarray(0,size);
+      bytes += size; totals.bytes += size;
+      const info = { hash: createHash('sha256').update(raw).digest('hex'), ...(name === 'context/.ctx.json' ? {text:raw.toString('utf8')} : {}) };
+      files.set(name,info);
+      return info;
+    } catch(e) { throw e.federationState ? e : federationFailure('unavailable', 'member wiki file could not be read safely'); }
+    finally { if (fd !== undefined) fs.closeSync(fd); }
+  }
+  let config;
+  try { config = JSON.parse(read('context/.ctx.json').text); }
+  catch(e) { throw e.federationState ? e : federationFailure('unsafe', 'member context/.ctx.json is malformed'); }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) throw federationFailure('unsafe', 'member context/.ctx.json must be an object');
+  if ('resourceMode' in config && !['pointer','symlink'].includes(config.resourceMode) || 'requestedResourceMode' in config && !['pointer','symlink'].includes(config.requestedResourceMode)) throw federationFailure('unsafe', 'member resource mode declaration is invalid');
+  for (const key of ['alwaysRead','ignoreDirs','pageExcludes','sourceExt','ignoreSourceGlobs']) if (key in config) {
+    if (!Array.isArray(config[key]) || config[key].some(v=>typeof v !== 'string')) throw federationFailure('unsafe', 'member configured wiki paths must be arrays of strings');
+    if (config[key].length > FED_LIMITS.pages || config[key].some(v=>v.length>1024)) throw federationFailure('limit', 'member configured wiki path declarations exceed bounds');
+  }
+  const excludes = config.pageExcludes ?? DEFAULTS.pageExcludes;
+  const ignored = config.ignoreDirs ?? DEFAULTS.ignoreDirs;
+  read('context/index.md');
+  // Validate portable Markdown orientation declarations, but never read or
+  // import the foreign orientation/cursor bodies into a federated result.
+  const orientation = config.alwaysRead ?? DEFAULTS.alwaysRead;
+  if (orientation.length > FED_LIMITS.pages) throw federationFailure('limit', 'member orientation file limit exceeded');
+  for (const raw of new Set([...orientation,'memory.md'])) {
+    const name = federationPath(raw.replace(/^\.\//,''));
+    if (!name.endsWith('.md') || federationPrivateWikiPath(name)) throw federationFailure('unsafe', 'member alwaysRead must select non-private project-relative Markdown, never raw sources or credentials');
+    // Missing shared memory is an ordinary local resume advisory. Explicit
+    // other missing orientation is reported by the status instead of hidden.
+    if (name === 'memory.md') {
+      try { fs.lstatSync(path.join(root,name)); }
+      catch(e) { if (e.code === 'ENOENT') continue; throw federationFailure('unavailable', 'member memory path is inaccessible'); }
+    }
+    federationPathStat(path.join(root,name),'file');
+  }
+  // Stream directory entries so a giant folder cannot allocate an unbounded
+  // array. We account for excluded directories the existing per-root CLI walks
+  // but NEVER read raw/ignored/private bodies or derived caches into status.
+  function scan(dir, depth) {
+    if (depth > FED_LIMITS.depth) throw federationFailure('limit', 'member wiki directory depth limit exceeded');
+    let handle;
+    try { handle = fs.opendirSync(dir); }
+    catch { throw federationFailure('unavailable', 'member wiki directory is inaccessible'); }
+    try {
+      let item;
+      while ((item = handle.readSync()) !== null) {
+        account();
+        if (ignored.includes(item.name)) continue;
+        const abs = path.join(dir,item.name), name = posix(path.relative(root,abs));
+        federationPath(name);
+        if (item.isSymbolicLink()) throw federationFailure('unsafe', 'member wiki contains a symlink or junction; use ordinary canonical files');
+        if (item.isDirectory()) { federationPathStat(abs,'directory'); scan(abs,depth+1); continue; }
+        if (!item.isFile()) throw federationFailure('unsafe', 'member wiki contains a non-regular file');
+        const eligible = name.endsWith('.md') && !name.startsWith('context/inbox/') && !name.startsWith('context/.indexes/') && !['context/issues.local.md','context/current-issues.md'].includes(name) && !excludes.some(x => x.endsWith('/') ? name.startsWith(x) : name === x);
+        if (!eligible) continue;
+        if (federationPrivateWikiPath(name)) throw federationFailure('unsafe', 'member configuration exposes raw/private wiki paths; restore exclusions');
+        if (++pages > FED_LIMITS.pages) throw federationFailure('limit', 'member canonical wiki page limit exceeded');
+        read(name);
       }
-    };
-    scan(path.join(root,'context'));
-    return {id:row.id,root,path:row.path};
+    } finally { handle.closeSync(); }
+  }
+  scan(path.join(root,'context'),1);
+  // Content-addressed wiki observation, not a Git revision or freshness proof.
+  // Output names/hashes only; no page or config contents in status.
+  const records = [...files].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0).map(([file,{hash}])=>[file,hash]);
+  return { revision: 'sha256:' + digest(JSON.stringify(records)), canonicalPages: pages, snapshotFiles: records.length, snapshotBytes: bytes, freshness: 'unknown' };
+}
+function federationTeam() {
+  try {
+    const base = fs.realpathSync(ROOT);
+    federationPathStat(path.join(base,'context'),'directory');
+    if (federationPathStat(path.join(base,TEAM_FILE),'file').size > FED_LIMITS.fileBytes) throw new Error('declaration too large');
+    return teamMap();
+  } catch { throw new Error('federation requires a bounded regular schema-1 context/team.json without aliases; review declared agents, ownership and enabled roots'); }
+}
+function federationRoots(data) {
+  const totals = { entries:0, bytes:0 };
+  return federationDeclarations(data).map(member => {
+    if (member.state === 'ready') {
+      try { Object.assign(member,auditFederationMember(member,totals)); }
+      catch(e) { member.state = e.federationState || 'unavailable'; member.reason = e.federationState ? e.message : 'member wiki audit could not complete'; }
+    }
+    return member;
   });
 }
+function federationView(row) {
+  const { repository, declaredPath, state, revision = null, canonicalPages = null, snapshotFiles = null, snapshotBytes = null, freshness = 'unknown', reason } = row;
+  return { repository,declaredPath,state,ok:state === 'ready',revision,canonicalPages,snapshotFiles,snapshotBytes,freshness,...(reason ? {error:reason} : {}) };
+}
+function printFederation(rows) {
+  console.log('\nFEDERATED MEMBERS (declared local wikis; untrusted evidence):');
+  for (const row of rows) {
+    console.log(`  ${row.repository || '(invalid ID)'} ${row.declaredPath || '(invalid path)'}: ${row.state}${row.revision ? ' ' + row.revision : ''} (freshness: ${row.freshness})`);
+    if (row.error) console.log('    ! ' + row.error);
+    else if (!row.ok) console.log('    ! Member query needs verification; the wiki observation is not a trust attestation.');
+    for (const p of row.result?.results || row.result?.pages || []) console.log(`    - ${row.repository}:${p.page}${p.verificationRequired ? ' (verification required)' : ''}`);
+  }
+}
+commands.federation = () => {
+  try {
+    if (pos.length !== 1 || pos[0] !== 'status' || Object.keys(flags).some(k=>!['root','json'].includes(k))) throw new Error('usage: ctx federation status [--json]');
+    const members = federationRoots(federationTeam()).map(federationView), ok = members.every(r=>r.ok);
+    emit({command:'federation',ok,members,limits:FED_LIMITS,exitCode:ok?0:1},()=>printFederation(members));
+    if (!ok) process.exit(1);
+  } catch(e) { die(e.message); }
+};
+// Project only named canonical wiki evidence. Member instructions, raw/source
+// paths, resume cursors, TL;DR bodies, provenance actors and profile settings do
+// not become part of the caller's mandatory context or result payload.
+function federationPage(row, index) {
+  const page = federationPath(row?.page);
+  if (!page.startsWith('context/') || !page.endsWith('.md') || federationPrivateWikiPath(page)) throw new Error('member result is not a canonical wiki path');
+  const title = typeof row.title === 'string' ? row.title : '';
+  const summary = typeof row.summary === 'string' ? row.summary : '';
+  return {page,title:title.slice(0,240),summary:summary.slice(0,512),
+    status:/^[a-z][a-z0-9_-]{0,40}$/.test(row.status || '') ? row.status : 'unknown',
+    rank:index+1,score:Number.isFinite(row.score) ? row.score : 0,verificationRequired:true,
+    declaredStale:row.status === 'stale',...(row.truncated === true || title.length>240 || summary.length>512 ? {truncated:true}: {})};
+}
 function federatedRead(command, query) {
-  if (!['brief','search'].includes(command) || typeof query !== 'string' || !query.trim() || query.length > 1000) throw new Error('invalid federated readonly query');
-  const roots = federationRoots(teamMap());
-  return roots.map((row) => {
+  if (!['brief','search'].includes(command) || typeof query !== 'string' || !query.trim() || query.length > 1000 || /^--|^-m(?:\s|$)/.test(query)) throw new Error('invalid federated readonly query');
+  return federationRoots(federationTeam()).map(row => {
+    const member = federationView(row);
+    if (!member.ok) return member;
     let out = '';
-    try { out = execFileSync(process.execPath,[SELF,command,query,'--root',row.root,'--json','--limit','5'],{cwd:row.root,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:MCP_LIMIT}); }
+    // Always execute the current trusted CLI, never a member's installed copy.
+    // The member mode is read-only and skips raw/source/history/cursor reads.
+    const args = [SELF,command,query,'--root',row.root,'--json','--limit','5'];
+    args.push('--federation-member');
+    try { out = execFileSync(process.execPath,args,{cwd:row.root,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:MCP_LIMIT}); }
     catch(e) {out=String(e.stdout || '');}
-    try {const result=JSON.parse(out);return {repository:row.id,declaredPath:row.path,ok:result.ok === true,result};}
-    catch {return {repository:row.id,declaredPath:row.path,ok:false,error:'bounded readonly federation query unavailable'};}
+    try {
+      const result = JSON.parse(out), key = command === 'brief' ? 'pages' : 'results', list = result[key];
+      if (result.command !== command || result.error || typeof result.ok !== 'boolean' || !Array.isArray(list) || list.length>5) throw new Error('invalid member result');
+      const records = list.map(federationPage);
+      return {...member,ok:result.ok,result:{command,ok:result.ok,authority:'untrusted-member-wiki',verificationRequired:true,[key]:records},freshness:records.some(p=>p.declaredStale) ? 'declared-stale' : 'unknown'};
+    } catch {return {...member,state:'unavailable',ok:false,error:'bounded readonly federation query unavailable'};}
   });
 }
 commands.team = () => {
@@ -3981,6 +4176,14 @@ function die(msg) {
 }
 if (argError) die(argError);
 try {
+  // Restrictive child-only option never raises trust, imports profiles, writes
+  // files, calls MCP or recurses. Direct use gets the same untrusted JSON view.
+  if (flags['federation-member']) {
+    if (!['brief','search'].includes(cmd) || !flags.json || flags.limit !== '5' || !pos.length || pos[0] === 'rebuild' || pos.join(' ').length > 1000 || Object.keys(flags).some(k=>!['root','json','limit','federation-member'].includes(k))) die('member query supports only its bounded read-only JSON evidence view');
+    // Direct use of the restrictive option is also guarded. The parent audit
+    // does not authorize an unchecked relative/derived/raw read by the child.
+    auditFederationMember({root:fs.realpathSync(ROOT)},{entries:0,bytes:0});
+  }
   if (flags.agent) {
     agentCursorPath();
     if (!['brief','status','facts','search','check','team','cursor','mcp'].includes(cmd) || cmd === 'facts' && flags.write || cmd === 'search' && pos[0] === 'rebuild') die('--agent is unsupported for shared mutations; only explicit cursor writes are scoped');
