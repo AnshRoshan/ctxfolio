@@ -3,8 +3,8 @@ title: Read-only MCP stdio
 type: feature
 status: complete
 summary: Expose bounded context queries over standard initialized JSON-RPC stdio
-updated: 2026-10-21
-covers: [scripts/ctx.mjs, tests/features22-29.mjs]
+updated: 2026-12-27
+covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs]
 ---
 
 # Read-only MCP stdio
@@ -32,12 +32,15 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 |---|---|
 | Supported versions | Explicit protocol identifiers 2025-03-26 and 2024-11-05; not live host verified |
 | Tool payloads | Existing readonly CLI APIs and derived search API |
-| Limits | 256KiB RPC messages, bounded tool subprocess timeout |
+| Limits | 256KiB RPC messages in both directions, bounded tool subprocess timeout |
+
+Successful version negotiation must precede the initialized notification. A new negotiation resets readiness, and its response must fit the payload bound before tools can become available. Bounded transport errors preserve correlation identifiers when they fit; when they do not, the identifier is null. This does not add a new tool, host, or write permission.
 
 ## Verification checklist
 
 - [x] Initialize/list/search functional exchange over JSON-only newline stdout tested (not live host discovery proof)
 - [x] Arbitrary tools/write args/malformed requests return bounded errors without files
+- [x] Synthetic copied-CLI fixtures cover negotiation sequencing, bidirectional payload bounds, host declaration portability, excluded raw evidence and project path isolation (see [testing](../testing.md#verification-evidence)).
 - [x] Parent consolidated local functional tests and review/fixes
 
 
