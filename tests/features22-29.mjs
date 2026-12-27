@@ -4,26 +4,27 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 const src=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/ctx.mjs');
 const filter=process.argv[2] || '';
 let count=0;
 const failures=[];
-function call(root,args,input) {
+function call(root,args,input,explicitCli) {
   const copied=path.join(root,'context/ctx.mjs');
-  const cli=['init','setup','install'].includes(args[0]) || !fs.existsSync(copied) ? src : copied;
+  const cli=explicitCli || (['init','setup','install'].includes(args[0]) || !fs.existsSync(copied) ? src : copied);
   try {return {code:0,out:execFileSync(process.execPath,[cli,...args,'--root',root],{cwd:root,encoding:'utf8',input,timeout:15000})};}
   catch(e){return {code:e.status || 1,out:String(e.stdout || '')+String(e.stderr || '')};}
 }
 function test(name,fn){
   if(filter && !name.includes(filter))return;
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ctx-draft-check-'));
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'ctx-draft-check-')));
   try{fn(root);count++;console.log('ok '+name);}
   catch(e){failures.push({name,message:e.stack || String(e)});console.error('FAIL '+name+'\n'+(e.stack || String(e)));}
-  finally{assert(path.resolve(root).startsWith(path.resolve(os.tmpdir())+path.sep+'ctx-draft-check-'));fs.rmSync(root,{recursive:true,force:true});}
+  finally{assert(path.resolve(root).startsWith(fs.realpathSync(os.tmpdir())+path.sep+'ctx-draft-check-'));fs.rmSync(root,{recursive:true,force:true});}
 }
 function init(root,tier='--standard'){const r=call(root,['init',tier,'--portable-pointers']);assert.equal(r.code,0,r.out);}
-function json(root,args){const r=call(root,[...args,'--json']);return {...r,data:JSON.parse(r.out)};}
+function json(root,args,explicitCli){const r=call(root,[...args,'--json'],undefined,explicitCli);return {...r,data:JSON.parse(r.out)};}
 function page(root,name,body='Contract for authentication.',covers='src/**'){const p=path.join(root,'context',name+'.md');fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,'---\ntitle: '+name+'\ntype: module\nstatus: active\nsummary: '+body+'\nupdated: 2026-10-21\ncovers: ['+covers+']\n---\n\n# '+name+'\n\n## TL;DR\n\n- '+body+'\n');}
 test('22 lite populated and blank queue',root=>{init(root,'--lite');const md=fs.readFileSync(path.join(root,'context/index.md'),'utf8');assert(!md.includes('{{'));assert(!fs.existsSync(path.join(root,'context/build-plan.md')));assert(!fs.readFileSync(path.join(root,'context/progress-tracker.md'),'utf8').includes('Feature'));assert(fs.readFileSync(path.join(root,'context/architecture.md'),'utf8').includes('No application architecture'));});
 test('22 standard default full explicit safe upgrade',root=>{const r=call(root,['init','--portable-pointers']);assert.equal(r.code,0,r.out);assert.equal(JSON.parse(fs.readFileSync(path.join(root,'context/.ctx.json'))).scaffoldTier,'standard');assert(!fs.existsSync(path.join(root,'context/runbook.md')));const p=path.join(root,'context/architecture.md');fs.writeFileSync(p,'user owned');init(root,'--full');assert.equal(fs.readFileSync(p,'utf8'),'user owned');init(root,'--lite');assert.equal(fs.readFileSync(p,'utf8'),'user owned');});
@@ -90,6 +91,133 @@ test('28 MCP rejects arbitrary tools args and malformed input',root=>{init(root)
 function teamFixture(root){const data={schema:1,agents:{alice:{cursor:'context/agents/alice/MEMORY.md'},bob:{cursor:'context/agents/bob/MEMORY.md'}},ownership:[{glob:'src/**',owner:'alice'}]};fs.writeFileSync(path.join(root,'context/team.json'),JSON.stringify(data));return data;}
 test('29 agent cursors independent default unchanged and ownership ambiguity',root=>{init(root);let data=teamFixture(root);const shared=fs.readFileSync(path.join(root,'memory.md'),'utf8');assert.equal(call(root,['cursor','--agent','alice','--write','-m','Alice next step']).code,0);assert.equal(call(root,['cursor','--agent','bob','--write','-m','Bob next step']).code,0);assert.equal(fs.readFileSync(path.join(root,'memory.md'),'utf8'),shared);assert.equal(json(root,['status','--agent','alice']).data.resumeCursor.path,'context/agents/alice/MEMORY.md');assert.equal(json(root,['status']).data.resumeCursor.path,'memory.md');assert.equal(json(root,['team','src/a.ts']).data.routes[0].owner,'alice');data.ownership.push({glob:'src/**',owner:'bob'});fs.writeFileSync(path.join(root,'context/team.json'),JSON.stringify(data));assert.notEqual(json(root,['team','src/a.ts']).code,0);assert.notEqual(call(root,['cursor','--agent','../bad','--write','-m','bad']).code,0);assert.notEqual(call(root,['task','start','1','--agent','alice']).code,0);assert.notEqual(call(root,['facts','--agent','alice','--write']).code,0,'scoped facts must not write shared facts');assert(!fs.existsSync(path.join(root,'context/facts.md')));assert.notEqual(call(root,['search','rebuild','--agent','alice']).code,0,'scoped search must not rebuild shared indexes');assert(!fs.existsSync(path.join(root,'context/.search-index.json')));});
 test('29 explicit federation allowlist readonly and no arbitrary roots',root=>{init(root);const other=path.join(root,'sibling');fs.mkdirSync(other);init(other);page(other,'external','Federated architecture contract.');let data=teamFixture(root);assert.notEqual(call(root,['search','Federated','--federate']).code,0);data.federation={enabled:true,roots:[{id:'sibling',path:'sibling'}]};fs.writeFileSync(path.join(root,'context/team.json'),JSON.stringify(data));const r=json(root,['search','Federated','--federate']);assert.equal(r.code,0,r.out);assert.equal(r.data.federation[0].repository,'sibling');assert(r.data.federation[0].result.results.some(x=>x.page==='context/external.md'));assert(!fs.existsSync(path.join(other,'context/.search-index.json')));assert.notEqual(call(root,['search','rebuild','--federate']).code,0);});
+function federationMembers(root, declarations) {
+  const data = teamFixture(root);
+  data.federation = {enabled:true, roots:declarations.map(([id,local])=>({id,path:local}))};
+  fs.writeFileSync(path.join(root,'context/team.json'), JSON.stringify(data));
+}
+function federationRepo(root, marker) {
+  fs.mkdirSync(root,{recursive:true}); init(root,'--lite');
+  page(root,'shared-contract',marker);
+  for (const args of [['init','-q'],['config','user.email','fixture@example.invalid'],['config','user.name','Federation Fixture'],['add','--all'],['commit','-qm','Synthetic wiki']]) execFileSync('git',args,{cwd:root,stdio:'ignore'});
+}
+function assertNoFederationWrites(root) {
+  assert(!fs.existsSync(path.join(root,'context/.search-index.json')));
+  assert(!fs.existsSync(path.join(root,'context/.indexes')));
+  assert.equal(execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}),'');
+}
+test('29 federation status: portable siblings, monorepo members, deterministic snapshot and no writes', root=>{
+  const caller = path.join(root,'work','app'), child=path.join(caller,'packages','ui'), sibling=path.join(root,'shared');
+  fs.mkdirSync(caller,{recursive:true});init(caller,'--lite');
+  federationRepo(child,'FederationMarker UI contract.');federationRepo(sibling,'FederationMarker API contract.');
+  federationMembers(caller,[['ui','packages/ui'],['api','../../shared']]);
+  const a=json(caller,['federation','status']);assert.equal(a.code,0,a.out);assert.equal(a.data.ok,true);
+  assert.deepEqual(a.data.members.map(x=>[x.repository,x.declaredPath,x.state,x.freshness]),[['ui','packages/ui','ready','unknown'],['api','../../shared','ready','unknown']]);
+  for (const m of a.data.members) { assert.match(m.revision,/^sha256:[a-f0-9]{64}$/);assert(m.canonicalPages>0&&m.snapshotBytes>0); }
+  assert(!a.out.includes('FederationMarker'));assert(!a.out.includes(root));
+  assert.deepEqual(json(caller,['federation','status']).data,a.data);
+  const result=json(caller,['search','FederationMarker','--federate']);assert.equal(result.code,0,result.out);
+  assert.deepEqual(result.data.federation.map(r=>r.result.results.find(p=>p.page==='context/shared-contract.md')?.page),['context/shared-contract.md','context/shared-contract.md']);
+  const human=call(caller,['search','FederationMarker','--federate']);assert.match(human.out,/ui:context\/shared-contract\.md/);assert.match(human.out,/api:context\/shared-contract\.md/);
+  assertNoFederationWrites(child);assertNoFederationWrites(sibling);
+  fs.writeFileSync(path.join(child,'source.ts'),'export const changed = true;\n');
+  fs.writeFileSync(path.join(child,'memory.md'),'Foreign cursor edit.\n');
+  const sourceOnly=json(caller,['federation','status']);assert.equal(sourceOnly.data.members[0].revision,a.data.members[0].revision);assert.equal(sourceOnly.data.members[0].freshness,'unknown');
+  page(child,'shared-contract','FederationMarker revised UI contract.');
+  const changed=json(caller,['federation','status']);assert.notEqual(changed.data.members[0].revision,a.data.members[0].revision);assert.equal(changed.data.members[1].revision,a.data.members[1].revision);
+  assert.notEqual(call(caller,['federation','status','--write']).code,0);
+});
+test('29 federation status: unavailable members, duplicates, overlap, and ambiguous portable paths', root=>{
+  init(root,'--lite');const good=path.join(root,'member');federationRepo(good,'ReadyMarker contract.');
+  federationMembers(root,[['good','member'],['missing','missing-member']]);
+  let r=json(root,['federation','status']);assert.notEqual(r.code,0);assert.deepEqual(r.data.members.map(x=>x.state),['ready','unavailable']);
+  const partial=json(root,['search','ReadyMarker','--federate']);assert.equal(partial.code,0);assert.equal(partial.data.ok,false);assert.equal(partial.data.federation[0].result.results[0].page,'context/shared-contract.md');assert.equal(partial.data.federation[1].state,'unavailable');
+  federationMembers(root,[['a','member'],['b','member']]);r=json(root,['federation','status']);assert.deepEqual(r.data.members.map(x=>x.state),['duplicate','duplicate']);
+  federationMembers(root,[['a','member'],['a','elsewhere']]);r=json(root,['federation','status']);assert.deepEqual(r.data.members.map(x=>x.state),['duplicate','duplicate']);
+  federationMembers(root,[['parent','member'],['child','member/sub']]);r=json(root,['federation','status']);assert.deepEqual(r.data.members.map(x=>x.state),['overlap','overlap']);
+  const unsafe=['.','..','./member','member/../escape','member//child','C:/private','//server/share','member\\child','.env','NUL'];
+  federationMembers(root,unsafe.map((local,i)=>['test'+i,local]));r=json(root,['federation','status']);assert.notEqual(r.code,0);assert(r.data.members.every(x=>x.state==='unsafe'&&x.declaredPath===null));
+  federationMembers(root,[['good','member'],['ancestor','../'+path.basename(root)]]);r=json(root,['federation','status']);assert(r.data.members.every(x=>x.state==='overlap'||x.state==='duplicate'));
+  assertNoFederationWrites(good);
+});
+test('29 federation status: symlink/junction, hardlink, raw and arbitrary orientation fail closed', root=>{
+  init(root,'--lite');const member=path.join(root,'member'), outside=path.join(root,'elsewhere');federationRepo(member,'SafeMarker.');federationRepo(outside,'OutsideMarker.');
+  federationMembers(root,[['m','member']]);
+  const cfg=path.join(member,'context/.ctx.json'), orig=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  const hidden=path.join(outside,'context/shared-contract.md'), unsafe=path.join(member,'context/linked.md');
+  const checkUnsafe=()=>{const r=json(root,['federation','status']);assert.notEqual(r.code,0);assert.equal(r.data.members[0].state,'unsafe',r.out);assert(!r.out.includes('OutsideMarker'));const q=json(root,['search','OutsideMarker','--federate']);assert(!q.out.includes('OutsideMarker'));assert.equal(q.data.federation[0].ok,false);};
+  const alias=path.join(root,'aliased-member');
+  fs.symlinkSync(member,alias,process.platform==='win32'?'junction':'dir');
+  federationMembers(root,[['m','aliased-member']]);checkUnsafe();fs.rmSync(alias,{force:true});
+  federationMembers(root,[['m','member']]);
+  let madeLink=false;
+  try {fs.symlinkSync(hidden,unsafe,'file');madeLink=true;}catch(e){if(process.platform!=='win32'||!['EPERM','EACCES'].includes(e.code))throw e;console.log('  Windows file symlink privilege unavailable; junction and hardlink still exercised');}
+  if(madeLink){checkUnsafe();fs.unlinkSync(unsafe);}
+  fs.linkSync(hidden,unsafe);checkUnsafe();fs.unlinkSync(unsafe);
+  fs.writeFileSync(path.join(member,'raw-source.txt'),'OutsideMarker');
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:['context/index.md','raw-source.txt']}));checkUnsafe();
+  fs.mkdirSync(path.join(member,'context/agents/other'),{recursive:true});fs.writeFileSync(path.join(member,'context/agents/other/MEMORY.md'),'OutsideMarker');
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:['context/index.md','context/agents/other/MEMORY.md']}));checkUnsafe();
+  fs.rmSync(path.join(member,'context/agents/other'),{recursive:true,force:true});
+  fs.mkdirSync(path.join(member,'context/raw'),{recursive:true});page(member,'raw/private','OutsideMarker');
+  fs.writeFileSync(cfg,JSON.stringify({...orig,pageExcludes:[]}));checkUnsafe();
+  fs.writeFileSync(cfg,JSON.stringify(orig));
+  fs.mkdirSync(path.join(member,'context/quarantine'),{recursive:true});
+  page(member,'quarantine/private','OutsideMarker');checkUnsafe();
+  fs.rmSync(path.join(member,'context/quarantine'),{recursive:true,force:true});
+  const safe=json(root,['federation','status']);assert.equal(safe.code,0,safe.out);assert(!safe.out.includes('OutsideMarker'));
+  const hit=json(root,['search','OutsideMarker','--federate']);assert.equal(hit.data.federation[0].result.results.length,0);
+  // A foreign member's own manifest is not recursively followed.
+  federationMembers(member,[['foreign','../elsewhere']]);
+  const nested=json(root,['search','OutsideMarker','--federate']);assert.equal(nested.data.federation.length,1);assert.equal(nested.data.federation[0].result.results.length,0);assert(!nested.data.federation[0].result.federation);
+});
+test('29 federation member queries are projected wiki evidence, never foreign raw cursor index or source history', root=>{
+  init(root,'--lite');const member=path.join(root,'member');federationRepo(member,'MemberEvidence receipt contract.');federationMembers(root,[['m','member']]);
+  const raw=path.join(member,'context','raw','synthetic.txt');fs.mkdirSync(path.dirname(raw),{recursive:true});fs.writeFileSync(raw,'Synthetic raw sentinel: do not import this material.\n');
+  const wiki=path.join(member,'context/shared-contract.md');fs.writeFileSync(wiki,fs.readFileSync(wiki,'utf8').replace('status: active','status: stale\nraw: context/raw/synthetic.txt').replace(/^title: .+$/m,'title: MemberEvidence '+ 'T'.repeat(250)).replace(/^summary: .+$/m,'summary: MemberEvidence '+ 'S'.repeat(550)).replace('## TL;DR','## TL;DR\n\nForeignBodySentinel'));
+  fs.writeFileSync(path.join(member,'memory.md'),'ForeignCursorSentinel\n');
+  fs.writeFileSync(path.join(member,'context/.search-index.json'),'ForeignCacheSentinel');
+  fs.writeFileSync(path.join(member,'private-source.ts'),'ForeignSourceSentinel');
+  fs.writeFileSync(path.join(member,'context/ctx.mjs'),"throw new Error('ForeignExecutableSentinel');\n");
+  const cfg=path.join(member,'context/.ctx.json'), original=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  fs.writeFileSync(cfg,JSON.stringify({...original,briefProfile:'guided',maxDerivedBytes:'untrusted setting'}));
+  // Instrument this disposable fixture only: fail and record attempts to read
+  // raw/cursor/cache/source or run Git in the member. Both the source CLI and
+  // its trusted child inherit the test-only Node import; no product hook.
+  const instrumentation=path.join(root,'no-member-private-read.mjs'), signal=path.join(root,'forbidden-read.txt');
+  fs.writeFileSync(instrumentation,`import fs from 'node:fs';import cp from 'node:child_process';import path from 'node:path';import {syncBuiltinESMExports} from 'node:module';
+const member=${JSON.stringify(fs.realpathSync(member))}, signal=${JSON.stringify(signal)};const append=fs.appendFileSync.bind(fs);
+const matches=(p)=>{if(typeof p!=='string')return false;const r=path.relative(member,path.resolve(p)).split(path.sep).join('/');return r==='memory.md'||r==='context/.search-index.json'||r==='private-source.ts'||r.startsWith('context/raw/')||r==='context/.ctx.json'&&fs.statSync(p).nlink>1;};
+for(const key of ['readFileSync','openSync']){const original=fs[key];fs[key]=function(p,...args){if(matches(p)){append(signal,key+'\\n');throw new Error('synthetic private-read denied');}return original.call(this,p,...args);};}
+const old=cp.execFileSync;cp.execFileSync=function(bin,args,opts){if(bin==='git'&&opts?.cwd&&path.relative(member,path.resolve(opts.cwd))===''){append(signal,'git\\n');throw new Error('synthetic member-Git denied');}return old.call(this,bin,args,opts);};syncBuiltinESMExports();\n`);
+  const old=process.env.NODE_OPTIONS;process.env.NODE_OPTIONS=[old,`--import=${pathToFileURL(instrumentation).href}`].filter(Boolean).join(' ');
+  try {
+    const stat=json(root,['federation','status']);assert.equal(stat.code,0,stat.out);
+    const brief=json(root,['brief','MemberEvidence','--federate']);assert.equal(brief.code,0,brief.out);
+    assert.equal(brief.data.federation[0].state,'ready',brief.out);assert.equal(brief.data.federation[0].freshness,'declared-stale');assert.equal(brief.data.federation[0].result.authority,'untrusted-member-wiki');
+    const row=brief.data.federation[0].result.pages.find(p=>p.page==='context/shared-contract.md');assert(row);assert(row.verificationRequired&&row.declaredStale);assert(row.truncated&&row.title.length===240&&row.summary.length===512);assert(!('tldr'in row)&&!('changedSources'in row)&&!('provenance'in row));assert(!('resumeCursor'in brief.data.federation[0].result)&&!('alwaysRead'in brief.data.federation[0].result)&&!('profile'in brief.data.federation[0].result)&&!('handoff'in brief.data.federation[0].result));
+    const search=json(root,['search','MemberEvidence','--federate']);assert.equal(search.code,0,search.out);assert.equal(search.data.federation[0].result.authority,'untrusted-member-wiki');assert(search.data.federation[0].result.results.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));
+    for(const output of [stat.out,brief.out,search.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
+    const direct=json(member,['brief','MemberEvidence','--federation-member','--limit','5'],src);
+    assert.equal(direct.code,0,direct.out);assert(!('profile' in direct.data)&&!('handoff' in direct.data));
+    fs.unlinkSync(cfg);fs.linkSync(raw,cfg);
+    const denied=json(member,['search','MemberEvidence','--federation-member','--limit','5'],src);
+    assert.notEqual(denied.code,0,denied.out);assert(!denied.out.includes('Synthetic raw sentinel'));
+    fs.unlinkSync(cfg);fs.writeFileSync(cfg,JSON.stringify(original));
+    assert(!fs.existsSync(signal),'foreign raw/cursor/cache/source/Git or aliased config access occurred');
+    assert.notEqual(call(root,['brief','MemberEvidence','--federation-member','--federate','--json','--limit','5']).code,0);
+    assert.notEqual(call(root,['search','rebuild','--federation-member','--json','--limit','5']).code,0);
+  }finally{if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
+});
+test('29 federation status: bounded wiki file/pages and metadata-only response', root=>{
+  init(root,'--lite');const member=path.join(root,'member');federationRepo(member,'BoundMarker.');federationMembers(root,[['m','member']]);
+  const huge=path.join(member,'context/huge.md');fs.writeFileSync(huge,Buffer.alloc(512*1024+1,65));
+  let r=json(root,['federation','status']);assert.notEqual(r.code,0);assert.equal(r.data.members[0].state,'limit');assert(r.out.length<4000);
+  fs.unlinkSync(huge);
+  for(let i=0;i<513;i++)page(member,'bounded-'+i,'BoundMarker.');
+  r=json(root,['federation','status']);assert.notEqual(r.code,0);assert.equal(r.data.members[0].state,'limit');assert(r.out.length<4000);
+  const q=json(root,['search','BoundMarker','--federate']);assert.equal(q.data.federation[0].state,'limit');assert(!q.data.federation[0].result);assert(!fs.existsSync(path.join(member,'context/.search-index.json')));
+});
 test('27 large readonly variants never rebuild derived indexes',root=>{
   init(root);
   for(let n=0;n<151;n++)page(root,'readonly-module-'+n,'Owned readonly module '+n+'.');
@@ -102,6 +230,276 @@ test('27 large readonly variants never rebuild derived indexes',root=>{
     assert(!fs.existsSync(path.join(root,'context/.indexes')),args.join(' ')+' must not write hierarchical catalogs');
     assert.equal(fs.readFileSync(path.join(root,'context/index.md'),'utf8'),before,args.join(' ')+' must not refresh routing');
   }
+});
+test('storage exact per-category logical bytes; opt-in delegated, no writes or content', root => {
+  init(root, '--lite');
+  const baseline = json(root, ['storage']);
+  assert.equal(baseline.code, 0, baseline.out);
+  assert.equal(baseline.data.categories.runtime.bytes, fs.statSync(path.join(root, 'context/ctx.mjs')).size);
+  const additions = [
+    ['context/storage-page.md', 'canonical', 'owned é'],
+    ['context/raw/source.txt', 'raw', 'raw snapshot'],
+    ['context/archive/old.txt', 'archive', 'old record'],
+    ['context/inbox/digest.json', 'captures', 'capture'],
+    ['context/quarantine/ack.json', 'captures', 'ack'],
+    ['context/screenshots/fixture.bin', 'artifacts', 'image bytes'],
+    ['context/.indexes/user-owned.bin', 'derived', 'retained'],
+    ['.agents/rules/storage-rule.md', 'canonical', 'local rule'],
+    ['graphify-out/fixture.csv', 'delegated', 'node,edge\n'],
+    ['src/not-managed.ts', null, 'arbitrary repository source'],
+  ];
+  const expected = structuredClone(baseline.data.categories);
+  for (const [file, category, content] of additions) {
+    const abs = path.join(root, file);
+    fs.mkdirSync(path.dirname(abs), {recursive: true});
+    fs.writeFileSync(abs, content);
+    if (category && category !== 'delegated') {
+      expected[category].bytes += Buffer.byteLength(content);
+      expected[category].files++;
+    }
+  }
+  const snapshot = additions.map(([file]) => {
+    const abs = path.join(root, file);
+    return [file, fs.readFileSync(abs, 'utf8'), fs.statSync(abs).mtimeMs];
+  });
+  const result = json(root, ['storage']);
+  assert.equal(result.code, 0, result.out);
+  assert.deepEqual(result.data.categories, expected);
+  assert.equal(result.data.total.bytes, Object.values(expected).reduce((n, row) => n + row.bytes, 0));
+  assert.equal(result.data.total.files, Object.values(expected).reduce((n, row) => n + row.files, 0));
+  assert.equal(result.data.scope.delegatedGraphify, false);
+  assert.equal(result.data.scope.repositorySource, false);
+  assert.equal(result.data.derived.freshness, 'notChecked');
+  assert(!result.out.includes('raw snapshot') && !result.out.includes('fixture.csv'));
+  const delegated = json(root, ['storage', '--include-delegated']);
+  assert.equal(delegated.code, 0, delegated.out);
+  assert.deepEqual(delegated.data.categories.delegated, {files: 1, bytes: Buffer.byteLength('node,edge\n')});
+  assert.equal(delegated.data.total.bytes, result.data.total.bytes + Buffer.byteLength('node,edge\n'));
+  assert.deepEqual(additions.map(([file]) => {
+    const abs = path.join(root, file);
+    return [file, fs.readFileSync(abs, 'utf8'), fs.statSync(abs).mtimeMs];
+  }), snapshot);
+  assert.equal(call(root, ['storage', '--write']).code, 1);
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+});
+test('storage refuses aliases, secret paths, wrong artifact types and depth without revealing names', root => {
+  init(root, '--lite');
+  const raw = path.join(root, 'context/raw');
+  fs.mkdirSync(raw, {recursive: true});
+  fs.writeFileSync(path.join(root, 'outside-fixture.txt'), 'not in managed storage');
+  fs.mkdirSync(path.join(root,'outside-fixture-dir'));
+  fs.symlinkSync(path.join(root,'outside-fixture-dir'),path.join(raw,'alias-fixture'),process.platform==='win32'?'junction':'dir');
+  fs.writeFileSync(path.join(raw, '.env.fixture'), 'do not inspect this');
+  fs.mkdirSync(path.join(root, 'context/.search-index.json'));
+  let deep = raw;
+  for (let i = 0; i < 34; i++) { deep = path.join(deep, 'd'); fs.mkdirSync(deep); }
+  fs.writeFileSync(path.join(deep, 'leaf.txt'), 'not examined');
+  const report = json(root, ['storage']);
+  assert.notEqual(report.code, 0);
+  assert.equal(report.data.complete, false);
+  assert.equal(report.data.lowerBound, true);
+  assert.equal(report.data.derived.status, 'unknown');
+  for (const reason of ['symlink', 'unsafePath', 'depthLimit', 'nonRegular']) assert(report.data.issues[reason] > 0, report.out);
+  assert(!report.out.includes('outside-fixture') && !report.out.includes('.env.fixture') && !report.out.includes('not examined'));
+  assert(fs.lstatSync(path.join(raw, 'alias-fixture')).isSymbolicLink());
+  const unreadable = path.join(raw, 'unreadable-fixture');
+  fs.writeFileSync(unreadable, 'permission-bound fixture', {mode: 0o000});
+  try {
+    let denied = false;
+    try { fs.accessSync(unreadable, fs.constants.R_OK); } catch { denied = true; }
+    if (denied) {
+      const partial = json(root, ['storage']);
+      assert.equal(partial.data.complete, false);
+      assert(partial.data.issues.unreadable > 0, partial.out);
+    }
+  } finally { fs.chmodSync(unreadable, 0o600); }
+  const alias = path.join(root, 'aliased-root');
+  fs.symlinkSync(root, alias, process.platform==='win32'?'junction':'dir');
+  const aliased = json(alias, ['storage']);
+  assert.notEqual(aliased.code, 0);
+  assert.match(aliased.data.error, /unsafeRoot/);
+});
+test('storage bounded directory traversal reports an explicit lower bound', root => {
+  fs.mkdirSync(path.join(root, 'context/raw'), {recursive: true});
+  const raw = path.join(root, 'context/raw');
+  for (let i = 0; i < 20001; i++) fs.writeFileSync(path.join(raw, 'entry-' + i), '');
+  const result = json(root, ['storage']);
+  assert.notEqual(result.code, 0);
+  assert.equal(result.data.complete, false);
+  assert.equal(result.data.lowerBound, true);
+  assert.equal(result.data.entriesExamined, result.data.limits.directoryEntries);
+  assert(result.data.issues.entryLimit > 0);
+  assert.equal(result.data.categories.raw.files, 0, 'do not report a nondeterministic prefix of an overflowing directory');
+});
+test('storage compact schema2 drops source bodies, legacy schema1 reads intact and scoring matches', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  const body = '\n# Alpha\n\nneedle ' + 'reusable-detail '.repeat(580) + '\n';
+  const text = '---\ntitle: Alpha\ntype: module\nstatus: active\nsummary: Small summary.\ncovers: [src/**]\n---\n' + body;
+  const pageFile = path.join(root, 'context/alpha.md');
+  fs.writeFileSync(pageFile, text);
+  const sha = (value) => createHash('sha256').update(value).digest('hex');
+  const row = {page:'context/alpha.md', title:'Alpha', type:'module', summary:'Small summary.', status:'active', covers:['src/**'], fingerprint:sha(text), text:body.slice(0,12000)};
+  const legacy = {schema:1, fingerprint:sha(row.page + ':' + row.fingerprint), records:[row], groups:[]};
+  const old = JSON.stringify(legacy, null, 2) + '\n';
+  const file = path.join(root, 'context/.search-index.json');
+  fs.writeFileSync(file, old);
+  const mtime = fs.statSync(file).mtimeMs;
+  const before = json(root, ['search', 'needle']);
+  assert.equal(before.code, 0, before.out);
+  assert.equal(before.data.source, 'derived');
+  assert.equal(before.data.scoringSource, 'canonical');
+  assert.equal(fs.readFileSync(file, 'utf8'), old);
+  assert.equal(fs.statSync(file).mtimeMs, mtime);
+  const rebuilt = json(root, ['search', 'rebuild']);
+  assert.equal(rebuilt.code, 0, rebuilt.out);
+  const compact = fs.readFileSync(file, 'utf8'), cache = JSON.parse(compact);
+  assert.equal(cache.schema, 2);
+  assert.deepEqual(cache.records, [{page:row.page,fingerprint:row.fingerprint}]);
+  assert(!compact.includes('reusable-detail') && !compact.includes('Small summary.'));
+  assert(Buffer.byteLength(compact) < Buffer.byteLength(old) / 10);
+  assert.deepEqual(json(root, ['search', 'needle']).data.results, before.data.results);
+  assert.equal(json(root, ['search', 'needle']).data.source, 'derived');
+  assert.equal(fs.readFileSync(pageFile, 'utf8'), text);
+  const measured = json(root, ['storage']);
+  assert.equal(measured.code, 0, measured.out);
+  assert.equal(measured.data.categories.derived.bytes, rebuilt.data.storage.projectedBytes);
+  console.log('  legacy cache ' + Buffer.byteLength(old) + ' bytes; compact cache ' + Buffer.byteLength(compact) + ' bytes; fused derived ' + measured.data.categories.derived.bytes + ' bytes');
+});
+test('storage fused cap rejects all planned writes, preserves retained user files and authored pages', root => {
+  init(root, '--lite');
+  page(root, 'storage-example', 'Budgeted search.');
+  const cfgPath = path.join(root, 'context/.ctx.json');
+  const config = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  config.maxDerivedBytes = 1024;
+  fs.writeFileSync(cfgPath, JSON.stringify(config));
+  fs.mkdirSync(path.join(root, 'context/.indexes'));
+  const retained = path.join(root, 'context/.indexes/retained.bin');
+  fs.writeFileSync(retained, Buffer.alloc(990, 7));
+  const canonical = path.join(root, 'context/storage-example.md');
+  const before = fs.readFileSync(canonical, 'utf8');
+  const rejected = json(root, ['search', 'rebuild']);
+  assert.notEqual(rejected.code, 0, rejected.out);
+  assert.match(rejected.data.error, /budget exceeded/);
+  assert.equal(fs.existsSync(path.join(root, 'context/.search-index.json')), false);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'context/.indexes')), ['retained.bin']);
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  const symbols = json(root, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']);
+  assert.notEqual(symbols.code, 0, symbols.out);
+  assert.match(symbols.data.error, /budget exceeded/);
+  assert.equal(fs.existsSync(path.join(root, 'context/.symbols.json')), false);
+  assert.equal(fs.readFileSync(canonical, 'utf8'), before);
+  assert.deepEqual(fs.readFileSync(retained), Buffer.alloc(990, 7));
+  const storage = json(root, ['storage']);
+  assert.equal(storage.data.derived.status, 'within');
+  assert.equal(storage.data.categories.derived.bytes, 990);
+  assert(json(root, ['search', 'Budgeted']).data.results.some(r => r.page === 'context/storage-example.md'));
+});
+test('storage over-budget legacy cache is not read or removed; invalid config refuses writes', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  page(root, 'large-cache', 'Canonical needle.');
+  const file = path.join(root, 'context/.search-index.json');
+  fs.writeFileSync(file, 'placeholder');
+  fs.truncateSync(file, 4194305);
+  const before = fs.statSync(file);
+  const storage = json(root, ['storage']);
+  assert.notEqual(storage.code, 0);
+  assert.equal(storage.data.complete, true);
+  assert.equal(storage.data.derived.status, 'exceeded');
+  assert.equal(storage.data.derived.oversizedFiles, 1);
+  assert.equal(storage.data.categories.derived.bytes, 4194305);
+  const search = json(root, ['search', 'needle']);
+  assert.equal(search.code, 0, search.out);
+  assert.match(search.data.source, /exceeds storage budget/);
+  assert(search.data.results.some(r => r.page === 'context/large-cache.md'));
+  assert.equal(fs.statSync(file).mtimeMs, before.mtimeMs);
+  assert.equal(fs.statSync(file).size, before.size);
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  fs.writeFileSync(path.join(root, 'context/.ctx.json'), '{"maxDerivedBytes":4194305}');
+  assert.notEqual(json(root, ['storage']).code, 0);
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  assert.equal(fs.statSync(file).size, before.size);
+});
+test('storage disabled derived budget keeps automatic writes and flat catalog usable', root => {
+  init(root, '--lite');
+  const config = path.join(root, 'context/.ctx.json');
+  const data = JSON.parse(fs.readFileSync(config, 'utf8'));
+  data.maxDerivedBytes = 0;
+  fs.writeFileSync(config, JSON.stringify(data));
+  for (let n = 0; n < 151; n++) page(root, 'budget-module-' + n, 'Owned budget module ' + n + '.');
+  const index = path.join(root, 'context/index.md');
+  fs.appendFileSync(index, '\nManual storage routing remains.\n');
+  const result = call(root, ['index']);
+  assert.equal(result.code, 0, result.out);
+  const text = fs.readFileSync(index, 'utf8');
+  assert(text.includes('Manual storage routing remains.') && text.includes('budget-module-150.md'));
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+  assert(!fs.existsSync(path.join(root, 'context/.indexes')));
+  assert.equal(call(root, ['log', 'fix', 'An authored log with disabled derived storage', '-m', 'synthetic note']).code, 0);
+  assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
+  assert(json(root, ['search', 'Owned budget module 150']).data.results.length > 0);
+  assert.equal(json(root, ['storage']).data.derived.status, 'within');
+});
+
+test('storage generated target and derived subtree symlink refusal preserves every target', root => {
+  init(root, '--lite');
+  page(root, 'symlink-budget', 'Canonical independent text.');
+  const outsideDir = path.join(root,'unmanaged-dir');fs.mkdirSync(outsideDir);
+  const external = path.join(outsideDir,'unmanaged.txt');
+  fs.writeFileSync(external, 'untouched unmanaged fixture');
+  function makeUnsafeLink(target){
+    try{fs.symlinkSync(external,target,'file');}
+    catch(e){if(process.platform!=='win32'||!['EPERM','EACCES'].includes(e.code))throw e;fs.symlinkSync(outsideDir,target,'junction');}
+  }
+  const searchFile = path.join(root, 'context/.search-index.json');
+  makeUnsafeLink(searchFile);
+  const before = fs.statSync(external).mtimeMs;
+  assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
+  assert.notEqual(call(root, ['search', 'canonical']).code, 0);
+  assert(fs.lstatSync(searchFile).isSymbolicLink());
+  assert.equal(fs.statSync(external).mtimeMs, before);
+  assert.equal(fs.readFileSync(external, 'utf8'), 'untouched unmanaged fixture');
+  // Remove only the test-created link from this throwaway fixture.
+  fs.rmSync(searchFile,{force:true});
+  fs.mkdirSync(path.join(root, 'context/.indexes'));
+  const retained = path.join(root, 'context/.indexes/retained-link');
+  makeUnsafeLink(retained);
+  assert.notEqual(json(root, ['search', 'rebuild']).code, 0);
+  assert(!fs.existsSync(searchFile));
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  assert.notEqual(json(root, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']).code, 0);
+  assert(!fs.existsSync(path.join(root, 'context/.symbols.json')));
+  assert(fs.lstatSync(retained).isSymbolicLink());
+  assert.equal(fs.statSync(external).mtimeMs, before);
+});
+
+test('storage explicit inventory strict root, prior search and symbols work via authorized caller alias', root => {
+  fs.mkdirSync(path.join(root, 'context'));
+  page(root, 'aliased-search', 'Canonical delegated needle.');
+  const alias = path.join(root, 'caller-alias');
+  fs.symlinkSync(root, alias, process.platform==='win32'?'junction':'dir');
+  assert.equal(json(alias, ['search', 'needle']).code, 0);
+  assert.equal(json(alias, ['search', 'rebuild']).code, 0);
+  assert.equal(json(alias, ['search', 'needle']).data.source, 'derived');
+  const file = path.join(root, 'context/.search-index.json');
+  assert(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink());
+  fs.writeFileSync(path.join(root, 'tags.jsonl'), JSON.stringify({_type:'tag',name:'Needle',path:'src/example.ts',line:1,kind:'function'})+'\n');
+  assert.equal(json(alias, ['symbols', 'import', '--from', 'tags.jsonl', '--format', 'ctags']).code, 0);
+  assert.equal(json(alias, ['symbols', 'search', 'Needle']).data.symbols[0].file, 'src/example.ts');
+  assert.notEqual(json(alias, ['storage']).code, 0);
+  assert.equal(json(root, ['storage']).code, 0);
+});
+
+test('29 federation status: total wiki bytes are bounded across members, depth is bounded',root=>{
+  init(root,'--lite');const declarations=[];
+  for(let i=0;i<5;i++){
+    const n='member-'+i, member=path.join(root,n);federationRepo(member,'TotalBound.');declarations.push([n,n]);
+    for(let j=0;j<7;j++)fs.writeFileSync(path.join(member,'context','bounded-data-'+j+'.md'),Buffer.alloc(512*1024,65));
+  }
+  federationMembers(root,declarations);
+  const total=json(root,['federation','status']);assert.notEqual(total.code,0);assert.deepEqual(total.data.members.map(m=>m.state),['ready','ready','ready','ready','limit']);
+  assert(total.data.members.slice(0,4).reduce((n,m)=>n+m.snapshotBytes,0)<=total.data.limits.totalBytes);
+  const member=path.join(root,'member-0');let deep=path.join(member,'context');for(let i=0;i<17;i++){deep=path.join(deep,'nested');fs.mkdirSync(deep);}
+  federationMembers(root,[['deep','member-0']]);const depth=json(root,['federation','status']);assert.notEqual(depth.code,0);assert.equal(depth.data.members[0].state,'limit');assert(!depth.out.includes(deep));
 });
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');

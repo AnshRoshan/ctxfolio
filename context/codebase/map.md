@@ -38,10 +38,12 @@ scripts/ctx.mjs       the entire CLI: args → commands.{setup,init,task,lint,do
   ├ detect() + DEP_MARKERS + INTEL_TOOLS  profile detection and delegation-tool probing (setup/init read it)
   facts/quarantine/ingest/pageProvenance   derived owner metrics, explicit raw acknowledgements, temporal/actor trust
   briefData/eval/evalpack/query/adr/capture Unicode routing, frozen evidence, lifecycle and draft inbox
-  scaffoldTier/hosts/check/symbols/search/mcp/team/cursor  tiers, discovery, delegated/derived reads and scoped cursors
+  scaffoldTier/hosts/check/symbols/search/storage/mcp/team/cursor/federation  tiers, discovery, bounded derived stores and scoped member reads
   └ commands.*                            each subcommand; emit() wraps human/JSON output ({command, ok})
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)
 assets/               templates for every scaffolded file; *.template suffix stripped on copy
+tests/context-efficiency.mjs  developer-only matched synthetic footprint and routing probe
+tests/trust-interop.mjs       copied-CLI local transport and trust checks
 tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() drives the copied CLI
 ```
 
@@ -61,9 +63,12 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change scaffold behavior / add a shipped file | `commands.init` + `INIT_MAP` in scripts/ctx.mjs, template in assets/ |
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
-| change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; references/context-routing.md + ctx-cli.md |
+| change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
+| inspect derived budgets and compact cache | derivedWritePlan / generatedPathStat / searchIndex / commands.storage |
+| change member wiki scope and isolation | federationDeclarations / auditFederationMember / federatedRead / federationPage |
+| change read-only MCP transport | commands.mcp / mcpCall / bounded response |
 | change canonical host integration | `resourceInventory()` / `adapterReport()` / `commands.adapters` |
 | change real symlink layout/migration | `SYMLINK_LAYOUT` / `symlinkReport()` / `probeSymlinks()` / `commands.symlinks` |
 | change file separation checks | `ownershipHealth()` / `duplicateProse()` + ownership template |

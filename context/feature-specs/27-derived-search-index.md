@@ -3,7 +3,7 @@ title: Derived search and hierarchy
 type: feature
 status: complete
 summary: Scale retrieval with deterministic derived indexes without hidden read writes
-updated: 2026-10-21
+updated: 2026-12-27
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -16,15 +16,21 @@ covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 
 ## What to build
 
-Add ctx search rebuild and bounded read-only query. Fingerprints derive from canonical page bytes, ordering is deterministic, stale indexes fall back to current canonical pages without writing. Explicit rebuild creates separate .indexes type catalogs; ctx index compacts only its existing generated block above 150 pages or 6000 orientation tokens. Other existing locked write commands rebuild derived search after threshold; manual routes and canonical page contents remain unchanged.
+Add ctx search rebuild and bounded read-only query. Fingerprints derive from canonical page bytes, ordering is deterministic, stale indexes fall back to current canonical pages without writing. Explicit rebuild creates separate .indexes type catalogs; ctx index compacts only its existing generated block above 150 pages or 6000 orientation tokens. Other existing locked write commands may attempt derived search refresh after threshold; manual routes and canonical page contents remain unchanged.
 
 ## Explicitly NOT in this spec
 
-No network, dependency additions, hidden writes or canonical repository edits.
+No network, dependency additions, hidden reads that write or automatic deletion of canonical repository material. Explicit rebuilds only create/update managed derived artifacts.
+
+## Storage refinement
+
+- The optional schema-2 search view persists page paths and fingerprints, not wiki body text. Legacy schema-1 reads remain compatible; canonical text determines scores. Do not claim a retrieval speedup.
+- The generated search, hierarchical and symbol views share a configurable lower cap within the existing 4 MiB hard limit. Preflight all replacement sizes and retained managed derived files; never evict authored or unrecognized files. Automatic optional rebuild failure warns without misreporting completed authored changes. Canonical query fallback applies to missing, stale, invalid or oversized optional metadata; unsafe path/I/O failures still fail closed. Budget rejection occurs before generated writes; individual writes remain atomic, not a multi-file transaction.
+- `ctx storage` is an explicit bounded metadata-only inventory of managed logical file bytes. Categories distinguish runtime, canonical project material (not a verified owner inventory), raw, archive, captures, artifacts and derived files. Local graphify output is opt-in. Unsafe or truncated scans return lower bounds and non-green status.
 
 ## Clarifications
 
-Implemented and integrated; the single consolidated local review/fix pass and functional verification are complete. Existing user-owned files remain preserved; host/runtime capabilities are declarations unless explicitly functionally tested, not live discovery proof.
+The original completion evidence below remains historical; the storage refinement uses additional focused and integrated checks. Existing user-owned files remain preserved; host/runtime capabilities are declarations unless explicitly functionally tested, not live discovery proof.
 
 ## Value sources
 
@@ -51,3 +57,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-10-21 publication checkpoint (27): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26: An optional cache with missing/mixed rows or malformed JSON cannot override the canonical search records. CLI and MCP queries fall back without writing. Unrecognized cache files are preserved; an explicit rebuild refuses them. The regression fixture is in `tests/features22-29.mjs`.
+
+- 2026-12-27 scoped source review: authorized caller-root aliases continue to work for ordinary search/symbol operations; explicit storage inspection refuses aliased roots and internal generated subtree aliases are refused. Cache schema 2 remains optional, with canonical source scoring and compatible schema-1 reads. No speedup or source-proportional footprint claim.

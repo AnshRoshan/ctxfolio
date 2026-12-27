@@ -50,3 +50,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-10-21 publication checkpoint (25): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The existing bounded no-shell read-only check gate set and default lint/stale remain. Explicit storage and federation status are separate diagnostics rather than silently expanding those gates; no automatic repair. Historical confidence and verification records are unchanged.

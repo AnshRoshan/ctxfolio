@@ -54,3 +54,5 @@ confidence: inferred
 - 2026-10-21 publication checkpoint (18): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The existing frozen eval still calls briefData directly, without selecting a presentation profile. The fixture and routing gate are unchanged. The separate synthetic efficiency harness does not grade answers or measure actual model usage. Historical confidence and verification records are unchanged.

@@ -39,3 +39,5 @@ Verification outcome: [Testing evidence](../testing.md#verification-evidence). S
 - 2026-10-21 publication checkpoint (06): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The adaptive presentation points to AGENTS.md, orientation and ranked owner pages; no extra canonical procedure body, host adapter or resource owner is created. Historical confidence and verification records are unchanged.

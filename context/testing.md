@@ -5,7 +5,7 @@ status: active
 summary: The self-test harness — how to run it, what it covers, and the rule that makes it the contract
 tags: [tests, quality]
 covers: [tests/**]
-updated: 2026-10-21
+updated: 2026-12-27
 ---
 
 # Testing
@@ -20,6 +20,12 @@ updated: 2026-10-21
 
 - One file, `test(name, fn)` + `assert/assertContains`; `initRepo`/`setupRepo` helpers mirror real usage; `ctx(dir, …)` runs the COPIED cli (proves portability); `ctxHook` pipes stdin payloads like Claude Code.
 - Name cases as behavior ("stop hook never loops when re-invoked"), not as units ("test hook()").
+- `node tests/trust-interop.mjs` exercises the copied CLI with isolated synthetic fixtures for MCP transport, local-only tool boundaries and declared host portability. It runs in the existing Node 22/24 platform matrix; native Windows symlink coverage is explicitly skipped when link privilege is unavailable.
+
+## Adaptive, storage, federation and transport checks
+
+- The portable Node/OS matrix additionally runs the focused features22-29 and trust-interop suites. Native file link privilege is platform-dependent; tests exercise junctions on Windows when file symlinks cannot be created.
+- The independent [synthetic efficiency harness](../docs/context-efficiency-benchmark.md) asserts deterministic routing, observed bytes and read/write boundaries in fictional projects; its separate CI job has no provider calls or measured model-token, cost, or answer-quality claims.
 
 ## Must be covered
 
@@ -73,6 +79,8 @@ updated: 2026-10-21
 
 ## Verification evidence
 
+- 2026-12-27 (MCP transport scope local candidate): `node tests/trust-interop.mjs` passed 6/6 isolated copied-CLI checks (native file link exercised) on Linux Node 24.24.0; `node tests/features22-29.mjs` passed 20/20 inherited functional checks. CLI syntax and exact copied CLI parity passed. These are local synthetic checks, not live host or supported-platform matrix verification.
+
 - 2026-10-24 website redesign: `node tests/run.mjs` passed **193 / 0 failed / 0 skipped**. From web, `node node_modules/typescript/bin/tsc --noEmit` and `node node_modules/vite/bin/vite.js build` passed. The final build emitted one 445594-byte HTML file, including CSS, JS and both self-hosted Latin fonts. `node tests/browser-check.mjs` against the local built-site server and Chrome CDP passed at 320/390/768/1024/1440 pixels: no document overflow or dead fragment targets; light/dark persistence; real page-script-disabled static fallbacks; keyboard slider/Stop, phase rail, CLI selection, ledger collision/repair/reset, clipboard copy; zero uncaught runtime exceptions. Evidence: web/.impeccable/review/checks.json and native desktop/mobile/dark/no-JS captures. These are local results, not remote deployment.
 - The 2026-10-24 token contract checker passed all six gates with zero drift. Direct contrast checks passed: secondary text 5.65:1, white-on-cobalt 5.17:1, console secondary 8.04:1. Craft audit: 0 errors; warnings were preserved legacy-demo labels and genuine chart geometry. Impeccable's empty candidate list came from its explicitly degraded regex fallback, not computed-style proof. Independent finish review concluded **ship**, rubric average 3.875/5, no material visual/truth finding; playback timing was not independently measured. Doctor passed 13/13. No comprehensive WCAG certification is claimed.
 - Development-tool dependency audit on 2026-10-24 reported Vite/esbuild advisories, not added font/icon-package issues. No force-fix or major upgrade was applied. The preview serves only the built static document on loopback, not the Vite development server.
@@ -118,3 +126,5 @@ updated: 2026-10-21
 Evidence source: tests/run.mjs → routing, reliability and ownership cases. memory.md links here rather than copying results.
 
 - 2026-12-26: `node tests/features22-29.mjs` passed 20/20 functional checks with synthetic projects on Node 24. Two new regressions use the installed CLI and the stdio MCP search tool to verify [recoverable cache problems](feature-specs/27-derived-search-index.md) never hide a canonical page or cause a read to write.
+
+- 2026-12-27 adaptive brief slice (Feature 05): on Linux Node 24.24.0, the four new copied-CLI regressions failed against the unchanged base and passed after the implementation (`node tests/run.mjs 'brief adaptive'`). They check identical evidence across compact/guided, declared precedence and no provider inference, exact handoff bytes, read-only file hashes, mandatory budget overflow and oversized preview refusal. Syntax, source/copy parity, truth/version guards, doctor and frozen deterministic route evaluation passed. The isolated slice still flags broad covered-page staleness and generated-facts drift pending integrated owner review; no model accuracy, actual token/cost measurements or release result claimed.

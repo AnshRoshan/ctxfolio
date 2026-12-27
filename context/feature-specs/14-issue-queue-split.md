@@ -60,3 +60,5 @@ updated: 2026-10-21
 - 2026-10-21 publication checkpoint (14): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Shared/local queue scaffolds, exclusion and doctor rules are unchanged. Restricted member queries refuse exposed private queue pages and never project them; storage reports aggregate managed-file metadata, not queue content or verified owner count. Historical confidence and verification records are unchanged.

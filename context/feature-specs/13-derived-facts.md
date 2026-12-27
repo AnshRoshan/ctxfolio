@@ -60,3 +60,5 @@ updated: 2026-10-21
 - 2026-10-21 publication checkpoint (13): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The deterministic facts calculation, source attribution and truth guard remain unchanged. New storage totals and synthetic efficiency results are distinct from canonical page facts; regenerate the marked facts block after the actual changes. Historical confidence and verification records are unchanged.

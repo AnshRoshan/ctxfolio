@@ -50,3 +50,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-10-21 publication checkpoint (23): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The local SKILL template, native discovery and resource aliases are unchanged. Explicit brief presentation uses the same portable project CLI, not a new global install or duplicate instruction store. Historical confidence and verification records are unchanged.

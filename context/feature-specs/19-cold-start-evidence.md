@@ -64,3 +64,5 @@ confidence: inferred
 - 2026-10-21 publication checkpoint (19): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: The retained reader/grader artifacts and evalpack contract are unchanged; the historical answer-quality observations remain that single recorded experiment. Synthetic footprint and routing measurements are separate, not a new model evaluation or savings claim. Historical confidence and verification records are unchanged.

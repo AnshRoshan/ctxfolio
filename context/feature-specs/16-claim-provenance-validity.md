@@ -19,7 +19,7 @@ updated: 2026-10-21
 ## What to build
 
 1. Reuse frontmatter for authored_by, verified_by, valid_from and review_by; validate calendar dates/order and warn when not yet valid or review-expired.
-2. Resolve verified_at only as a real commit reachable from main (local main first, origin/main fallback); without main, report repository-HEAD reachability explicitly as unknown main provenance.
+2. Resolve verified_at only as a real commit reachable from main (origin/main first, local main fallback); without main, report repository-HEAD reachability explicitly as unknown main provenance.
 3. Stamps with explicit --actor NAME --actor-type human|agent record declared verifier only for reliable clean-tree/main-reachable checkpoints; agent actor matching authored_by is refused. No implicit human/independent verifier claim.
 4. Dirty/unknown stamps retain an explicitly unverified content snapshot and do not leave a clean verified_at proof. Unknown actor stamps are bookkeeping only, marked unverified.
 5. Expose additive provenance warnings/metadata in brief and lint; do not change ranking or treat a clean checkpoint as semantic claim verification. New --actor pages record declared authorship.
@@ -66,3 +66,5 @@ updated: 2026-10-21
 - 2026-10-21 publication checkpoint (16): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
+
+- 2026-12-27 scoped source review: Local stamp/date/reachability and verification warning checks remain unchanged. The adaptive presentation quotes diagnostics. Foreign member projection intentionally omits actor/date/raw/Git evidence and always marks verificationRequired; it does not attest to provenance. Historical confidence and verification records are unchanged.
