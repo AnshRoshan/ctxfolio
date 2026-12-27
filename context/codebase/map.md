@@ -61,7 +61,7 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change scaffold behavior / add a shipped file | `commands.init` + `INIT_MAP` in scripts/ctx.mjs, template in assets/ |
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
-| change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; references/context-routing.md + ctx-cli.md |
+| change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
 | change canonical host integration | `resourceInventory()` / `adapterReport()` / `commands.adapters` |

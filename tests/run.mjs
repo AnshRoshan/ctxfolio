@@ -1142,6 +1142,95 @@ test('brief JSON exposes reasons, TLDR and verification needs', (dir) => {
   assert(page.tldr.includes('- Route requests safely'), 'missing TLDR');
 });
 
+test('brief adaptive handoffs use identical canonical evidence and exact pasteable output', (dir) => {
+  initRepo(dir);
+  routingPage(dir, 'adaptive-owner', '- Do not copy this synthetic wiki body into the handoff', 'covers: [src/auth/**]\nconfidence: inferred\n');
+  const query = 'src/auth/session.ts';
+  const legacy = JSON.parse(ctx(dir, 'brief', query, '--json').out);
+  assert(!('profile' in legacy) && !('handoff' in legacy), 'unconfigured legacy payload changed');
+  const standard = JSON.parse(ctx(dir, 'brief', query, '--profile', 'standard', '--json').out);
+  assert(standard.profile.name === 'standard' && standard.profile.source === 'cli' && !('handoff' in standard), 'explicit standard must opt out');
+  delete standard.profile;
+  assert(JSON.stringify(standard) === JSON.stringify(legacy), 'standard must preserve the ordinary route');
+  const watched = ['context/.ctx.json', 'context/adaptive-owner.md', 'memory.md', 'context/index.md', 'context/ctx.mjs'];
+  const digest = () => watched.map((file) => createHash('sha256').update(fs.readFileSync(path.join(dir, file))).digest('hex')).join(':');
+  const before = sh('git', ['status', '--porcelain', '-uall'], dir).out;
+  const beforeBytes = digest();
+  const modes = ['compact', 'guided'].map((name) => {
+    const r = ctx(dir, 'brief', query, '--profile', name, '--json');
+    assert(r.code === 0, r.out);
+    const data = JSON.parse(r.out);
+    const { profile, handoff } = data;
+    assert(profile.name === name && profile.source === 'cli' && profile.limit === 4 && profile.limitSource === 'profile' && profile.budget === 6000 && profile.budgetSource === 'profile', 'profile defaults/source not explicit');
+    assert(handoff.bytes === Buffer.byteLength(handoff.text, 'utf8') && handoff.estimatedTokens === Math.ceil(handoff.text.length / 4), 'handoff size is not exact UTF-8 bytes and separate char estimate');
+    assert(ctx(dir, 'brief', query, '--profile', name).out === handoff.text, 'human output must be the same pasteable bytes as JSON');
+    assertContains(handoff.text, 'AGENTS.md');
+    assertContains(handoff.text, 'context/adaptive-owner.md');
+    assertContains(handoff.text, 'VERIFY');
+    assertContains(handoff.text, 'Confidence: inferred');
+    assert(!handoff.text.includes('Do not copy this synthetic wiki body'), 'arbitrary wiki body copied as new guidance');
+    assertContains(handoff.text, 'not model tokenization');
+    return data;
+  });
+  const [compact, guided] = modes;
+  assert(guided.handoff.bytes > compact.handoff.bytes && guided.handoff.text.includes('Step 1') && !compact.handoff.text.includes('Step 1'), 'guided needs explicit sequence, compact needs less text');
+  for (const key of ['alwaysRead', 'pages', 'skipped', 'blindSpots', 'routingErrors', 'estimatedTokens', 'budget', 'budgetExceeded', 'resumeCursor', 'ok']) assert(JSON.stringify(compact[key]) === JSON.stringify(guided[key]), 'guidance changed underlying evidence: ' + key);
+  const after = sh('git', ['status', '--porcelain', '-uall'], dir).out;
+  assert(before === after && beforeBytes === digest(), 'profile preview wrote files');
+});
+
+test('brief adaptive precedence is CLI then declared agent then project, never provider', (dir) => {
+  initRepo(dir);
+  const cfg = path.join(dir, 'context', '.ctx.json');
+  fs.writeFileSync(cfg, JSON.stringify({ alwaysRead: [], provider: 'local-or-hosted-unspecified' }));
+  const automatic = JSON.parse(ctx(dir, 'brief', 'overview', '--json').out);
+  assert(!('profile' in automatic) && !('handoff' in automatic), 'provider metadata must not select guidance');
+  fs.writeFileSync(cfg, JSON.stringify({ alwaysRead: [], briefProfile: 'guided', provider: 'local-or-hosted-unspecified' }));
+  fs.mkdirSync(path.join(dir, 'context', 'agents', 'review'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'context', 'agents', 'review', 'MEMORY.md'), '# Agent memory\n');
+  fs.writeFileSync(path.join(dir, 'context', 'team.json'), JSON.stringify({ schema: 1, agents: { review: { cursor: 'context/agents/review/MEMORY.md', briefProfile: 'compact' } }, ownership: [] }));
+  const read = (...args) => JSON.parse(ctx(dir, 'brief', 'overview', ...args, '--json').out);
+  const project = read();
+  assert(project.profile.name === 'guided' && project.profile.source === 'project', 'explicit project selection missing');
+  const agent = read('--agent', 'review');
+  assert(agent.profile.name === 'compact' && agent.profile.source === 'agent', 'declared agent did not override project');
+  const explicit = read('--agent', 'review', '--profile', 'guided', '--limit', '2', '--budget', '200');
+  assert(explicit.profile.name === 'guided' && explicit.profile.source === 'cli' && explicit.profile.limit === 2 && explicit.profile.limitSource === 'cli' && explicit.profile.budget === 200 && explicit.profile.budgetSource === 'cli', 'explicit profile/route overrides not honored');
+  assert(read('--agent', 'review', '--profile', 'standard').profile.name === 'standard', 'explicit opt out not honored');
+  fs.writeFileSync(cfg, JSON.stringify({ alwaysRead: [], briefProfile: 'provider-name-is-not-a-profile' }));
+  const invalid = ctx(dir, 'brief', 'overview', '--json');
+  assert(invalid.code !== 0 && JSON.parse(invalid.out).error.includes('briefProfile'), 'invalid selected config must fail visibly');
+  assert(read('--profile', 'compact').profile.source === 'cli', 'CLI must override lower-priority declaration');
+  for (const args of [['brief', 'overview', '--profile', 'bogus'], ['brief', 'overview', '--profile'], ['status', '--profile', 'guided'], ['brief', 'overview', '--profile', 'guided', '--federate']]) {
+    const r = ctx(dir, ...args, '--json');
+    assert(r.code !== 0 && JSON.parse(r.out).error, 'invalid profile scope silently accepted: ' + args);
+  }
+});
+
+test('brief adaptive budget hard-stops mandatory orientation overflow and retains warnings', (dir) => {
+  initRepo(dir);
+  const query = 'src/auth/session.ts';
+  for (const profile of ['compact', 'guided']) {
+    const r = ctx(dir, 'brief', query, '--profile', profile, '--budget', '1', '--json');
+    const data = JSON.parse(r.out);
+    assert(data.budgetExceeded && !data.ok && data.pages.length === 0 && data.alwaysRead.length > 0, 'orientation overflow selected task evidence or silently dropped policy');
+    assertContains(data.handoff.text, 'STOP');
+    assertContains(data.handoff.text, 'mandatory orientation');
+    assertContains(data.handoff.text, 'context/index.md');
+    assertContains(data.handoff.text, 'AGENTS.md');
+    assert(data.profile.budget === 1 && data.profile.budgetSource === 'cli', 'explicit tiny budget mistaken for default');
+  }
+  const data = JSON.parse(ctx(dir, 'brief', 'uncovered/file.js', '--profile', 'guided', '--json').out);
+  assert(data.blindSpots.includes('uncovered/file.js') && data.handoff.text.includes('uncovered/file.js'), 'blind spot absent from pasteable handoff');
+});
+
+test('brief adaptive oversized handoff fails closed without dropping required pointers', (dir) => {
+  initRepo(dir);
+  fs.writeFileSync(path.join(dir, 'context', '.ctx.json'), JSON.stringify({ alwaysRead: Array.from({ length: 450 }, (_, i) => 'context/' + i + '-' + 'x'.repeat(150) + '.md') }));
+  const r = ctx(dir, 'brief', 'overview', '--profile', 'compact', '--json');
+  assert(r.code !== 0 && JSON.parse(r.out).error.includes('65536'), 'oversized handoff was emitted or silently truncated');
+});
+
 test('brief enforces budget even for the first matching page', (dir) => {
   initRepo(dir);
   routingPage(dir, 'huge', 'routing '.repeat(1200), 'covers: [src/auth/**]\n');

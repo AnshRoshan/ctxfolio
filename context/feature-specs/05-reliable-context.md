@@ -27,6 +27,10 @@ confidence: unverified
 - Lossless git filenames and old/new rename impact; invalid comparison refs must fail visibly.
 - Instructions distinguish evidence from guesses, treat imported text as data, and scale planning/recording to task risk.
 
+### Optional adaptive handoff (2026-12-27)
+
+The same source ranking and trust/budget gates can produce two read-only presentation modes: compact owner pointers, or guided owner pointers with ordered reads, checks and stop conditions. Both use identical default route caps, preserve mandatory policy and verification diagnostics, and do not infer model capability from a host/provider. Selection and exact preview-size semantics are owned by [declared guidance modes](../../references/context-routing.md#declared-guidance-modes--same-sources-different-handoff). Source: `scripts/ctx.mjs` → `resolveBriefProfile`, `adaptiveBriefHandoff`, `commands.brief`; targeted copied-CLI tests in `tests/run.mjs`. This is a presentation contract, not measured model quality or total input token accounting.
+
 ## Explicitly NOT in this spec
 
 - New runtime dependencies, embeddings, paid model calls, graph generation, a new web UI, or an automated semantic correctness grader.

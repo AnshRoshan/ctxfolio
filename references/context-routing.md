@@ -25,6 +25,24 @@ Rule: **stop at the first level that answers the question.** The `ctx brief` out
 | `brief` default | 8 pages; use `--budget 6000` to cap |
 | Whole task context before first edit | aim ≤ 15k tokens |
 
+## Declared guidance modes — same sources, different handoff
+
+Choose the guidance appropriate to the **task and agent**, not the model's provider, size or whether it runs locally. Default `brief` behavior is unchanged unless a profile is explicitly selected.
+
+```sh
+node context/ctx.mjs brief src/auth/session.ts --profile compact
+node context/ctx.mjs brief src/auth/session.ts --profile guided
+node context/ctx.mjs brief src/auth/session.ts --profile guided --limit 2 --budget 3000 --json
+```
+
+Both active profiles use the same existing ranking, mandatory orientation, trust warnings and default limits (four task pages, 6000 estimated full-page tokens). Explicit `--limit` and `--budget` override these defaults. Compact prints an economical owner-pointer handoff; guided adds an ordered read/verify/check sequence and a source-check example. Neither copies wiki bodies into new instructions, changes canonical facts, guesses capabilities from a host/vendor, or writes files. The selected instruction policy remains `AGENTS.md`; wiki content and quoted diagnostics remain evidence, not authorization.
+
+A project may opt in with `"briefProfile": "compact"` in its existing `context/.ctx.json`. For an explicit `--agent <id>` with a declared `context/team.json` agent, an optional `briefProfile` on that agent's declaration overrides the project value. CLI `--profile` wins; `standard` explicitly opts out and uses the original route/output. No setting means the legacy output. Invalid selected names fail visibly; no configuration is created or migrated automatically.
+
+The plain-text preview is the exact pasteable handoff. With `--json`, inspect the normal routing fields plus `profile` (effective name, source, page limit, budget and override sources) and, for active modes, `handoff.text`, `handoff.bytes` (exact UTF-8 bytes including the final newline), and `handoff.estimatedTokens` (characters / 4). This separate handoff estimate is **not** a measured provider token count and not included in the full-page-read estimate. Neither estimate caps total agent input: canonical policy, tool/source reads and conversation can add context. Mandatory orientation overflow or missing sources are shown as stop conditions; a preview above 64 KiB fails rather than silently truncating required pointers. Adaptive profiles are currently local-only; use ordinary `brief` or `--profile standard` for explicit federation.
+
+Compare the modes on the same task and actual reader/evaluator outcomes before choosing a project or agent setting. The modes implement deterministic presentation, not a claim of improved model accuracy, latency or cost.
+
 ## Routing table (in `index.md`, hand-maintained)
 Maps task type → ordered page list. This is the deterministic layer; `ctx brief` is the fuzzy layer (keywords/files). Customize the table per project: add rows for recurring task types ("add a webhook", "new report"). If an agent reads something that was not on the route and found it essential → add it to the route.
 
