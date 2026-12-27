@@ -53,3 +53,5 @@ Legacy no-full/no-ui/portable-pointers remain supported. Full/no-full resolves c
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Tier selection, defaults, generated templates and preservation of human files are unchanged. No new default presentation or install option; bounded optional cache refresh cannot cancel a successful authored change. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Scaffold tier selectors, INIT_MAP, templates and preserve-existing behavior are unchanged. The tutorial uses explicit synthetic local setup; packet and federation modes are read-only and do not silently install a tier. Profile selection remains distinct from tier. Historical confidence and verification records remain unchanged.

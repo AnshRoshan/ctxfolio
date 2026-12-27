@@ -57,3 +57,7 @@ confidence: inferred
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Local NFKC/IDF, covers priority, one-hop and history discount remain; active brief presentations share their explicit routing defaults and scores. The distinct restricted member snapshot skips local orientation and uses verification-required projected metadata. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Ordinary NFKC/IDF, covers priority, current/history weighting and one-hop rank remain. Local packet projects ordinary route and trust; shared packet ranks bounded canonical per-scope snapshots using the same core, then round-robin allocates under global explicit caps. Scores across unrelated roots are not compared and all foreign projections require verification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 scoped recall diagnostic: the frozen five-owner synthetic pressure case illustrates why declared cover availability is not selected owner coverage. Active local presentations distinguish exact omitted and broader-only/ambiguous cover evidence with explicit review and unchanged ranking/budgets. Later recall-preserving selection policy is separate; no provider or semantic recall claim.

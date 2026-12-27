@@ -68,3 +68,5 @@ updated: 2026-10-21
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Local stamp/date/reachability and verification warning checks remain unchanged. The adaptive presentation quotes diagnostics. Foreign member projection intentionally omits actor/date/raw/Git evidence and always marks verificationRequired; it does not attest to provenance. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Existing stamp/date/actor/reachability/confidence semantics remain. Local packet preserves verification flags and mandatory STOP rather than exposing raw provenance text/actors. Shared fingerprint is of bounded canonical/config and caller mandatory bytes, not a Git commit or valid claim; no foreign actor/date/raw/source proof or automatic confidence upgrade. Historical confidence and verification records remain unchanged.

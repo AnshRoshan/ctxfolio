@@ -77,3 +77,5 @@ confidence: unverified
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Source classification/impact, Stop/archive cutoff/replay and log/date contracts are unchanged. An existing optional derived refresh may report failure instead of misreporting a completed authored mutation as failed; see Feature 27 for its scoped storage contract. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Source classifier, impact/Stop, archive/log local dates and atomic mutation path unchanged. Explicit local/shared packet flags have scope guards preventing silent ignored caps on other commands. Packet queries themselves are read-only. Historical confidence and verification records remain unchanged.

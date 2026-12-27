@@ -58,3 +58,5 @@ confidence: inferred
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Typed templates, ADR lifecycle, explicit query evidence/duplicate refusal and author ownership are unchanged. Optional post-write cache refresh may warn rather than obscure the completed authored change; no automatic owner merge or acceptance. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Optional knowledge templates, ADR lifecycle/split and explicit query draft filing stay unchanged. Packets do not create, automatically accept, merge or promote owner pages. Historical confidence and verification records remain unchanged.

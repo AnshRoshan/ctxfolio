@@ -197,7 +197,8 @@ const old=cp.execFileSync;cp.execFileSync=function(bin,args,opts){if(bin==='git'
     assert.equal(brief.data.federation[0].state,'ready',brief.out);assert.equal(brief.data.federation[0].freshness,'declared-stale');assert.equal(brief.data.federation[0].result.authority,'untrusted-member-wiki');
     const row=brief.data.federation[0].result.pages.find(p=>p.page==='context/shared-contract.md');assert(row);assert(row.verificationRequired&&row.declaredStale);assert(row.truncated&&row.title.length===240&&row.summary.length===512);assert(!('tldr'in row)&&!('changedSources'in row)&&!('provenance'in row));assert(!('resumeCursor'in brief.data.federation[0].result)&&!('alwaysRead'in brief.data.federation[0].result)&&!('profile'in brief.data.federation[0].result)&&!('handoff'in brief.data.federation[0].result));
     const search=json(root,['search','MemberEvidence','--federate']);assert.equal(search.code,0,search.out);assert.equal(search.data.federation[0].result.authority,'untrusted-member-wiki');assert(search.data.federation[0].result.results.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));
-    for(const output of [stat.out,brief.out,search.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
+    const shared=json(root,['federation','brief','MemberEvidence','--budget','100000']);assert.equal(shared.code,0,shared.out);assert(shared.data.selection.rows.some(p=>p.scope==='m'&&p.selected&&p.evidence.verificationRequired));
+    for(const output of [stat.out,brief.out,search.out,shared.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
     const direct=json(member,['brief','MemberEvidence','--federation-member','--limit','5'],src);
     assert.equal(direct.code,0,direct.out);assert(!('profile' in direct.data)&&!('handoff' in direct.data));
     fs.unlinkSync(cfg);fs.linkSync(raw,cfg);
@@ -500,6 +501,121 @@ test('29 federation status: total wiki bytes are bounded across members, depth i
   assert(total.data.members.slice(0,4).reduce((n,m)=>n+m.snapshotBytes,0)<=total.data.limits.totalBytes);
   const member=path.join(root,'member-0');let deep=path.join(member,'context');for(let i=0;i<17;i++){deep=path.join(deep,'nested');fs.mkdirSync(deep);}
   federationMembers(root,[['deep','member-0']]);const depth=json(root,['federation','status']);assert.notEqual(depth.code,0);assert.equal(depth.data.members[0].state,'limit');assert(!depth.out.includes(deep));
+});
+test('29 federation shared-budget: caller policy, round-robin root evidence, exact costs and explicit omissions',root=>{
+  const consumer=path.join(root,'consumer'), api=path.join(root,'api'), sdk=path.join(root,'sdk'), unrelated=path.join(root,'private');
+  federationRepo(consumer,'SharedNeedle SharedNeedle SharedNeedle consumer uses API v2.');federationRepo(api,'SharedNeedle SharedNeedle SharedNeedle API owns v1.');federationRepo(sdk,'SharedNeedle SharedNeedle SharedNeedle SDK depends on API.');federationRepo(unrelated,'SharedNeedle UnlistedPrivateSentinel.');
+  const marker='SharedNeedle '+ '界'.repeat(220);
+  for(const member of [consumer,api,sdk]){
+    const file=path.join(member,'context/shared-contract.md');
+    fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/^summary: (.+)$/m,'summary: $1 '+marker));
+  }
+  for(let i=0;i<7;i++)page(api,'z-api-related-'+i,'SharedNeedle extra API fact.');
+  page(consumer,'z-consumer-related','SharedNeedle secondary consumer fact.');page(sdk,'z-sdk-related','SharedNeedle secondary SDK fact.');
+  const sdkWiki=path.join(sdk,'context/shared-contract.md');fs.writeFileSync(sdkWiki,fs.readFileSync(sdkWiki,'utf8').replace('status: active','status: stale'));
+  fs.writeFileSync(path.join(api,'private-source.ts'),'ForeignDirtySentinel');
+  federationMembers(consumer,[['api','../api'],['sdk','../sdk']]);
+  const packet=(opts=[])=>json(consumer,['federation','brief','SharedNeedle',...opts]);
+  const full=packet(['--budget','100000','--limit','6']);assert.equal(full.code,0,full.out);const d=full.data;
+  assert.equal(d.ok,true);assert.equal(d.operation,'brief');assert.equal(d.packetVersion,1);assert.equal(d.output.usedBytes,Buffer.byteLength(full.out,'utf8'));assert(d.output.usedBytes<=d.output.maxBytes);
+  assert.deepEqual(d.scopes.map(s=>s.repository),['@caller','api','sdk']);assert(d.scopes.every(s=>/^sha256:[a-f0-9]{64}$/.test(s.revision)));assert(d.scopes[1].candidateOmissions>=3);assert.equal(d.scopes[2].freshness,'declared-stale');
+  assert.deepEqual(d.mandatory.map(p=>p.page),['AGENTS.md','context/index.md','memory.md']);
+  const expectedTokens=p=>Math.ceil(fs.readFileSync(p,'utf8').length/4);
+  assert.equal(d.readBudget.mandatoryTokens,d.mandatory.reduce((n,p)=>n+expectedTokens(path.join(consumer,p.page)),0));
+  const chosen=d.selection.rows.filter(p=>p.selected);assert.deepEqual(chosen.slice(0,3).map(p=>p.scope),['@caller','api','sdk']);assert.equal(chosen.length,6);assert.equal(d.selection.selected,6);
+  const roots={'@caller':consumer,api,sdk};for(const row of d.selection.rows)assert.equal(row.estimatedPageTokens,expectedTokens(path.join(roots[row.scope],row.page)));
+  assert.equal(d.readBudget.totalEstimatedTokens,d.readBudget.mandatoryTokens+chosen.reduce((n,p)=>n+p.estimatedPageTokens,0));
+  const collisions=chosen.filter(p=>p.page==='context/shared-contract.md');assert.equal(collisions.length,3);assert(collisions.every(p=>p.sameRelativePath&&p.evidence.verificationRequired));assert(collisions.some(p=>p.scope==='api'&&p.evidence.summary.includes('API owns v1')));assert(collisions.some(p=>p.scope==='@caller'&&p.evidence.summary.includes('consumer uses API v2')));
+  assert(!full.out.includes('UnlistedPrivateSentinel')&&!full.out.includes('ForeignDirtySentinel'));assert(!full.out.includes(root));
+  assert.deepEqual(packet(['--budget','100000','--limit','6']).data,d);
+  const minCost=Math.min(...d.selection.rows.map(p=>p.estimatedPageTokens));
+  const read=packet(['--budget',String(d.readBudget.mandatoryTokens+minCost),'--limit','55']);assert.equal(read.code,0,read.out);assert(read.data.readBudget.totalEstimatedTokens<=read.data.readBudget.limitTokens);assert(read.data.selection.rows.some(p=>p.reason==='read-budget'));assert(read.data.selection.rows.some(p=>p.selected));
+  const count=packet(['--budget','100000','--limit','1']);assert.equal(count.data.selection.selected,1);assert(count.data.selection.rows.some(p=>p.reason==='result-limit'));
+  const empty=packet(['--budget',String(d.readBudget.mandatoryTokens),'--limit','55']);assert.equal(empty.data.selection.selected,0);
+  const byteCap=empty.data.output.usedBytes+450;
+  const small=packet(['--budget','100000','--limit','55','--max-bytes',String(byteCap)]);assert.equal(small.code,0,small.out);assert.equal(small.data.output.usedBytes,Buffer.byteLength(small.out,'utf8'));assert(small.data.output.usedBytes<=byteCap);assert(small.data.selection.rows.some(p=>p.reason==='output-budget'));assert.equal(small.data.selection.rows.length,d.selection.rows.length);
+  const tooSmall=packet(['--budget','100000','--max-bytes','1024']);assert.notEqual(tooSmall.code,0);assert(tooSmall.data.error.includes('metadata'));assert(!tooSmall.data.selection);assert.equal(tooSmall.data.output.usedBytes,Buffer.byteLength(tooSmall.out,'utf8'));assert(tooSmall.data.output.usedBytes<=1024);
+  const legacy=json(consumer,['brief','SharedNeedle','--federate']);assert.equal(legacy.code,0,legacy.out);assert(legacy.data.federation[0].result.pages.every(p=>!('estimatedPageTokens'in p)));assert(!('candidateOmissions'in legacy.data.federation[0].result));
+  for(const member of [api,sdk,consumer,unrelated]){assert(!fs.existsSync(path.join(member,'context/.search-index.json')));assert(!fs.existsSync(path.join(member,'context/.indexes')));}
+});
+test('29 federation shared-budget: missing/unverified/overflow caller mandatory STOP and partial unavailable roots',root=>{
+  const caller=path.join(root,'caller'), api=path.join(root,'api');federationRepo(caller,'SharedStop caller fact.');federationRepo(api,'SharedStop API fact.');federationMembers(caller,[['api','../api'],['missing','../missing']]);
+  const run=(budget='100000')=>json(caller,['federation','brief','SharedStop','--budget',budget]);
+  const partial=run();assert.equal(partial.code,0,partial.out);assert.equal(partial.data.ok,false);assert.equal(partial.data.scopes[2].state,'unavailable');assert(partial.data.selection.rows.some(p=>p.scope==='api'&&p.selected));
+  const cfg=path.join(caller,'context/.ctx.json'), orig=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'missing.md']}));let r=run();assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='missing.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.every(s=>s.queryState==='not-run-caller-stop'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md'],pageExcludes:[...(orig.pageExcludes||['context/raw/','context/designs/','context/screenshots/','context/archive/','context/agents/','context/index.md','context/log.md','context/current-issues.md','context/issues.local.md','context/README.md']),'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify(orig));r=run('1');assert(r.data.stop.includes('caller-mandatory-over-budget'));assert(r.data.mandatory.some(p=>p.role==='caller-policy'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(path.join(caller,'custom.md'),'A caller-authored knowledge claim.');fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'custom.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='custom.md'&&p.verificationRequired));
+  fs.writeFileSync(cfg,JSON.stringify(orig));fs.unlinkSync(path.join(caller,'context/index.md'));r=run();assert.equal(r.code,0,r.out);assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='context/index.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.some(s=>s.repository==='api'&&s.state==='ready'));
+  for(const bad of [['federation','brief','SharedStop'],['federation','brief','SharedStop','--budget','-1'],['federation','brief','SharedStop','--budget','100','--max-bytes','100'],['federation','brief','SharedStop','--budget','100','--profile','guided']])assert.notEqual(json(caller,bad).code,0);
+});
+test('29 federation shared-budget snapshot revision race refuses changed member and keeps stable scope',root=>{
+  const caller=path.join(root,'caller'), changed=path.join(root,'changed'), stable=path.join(root,'stable');
+  federationRepo(caller,'RaceNeedle caller contract.');
+  federationRepo(changed,'RaceNeedle OldMemberOnly contract.');
+  federationRepo(stable,'RaceNeedle StableMemberEvidence contract.');
+  federationMembers(caller,[['changed','../changed'],['stable','../stable']]);
+  const wiki=path.join(changed,'context/shared-contract.md');
+  const replacement=fs.readFileSync(wiki,'utf8').replaceAll('OldMemberOnly','MutatedMemberOnly');
+  assert(replacement.includes('MutatedMemberOnly'));
+  // Synthetic private files must never be opened by the shared member query.
+  const sentinels=['ForeignCursorSentinel','ForeignRawRaceSentinel','ForeignCacheRaceSentinel','ForeignSourceRaceSentinel'];
+  for(const member of [changed,stable]) {
+    fs.writeFileSync(path.join(member,'memory.md'),sentinels[0]);
+    fs.mkdirSync(path.join(member,'context/raw'),{recursive:true});
+    fs.writeFileSync(path.join(member,'context/raw/private.md'),sentinels[1]);
+    fs.writeFileSync(path.join(member,'context/.search-index.json'),sentinels[2]);
+    fs.writeFileSync(path.join(member,'private-source.ts'),sentinels[3]);
+    fs.writeFileSync(path.join(member,'context/ctx.mjs'),"throw new Error('ForeignExecutableRaceSentinel');\n");
+  }
+  const alias=path.join(root,'caller-alias');
+  let invocation=caller;
+  try {fs.symlinkSync(caller,alias,process.platform==='win32'?'junction':'dir');invocation=alias;}
+  catch(e){if(process.platform!=='win32'||!['EPERM','EACCES'].includes(e.code))throw e;console.log('  Windows directory alias unavailable; direct caller exercised');}
+  const hook=path.join(root,'snapshot-race-hook.mjs'), mutation=path.join(root,'mutation-observation.json'), forbidden=path.join(root,'forbidden-read.txt');
+  // A test-only import observes the exact parent spawn after its preflight.
+  // Mutate only the disposable targeted member immediately before the trusted
+  // costed subprocess starts. Observe the actual child revision to establish
+  // that the parent rejected a successful but changed canonical snapshot.
+  fs.writeFileSync(hook,`import fs from 'node:fs';import cp from 'node:child_process';import path from 'node:path';import {fileURLToPath} from 'node:url';import {syncBuiltinESMExports} from 'node:module';
+const changed=${JSON.stringify(fs.realpathSync(changed))}, stable=${JSON.stringify(fs.realpathSync(stable))}, wiki=${JSON.stringify(wiki)}, replacement=${JSON.stringify(replacement)}, mutation=${JSON.stringify(mutation)}, forbidden=${JSON.stringify(forbidden)};
+const append=fs.appendFileSync.bind(fs), oldExec=cp.execFileSync;
+const localPath=(p)=>p instanceof URL&&p.protocol==='file:'?fileURLToPath(p):Buffer.isBuffer(p)?p.toString():typeof p==='string'?p:null;
+const isMember=(p)=>typeof p==='string'&&[changed,stable].some(m=>path.relative(m,path.resolve(p))==='');
+const matches=(input)=>{const p=localPath(input);if(!p)return false;return [changed,stable].some(m=>{const r=path.relative(m,path.resolve(p)).split(path.sep).join('/');return r==='memory.md'||r==='context/.search-index.json'||r==='private-source.ts'||r.startsWith('context/raw/');});};
+for(const key of ['readFileSync','openSync']){const original=fs[key];fs[key]=function(p,...args){if(matches(p)){append(forbidden,key+'\\n');throw new Error('synthetic foreign-read denied');}return original.call(this,p,...args);};}
+cp.execFileSync=function(bin,args,opts){
+  if(bin==='git'&&isMember(opts?.cwd)){append(forbidden,'git\\n');throw new Error('synthetic member Git denied');}
+  const costedChild=bin===process.execPath&&Array.isArray(args)&&args.includes('--federation-member')&&args.includes('--federation-candidates')&&typeof opts?.cwd==='string'&&path.relative(changed,path.resolve(opts.cwd))==='';
+  if(costedChild&&!fs.existsSync(mutation)){
+    fs.writeFileSync(wiki,replacement);fs.writeFileSync(mutation,JSON.stringify({started:true}));
+    const out=oldExec.call(this,bin,args,opts), child=JSON.parse(String(out));
+    fs.writeFileSync(mutation,JSON.stringify({started:true,revision:child.revision,authority:child.authority,newEvidence:child.pages?.some(p=>p.summary.includes('MutatedMemberOnly')&&p.verificationRequired)}));
+    return out;
+  }
+  return oldExec.call(this,bin,args,opts);
+};syncBuiltinESMExports();\n`);
+  const old=process.env.NODE_OPTIONS;process.env.NODE_OPTIONS=[old,`--import=${pathToFileURL(hook).href}`].filter(Boolean).join(' ');
+  try {
+    const before=json(caller,['federation','status']);assert.equal(before.code,0,before.out);
+    assert(before.data.members.every(m=>m.state==='ready'));assert(!fs.existsSync(mutation));
+    const original=before.data.members.find(m=>m.repository==='changed'), healthy=before.data.members.find(m=>m.repository==='stable');
+    const r=json(invocation,['federation','brief','RaceNeedle','--budget','100000','--limit','8']);assert.equal(r.code,0,r.out);
+    const observation=JSON.parse(fs.readFileSync(mutation,'utf8'));assert(observation.started&&observation.newEvidence);assert.equal(observation.authority,'untrusted-member-wiki');
+    assert.match(observation.revision,/^sha256:[a-f0-9]{64}$/);assert.notEqual(observation.revision,original.revision);
+    const changedScope=r.data.scopes.find(s=>s.repository==='changed'), stableScope=r.data.scopes.find(s=>s.repository==='stable');
+    assert.equal(changedScope.state,'unavailable',r.out);assert.equal(changedScope.revision,original.revision);assert.equal(changedScope.queryState,'unavailable');assert.equal(changedScope.candidatesReported,0);assert.equal(changedScope.candidateOmissions,null);
+    assert.equal(stableScope.state,'ready');assert.equal(stableScope.revision,healthy.revision);assert(r.data.selection.rows.some(p=>p.scope==='stable'&&p.selected&&p.evidence.summary.includes('StableMemberEvidence')));
+    assert(!r.data.selection.rows.some(p=>p.scope==='changed'));assert.equal(r.data.ok,false);assert.equal(r.data.output.usedBytes,Buffer.byteLength(r.out,'utf8'));
+    const after=json(caller,['federation','status']);assert.equal(after.code,0,after.out);assert.equal(after.data.members.find(m=>m.repository==='changed').revision,observation.revision);assert.equal(after.data.members.find(m=>m.repository==='stable').revision,healthy.revision);
+    for(const out of [before.out,r.out,after.out])for(const sentinel of [...sentinels,'ForeignExecutableRaceSentinel','OldMemberOnly','MutatedMemberOnly',JSON.stringify(root).slice(1,-1)])assert(!out.includes(sentinel),sentinel);
+    for(const s of r.data.scopes)assert(s.declaredPath&&!path.isAbsolute(s.declaredPath));
+    assert(r.data.selection.rows.every(p=>p.page.startsWith('context/')&&!path.isAbsolute(p.page)));
+    assert(!fs.existsSync(forbidden),'foreign source/cursor/cache/raw/Git access occurred');
+    for(const member of [changed,stable]){assert.equal(fs.readFileSync(path.join(member,'context/.search-index.json'),'utf8'),sentinels[2]);assert.equal(fs.readFileSync(path.join(member,'memory.md'),'utf8'),sentinels[0]);assert(!fs.existsSync(path.join(member,'context/.indexes')));}
+  }finally{if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
 });
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');

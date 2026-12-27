@@ -4,9 +4,9 @@ type: architecture
 status: active
 summary: The CLI, behavior suite, baseline/release probes and markdown layers — where each behavior lives
 tags: [map, structure, entry-points]
-covers: [scripts/ctx.mjs, tests/**]
+covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs]
 related: [../architecture.md]
-updated: 2026-10-21
+updated: 2026-12-27
 confidence: inferred
 ---
 
@@ -43,6 +43,7 @@ scripts/ctx.mjs       the entire CLI: args → commands.{setup,init,task,lint,do
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)
 assets/               templates for every scaffolded file; *.template suffix stripped on copy
 tests/context-efficiency.mjs  developer-only matched synthetic footprint and routing probe
+examples/first-run.mjs       developer-only brownfield tour; reuses the fixture, see testing.md
 tests/trust-interop.mjs       copied-CLI local transport and trust checks
 tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() drives the copied CLI
 ```
@@ -64,6 +65,8 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
 | change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
+| change local declared path-cover diagnostic | `declaredPathCoverage` / `recallDiagnosticLines` / tests/recall-diagnostics.mjs |
+| change portable context packets | `packetRequest` + `createContextPacket` + `finalizePacket`; optional MCP `packet` tool; references/context-routing.md and tests/context-packet.mjs |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
 | inspect derived budgets and compact cache | derivedWritePlan / generatedPathStat / searchIndex / commands.storage |
@@ -92,3 +95,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 design-branch fixture review: `tests/check-baseline.mjs` seeds the positive and negative provenance cases inside its disposable clone, rather than requiring existing verification metadata on the real website owner. No CLI source path changed.
 
 - 2026-12-27 website-verification candidate: `tests/website/check-built-site.py` audits the built static HTML, and `tests/website/ci-browser.mjs` orchestrates the existing `web/tests/` CDP proofs. The PR entrypoint is `.github/workflows/website-check.yml`. No website source, CLI entrypoint or shipping boundary changed.
+
+- 2026-12-27 scoped shared packet test map: tests/features22-29.mjs includes a disposable synthetic parent/child revision-change regression; no new source location or mutation authority in runtime. Existing route locations and historical confidence retained.

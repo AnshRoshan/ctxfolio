@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Expose bounded context queries over standard initialized JSON-RPC stdio
 updated: 2026-12-27
-covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs]
+covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs, tests/context-packet.mjs]
 ---
 
 # Read-only MCP stdio
@@ -16,7 +16,7 @@ covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs]
 
 ## What to build
 
-Add ctx mcp with modern newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call. Advertise readonly brief/status/facts/search only, strictly validate arguments, preflight non-secret project paths and symlinks, bound request/response payloads and execution. No arbitrary commands, shell, remote fetch or writes. stdout contains JSON lines only; Content-Length legacy framing is intentionally unsupported.
+Add ctx mcp with modern newline-delimited UTF8 JSON-RPC, initialize version negotiation, notifications/initialized, ping, tools/list and tools/call. By default advertise read-only brief/status/facts/search; explicit --packets enables the local packet tool documented below. Strictly validate arguments, preflight non-secret project paths and symlinks, bound request/response payloads and execution. No arbitrary commands, shell, remote fetch or writes. stdout contains JSON lines only; Content-Length legacy framing is intentionally unsupported.
 
 ## Explicitly NOT in this spec
 
@@ -54,3 +54,9 @@ Successful version negotiation must precede the initialized notification. A new 
 - 2026-10-21 publication checkpoint (28): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-26: The existing read-only search tool inherits [canonical fallback](27-derived-search-index.md). Its stdio test verifies a truncated local cache still returns the owning page, without modifying cache bytes or modification time.
+
+## Explicit portable packet adapter (issue #19)
+
+A server explicitly started with `--packets` adds the version-1 local pointer packet tool (including its explicit local declared-cover review diagnostic), with the same strict request/size validation and JSON envelope as native `ctx packet`; default MCP lists/schemas/ordinary brief responses remain unchanged. The [portable packet contract](../../references/context-routing.md#portable-local-context-packet-version-1) owns request/output and size semantics. No foreign member bodies, arbitrary root, host configuration, write, incoming packet execution or live-host/model compatibility claim. Copied-CLI/MCP roundtrip and failure cases live in `tests/context-packet.mjs`.
+
+- 2026-12-27 packet/workspace scoped source review: Default server preserves all four original tool definitions, standard brief behavior, negotiation and bounded response contract. Explicit --packets adds one versioned local-only tool; exact decoded roundtrip, typed request validation, independent RPC and native format byte caps. No shared-workspace federation tool or native host installation. Historical confidence and verification records remain unchanged.
