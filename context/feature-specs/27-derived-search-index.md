@@ -59,3 +59,7 @@ The original completion evidence below remains historical; the storage refinemen
 - 2026-12-26: An optional cache with missing/mixed rows or malformed JSON cannot override the canonical search records. CLI and MCP queries fall back without writing. Unrecognized cache files are preserved; an explicit rebuild refuses them. The regression fixture is in `tests/features22-29.mjs`.
 
 - 2026-12-27 scoped source review: authorized caller-root aliases continue to work for ordinary search/symbol operations; explicit storage inspection refuses aliased roots and internal generated subtree aliases are refused. Cache schema 2 remains optional, with canonical source scoring and compatible schema-1 reads. No speedup or source-proportional footprint claim.
+
+- 2026-12-27 packet/workspace scoped source review: Derived search cache schema, budget/preflight and canonical fallback remain unchanged. Shared packet costed ranking uses audited canonical snapshots and bypasses foreign optional indexes; local packet may consume the existing explicit symbol route. New queries do not rebuild or write any index. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Derived search schemas, canonical scoring/fallback, generated budget/threshold/write rules remain unchanged. Metadata-only lexical/physical checks before shared canonical audit and child mandatory refusal do not require derived writes, foreign indexes or a whole-workspace cache. Historical confidence and verification records remain unchanged.

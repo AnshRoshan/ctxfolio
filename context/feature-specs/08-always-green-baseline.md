@@ -6,13 +6,15 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-10-21
+updated: 2026-12-27
 confidence: unverified
 ---
 
 # Always-Green Baseline
 
 ## TL;DR
+
+- 2026-12-27 tutorial scope: the existing efficiency job adds one offline developer walkthrough assertion step and README links it. The original OS matrix, strict self-context and release/tag guards are unchanged, with no new runtime dependency. Actual tutorial proof belongs to [testing](../testing.md); this scope check is not a new release result.
 
 - 2026-12-27 design candidate: scoped README illustration/navigation only; current version mapping, install commands and all release/tag/CI gates remain unchanged.
 
@@ -103,3 +105,11 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 scoped baseline correction: the negative provenance fixture now builds an explicit synthetic main-reachable checkpoint and verifier, verifies the positive case, then checks the candidate-only rejection and restores the original page. An intentionally unverified website owner need not carry an old verification stamp. Existing strict-gate warning/failure requirements are unchanged.
 
 - 2026-12-27 scoped website-check candidate: a separate path-filtered `pull_request` verification workflow uses contents-read only, non-persisted checkout credentials, locked installation without lifecycle scripts, build/TypeScript/depth and local disposable-browser checks. It neither uploads nor deploys Pages. Its mandatory no-WebGL controls and safe native availability/fallback are separate results; no unsafe SwiftShader flag is allowed on incoming PRs. Existing CLI/release/main deployment gates are unchanged; hosted website-check is not yet observed.
+
+- 2026-12-27 packet/workspace scoped source review: the existing OS/Node matrix adds the focused packet regression; the existing feature suite includes the shared-budget fixture and the efficiency job adds the actual offline first-run walkthrough. Strict self-context/version/tag, negative gates and permissions remain. Results belong to the testing owner, not a current release claim.
+
+- 2026-12-27 scoped onboarding review: README links the opt-in packet setup with explicit protocol and live-host limitations. Baseline/version/release gates and measured evidence requirements are unchanged.
+
+- 2026-12-27 scoped diagnostic test review: existing portable matrix adds the bounded local recall-diagnostic fixture, which may run standalone in CI or compare exact trusted prior CLI via an optional local argument; all existing platform and strict gates remain.
+
+- 2026-12-27 packet-boundary scoped source review: The existing matrix already runs the newly expanded packet and federation test files; no workflow, strict gate, version or release rule changed. Added synthetic read guards and decoded-readiness assertions, not a new release claim. Historical confidence and verification records remain unchanged.

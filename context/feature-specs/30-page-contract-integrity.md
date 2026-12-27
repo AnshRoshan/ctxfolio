@@ -80,3 +80,7 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Frontmatter parsing, glob compilation and ordinary local malformed-cover diagnostics remain unchanged. Restricted foreign metadata does not project raw warning internals and always requires verification; it does not promote malformed claims. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Frontmatter/glob contract parsing unchanged. contextPage accepts the actual audited relative identifier in snapshot-only mode. Local diagnostic pointer output and explicit unverified-mandatory STOP do not promote malformed claims; shared projected evidence always requires local verification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Frontmatter parser, glob compiler, malformed keys and glob errors remain unchanged. Alias/scope and implicit cursor path checks occur before snapshot body parsing; no YAML schema or scoring change. Historical confidence and verification records remain unchanged.

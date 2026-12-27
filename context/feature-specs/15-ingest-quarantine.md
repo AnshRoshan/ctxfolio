@@ -65,3 +65,7 @@ updated: 2026-10-21
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Local raw acknowledgement, quarantine, ingest and propagation checks remain unchanged. Restricted foreign queries do not inspect raw bytes or verify foreign provenance and refuse eligible private/quarantine paths; all projected evidence is untrusted and must be verified locally. This is not a general security sandbox. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Local scanner, acknowledgements, provenance and capture/stamp mutation contracts are unchanged. Ordinary local packet reuses local brief provenance checks and may inspect declared local raw evidence, projecting categories/pointers only. Shared snapshot skips foreign raw/source/Git provenance and rejects exposed private/quarantine paths; all member evidence requires owning-project verification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: The shared preflight prevents foreign context/raw paths from being traversed through nested or aliased scope boundaries, before wiki body reads. Existing local raw quarantine and provenance acknowledgement behavior is unchanged. Historical confidence and verification records remain unchanged.

@@ -80,3 +80,7 @@ The 2026-10-21 audit found 29 direct `writeFileSync`/`appendFileSync` calls in `
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Atomic write, advisory locking, archive recovery and locked command contracts remain. Derived rebuild/import use existing cooperative locks and per-file atomic writes. Budget/unsafe inventory rejects before generated writes; there is no new multi-file crash transaction or guarantee against noncooperating editors. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Atomic write/withLock/archive recovery remain. New packet/member/shared reads do not mutate optional indexes; synthetic tutorial writes only explicit scratch install/setup and race test changes a disposable fixture. No new multi-file transaction or same-user concurrent-writer safety guarantee. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Atomic writes, append, lock, archive replay and locked commands remain unchanged. New shared scope metadata and packet validation are read-only; fixture mutations do not establish production atomicity or concurrent-writer guarantees. Historical confidence and verification records remain unchanged.

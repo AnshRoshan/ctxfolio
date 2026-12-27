@@ -52,3 +52,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: The local SKILL template, native discovery and resource aliases are unchanged. Explicit brief presentation uses the same portable project CLI, not a new global install or duplicate instruction store. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Canonical project-local discovery template and native adapter inventory remain unchanged. The new versioned pointer packet can be requested from the existing local CLI or explicitly opted-in MCP tool; it creates no new native loader, installation path or duplicated knowledge. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Project-context SKILL template, adapter targets, native link layout and alias discovery remain unchanged. The guide pins reviewed local host config and decoded readiness, not a new loader, global install or duplicate instruction store; the cursor check is read-only. Historical confidence and verification records remain unchanged.

@@ -18,6 +18,8 @@ verified_by_type: agent
 
 ## TL;DR
 
+- 2026-12-27 tutorial scope: [brownfield first-run](../../docs/brownfield-first-run.md) uses the shared fictional fixture, not real agent/provider data. It records actual storage and handoff output bytes, required-owner coverage and exit codes without measured token, pricing or answer-quality claims. README removes the unsupported approximate universal orientation-token claim; the guide points to its actual runnable assertion source. Existing website, runtime version mapping and install commands remain unchanged. See [testing](../testing.md) for scoped evidence.
+
 - 2026-12-27 candidate follow-up: README and hero illustration clarify the existing workflow without invented results, users, or performance metrics. The source-to-wiki-to-session graphic is fictional, and the actual demo remains synthetic. Version mapping and truthful install/runtime declarations are unchanged. See [website owner](../codebase/modules/website.md). The older clean main provenance stamp remains historical.
 
 - 2026-10-21 provenance review: legacy checkpoint `ef2b0df59c6a` (recorded 2026-10-21) is explicitly unverified; no declared verifier or validity interval is established. Historical completion dates/evidence/checks are retained, not reverified. Source: dated evidence/checklist below and ../testing.md#verification-evidence.
@@ -111,3 +113,9 @@ unverified for the broad historical feature.
 - 2026-12-27 scoped website source review: the open-canvas visual follow-up retains the synthetic, legacy and unmeasured-example qualifications, current CLI/runtime declarations and original install commands. The static truth guard passed locally. This checks only the website truth boundary; prior CLI/release/deployment evidence and historical confidence remain unchanged. See the [website design record](../../web/DESIGN.md).
 
 - 2026-12-27 scoped contributor-guide review: `docs/website-verification.md` describes static artifact checks and observed browser-request limits, rather than a claim of arbitrary-code isolation, universal native GPU availability or new model-quality evidence. It is verification documentation only; the approved site, CLI/release claims and historical confidence are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: actual serialized UTF-8 bytes, characters/4 selected-page estimates, bounded shared wiki preflight bytes and fixture measures are separate. Neither packet nor tutorial measures model usage/quality or live host compatibility. Existing release declarations remain; no updated semantic or deployment attestation.
+
+- 2026-12-27 scoped adoption guide review: optional local packet/stdio setup documents official host configuration with explicit user trust, supported protocol revisions and CLI fallback. It does not claim live host compatibility or provider usage; historical evidence remains unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: The adoption guide distinguishes successful MCP transport from decoded evidence readiness and explicitly limits supported protocol revisions; guarded boundary results are reported separately from prior tutorial and runtime measurements. Historical confidence and verification records remain unchanged.

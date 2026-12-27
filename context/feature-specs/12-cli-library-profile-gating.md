@@ -63,3 +63,7 @@ updated: 2026-10-21
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Detection, scaffold eligibility, profile-specific templates and preserve-existing behavior are unchanged. The optional briefProfile is a presentation preference independent of detected project type, scaffold tier, model and host. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Detection, INIT_MAP template eligibility, scaffold defaults and preserve-existing behavior unchanged. Packet profile/version and optional MCP startup flag are explicit, independent of project type, scaffold tier, host or model. There is no automatic setup or host setting modification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: No project detector, tier predicate, template eligibility or generated setup action changes. The new packet guard is explicit and independent of project classification. Historical confidence and verification records remain unchanged.

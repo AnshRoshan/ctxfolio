@@ -18,7 +18,7 @@ A project-local context wiki lets a fresh coding agent recover decisions, contra
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![agents](https://img.shields.io/badge/Claude·Code-Codex·Cursor·Copilot·Gemini·Qoder-lightgrey)](references/multi-agent-interop.md)
 
-Every session, your coding agent re-derives the same facts about the same repo — tokens spent rediscovering what it did last time. **Context is compiled, not retrieved**: this system has the agent *write down* what it learns, once, at change time, into an interlinked markdown wiki (`context/`); future sessions — any tool, any teammate's machine — orient from those files in ~2–5k tokens instead of re-exploring.
+Coding agents often rediscover the same facts about a repository. **Context is compiled, not retrieved**: this system has the agent *write down* what it learns at change time into an interlinked markdown wiki (`context/`). Future sessions can orient through those files and budgeted source pointers, then verify the source when needed. Page-read estimates are not measured model usage or guaranteed token savings.
 
 ```
 raw (code + context/raw/)  ──►  wiki (context/** pages)  ◄──  schema (AGENTS.md + context/index.md)
@@ -28,6 +28,10 @@ raw (code + context/raw/)  ──►  wiki (context/** pages)  ◄──  schema
 Hooks and lint check context bookkeeping alongside the code diff. In configured Claude sessions, Stop can request missing page/coverage/state updates; its repeat-pass bypass and no-git limits mean it is not a safety or correctness guarantee. Other tools use explicit checks or CI. [Hook contract](references/safety-permissions.md).
 
 ## 60-second start
+
+**Adopting an existing project?** Try the [offline brownfield walkthrough](docs/brownfield-first-run.md) from a source checkout: actual setup, declared handoffs, managed storage and a second-session stale-source check on a fictional repository.
+
+**Using a coding agent?** Try the [versioned local packet and optional MCP setup](docs/packet-host-adoption.md). Local CLI use remains available if a host cannot negotiate the supported protocol; host-specific configuration is opt-in and has not been live-certified.
 
 **Windows:** enable Developer Mode (or obtain the symbolic-link privilege) before creating/cloning real links. `Start-Process 'ms-settings:developers'` opens the setting; the skill never toggles it automatically. You may turn it off after verified creation, but future clones/checkouts/link repairs can require it again. New setup uses real relative symlinks and local Git `core.symlinks=true`; unsupported permissions fail clearly, not as copied files. `--portable-pointers` is an explicit legacy opt-out.
 
