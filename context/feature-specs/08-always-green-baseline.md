@@ -99,3 +99,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Existing platform/runtime matrix, strict self-context, negative gates, version/tag checks and permissions remain. The matrix adds bounded trust regressions; a separate synthetic efficiency job measures structure and footprint without network or model calls. Current green status requires the actual checks. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 scoped baseline correction: the negative provenance fixture now builds an explicit synthetic main-reachable checkpoint and verifier, verifies the positive case, then checks the candidate-only rejection and restores the original page. An intentionally unverified website owner need not carry an old verification stamp. Existing strict-gate warning/failure requirements are unchanged.

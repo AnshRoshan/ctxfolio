@@ -63,13 +63,32 @@ try {
   assert(candidateCommit !== mainCommit, 'fixture commit accidentally became source main');
   const provenancePage = 'context/codebase/modules/website.md';
   const provenance = read(provenancePage);
-  const changedProvenance = provenance.replace(/^verified_at: .+$/m, `verified_at: ${candidateCommit}`);
-  assert(changedProvenance !== provenance, 'fixture provenance mutation did not change the page');
-  write(provenancePage, changedProvenance);
-  const invalidProvenance = cli('lint', '--strict', '--json');
-  const provenanceReport = JSON.parse(invalidProvenance.stdout);
-  assert(invalidProvenance.status !== 0 && provenanceReport.warns.some((warning) => warning.includes(`${provenancePage}: verified_at is invalid or unreachable from main`)), 'self-context gate accepted a candidate-only checkpoint as main provenance');
-  write(provenancePage, provenance);
+  // The production page may intentionally have no declared verification.
+  // Construct a known synthetic record inside this disposable fixture only;
+  // never require or reinstate a real page's historical verification claim.
+  const frontmatter = provenance.match(/^---(\r?\n)([\s\S]*?)\r?\n---(?=\r?\n|$)/);
+  assert(frontmatter, 'fixture provenance owner needs frontmatter');
+  const nl = frontmatter[1];
+  const stripped = frontmatter[2].replace(/^(?:verified_at|verified_by|verified_by_type|unverified_snapshot):[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*\r?\n?/gm, '').trimEnd();
+  const fixtureHeader = ['---', stripped, `verified_at: ${mainCommit}`, 'verified_by: "Baseline synthetic fixture verifier"', 'verified_by_type: agent', '---'].join(nl);
+  const validProvenance = fixtureHeader + provenance.slice(frontmatter[0].length);
+  try {
+    write(provenancePage, validProvenance);
+    const valid = cli('lint', '--strict', '--json');
+    const validReport = JSON.parse(valid.stdout);
+    assert(valid.status === 0 && validReport.ok === true && !validReport.warns.some((warning) => warning.includes(`${provenancePage}: verified_at`)), 'self-context gate rejected the explicit main-reachable synthetic checkpoint: ' + valid.stdout);
+    const onlyCandidate = run('git', ['merge-base', '--is-ancestor', candidateCommit, 'refs/remotes/origin/main']);
+    assert(onlyCandidate.status === 1, 'fixture candidate checkpoint must be unreachable from real main');
+    const changedProvenance = validProvenance.replace(/^verified_at: .+$/m, `verified_at: ${candidateCommit}`);
+    assert(changedProvenance !== validProvenance, 'fixture provenance mutation did not change the synthetic checkpoint');
+    write(provenancePage, changedProvenance);
+    const invalidProvenance = cli('lint', '--strict', '--json');
+    const provenanceReport = JSON.parse(invalidProvenance.stdout);
+    assert(invalidProvenance.status !== 0 && provenanceReport.warns.some((warning) => warning.includes(`${provenancePage}: verified_at is invalid or unreachable from main`)), 'self-context gate accepted a candidate-only checkpoint as main provenance');
+  } finally {
+    write(provenancePage, provenance);
+  }
+  assert(read(provenancePage) === provenance, 'synthetic provenance fixture did not restore original page');
 
   const testing = read('context/testing.md');
   write('context/testing.md', testing + '\n{{CI_UNFILLED}}\n');
@@ -126,7 +145,7 @@ try {
   }
   clean(run('git', ['tag', 'v99.99.99']));
   assert(node('tests/check-versions.mjs', '--require-tag').status !== 0, 'release check missed a mismatched newest tag');
-  console.log('Baseline guards: candidate-only provenance, placeholder drift, committed source drift, seven version/mapping mutations and release-tag mismatch detected.');
+  console.log('Baseline guards: main-reachable and candidate-only synthetic provenance, placeholder drift, committed source drift, seven version/mapping mutations and release-tag mismatch detected.');
 } finally {
   // Verify the absolute disposable target before deleting only our own fixture.
   assert(path.dirname(temp) === fs.realpathSync(os.tmpdir()) && path.basename(temp).startsWith('ctx-baseline-'), 'unsafe fixture cleanup path');
