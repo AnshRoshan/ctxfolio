@@ -70,3 +70,5 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Retained actual reader/grader evidence, null usage and historical limitations remain. New pointer packets and the synthetic first-use tour are not a new evalpack/model experiment or evidence of token/cost savings. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Evalpack fixture, historical grader evidence and unknown usage are unchanged. Scope refusal and packet readiness parity are not a fresh-reader/grader run or token/billing evidence. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Evalpack and retained reader/grader artifacts are unchanged. Synthetic declared-cover hit improvements and larger estimated reads are not fresh-reader correctness, measured usage or billing data; historical unavailable fields remain null. Historical confidence and verification records are unchanged.

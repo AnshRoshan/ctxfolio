@@ -17,7 +17,7 @@
  *   rules       which rules/pages apply to these files (path-gated, zero wasted tokens)
  *   detect      print the detected project profile (stack, kind, groups, pointer files)
  *   tools       code-intelligence tools available here to delegate to (graphify, ctags, …)
- *   brief       route a task/file/keywords to the few pages worth reading (+ token cost); optional --profile compact|guided
+ *   brief       route a task/file/keywords to the few pages worth reading (+ token cost); optional --profile compact|guided, explicit local --selection literal-owners
  *   packet      export a versioned, bounded local-context Markdown/JSON pointer packet
  *   eval        deterministic frozen-question routing metrics; no model calls
  *   evalpack    pending cold-start experiment template; never claims measured scores
@@ -65,7 +65,7 @@ const VERSION = '2.8.0';
 const CONFIG_SCHEMA = 2;
 
 /* ------------------------------------------------------------------ args */
-const VALUE_FLAGS = new Set(['root', 'since', 'budget', 'covers', 'paths', 'title', 'm', 'tail', 'limit', 'type', 'summary', 'spec', 'danger', 'days', 'keep-days', 'tool', 'dest', 'raw', 'actor', 'actor-type', 'hash', 'valid-from', 'review-by', 'fixture', 'k', 'answer', 'evidence', 'approved-by', 'to', 'threshold', 'status', 'supersedes', 'superseded-by', 'host', 'gates', 'from', 'format', 'agent', 'profile', 'packet-version', 'packet-bytes', 'max-bytes']);
+const VALUE_FLAGS = new Set(['root', 'since', 'budget', 'covers', 'paths', 'title', 'm', 'tail', 'limit', 'type', 'summary', 'spec', 'danger', 'days', 'keep-days', 'tool', 'dest', 'raw', 'actor', 'actor-type', 'hash', 'valid-from', 'review-by', 'fixture', 'k', 'answer', 'evidence', 'approved-by', 'to', 'threshold', 'status', 'supersedes', 'superseded-by', 'host', 'gates', 'from', 'format', 'agent', 'profile', 'packet-version', 'packet-bytes', 'max-bytes', 'selection']);
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const flags = {};
@@ -1276,10 +1276,12 @@ function resolveBriefProfile(options) {
   return { name, source, active };
 }
 
-// Diagnostic-only local evidence. Do not change ranked selection or widen caps.
+// Bounded local declaration evidence. Ordinary diagnostics never change selection
+// or caps; only an explicit local literal-owner policy may reserve pointers.
 // The session already loaded the wiki metadata; never stat/read a target source
 // or infer required contract facets from its text, related links or symbol hits.
 const LOCAL_RECALL_DIAGNOSTICS = Symbol('local declared path coverage');
+const LOCAL_LITERAL_SELECTION = Symbol('explicit local literal owner reservation');
 const RECALL_LIMITS = Object.freeze({ arguments:64, selectors:16, pages:4096, declarationsPerPage:128,
   declarations:32768, candidatesPerSelector:4, candidates:32, pathChars:240 });
 function recallLiteralPath(value) {
@@ -1300,7 +1302,10 @@ function recallPublicPage(page) {
   if (typeof page !== 'string' || page.length > RECALL_LIMITS.pathChars || !page.startsWith('context/') || !page.endsWith('.md') || federationPrivateWikiPath(page)) return false;
   try { federationPath(page); return true; } catch { return false; } // lexical validator only
 }
-function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, scored, routingErrors, limit, budget, used, symbolHits}) {
+// Collect already-loaded wiki declaration metadata once. Retain bounded page
+// identities (at most selectors * pages) for later selected-count projection;
+// never copy source or extra wiki body text. The public detail cap is unchanged.
+function collectDeclaredPathCoverage(args, knownPages) {
   const inputs = new Map();
   let unsafe=0, nonliteral=0, truncated=args.length > RECALL_LIMITS.arguments;
   for (const arg of args.slice(0,RECALL_LIMITS.arguments)) {
@@ -1309,13 +1314,9 @@ function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, 
     if (item.kind!=='literal') { nonliteral++; continue; }
     if (inputs.has(item.path)) continue;
     if (inputs.size===RECALL_LIMITS.selectors) { truncated=true; continue; }
-    inputs.set(item.path,{selector:item.path, literalCandidates:0, globCandidates:0, selectedLiterals:0, selectedGlobs:0,
-      unknownCandidates:0, literalDetails:[], soleLiteral:null});
+    inputs.set(item.path,{selector:item.path,literalCandidates:0,globCandidates:0,unknownCandidates:0,
+      literalPages:[],globPages:[],literalMetas:[],soleMeta:null});
   }
-  const orientationByPage=new Map(alwaysRead.filter(row=>!row.missing).map(row=>[row.page,row]));
-  const taskByPage=new Map(selected.map(row=>[row.page,row]));
-  const skippedByPage=new Map(skipped.map(row=>[row.page,row]));
-  const scoredByPage=new Map(scored.map(row=>[row.page,row]));
   let declarations=0, details=0;
   if (inputs.size) {
     if (knownPages.length>RECALL_LIMITS.pages) truncated=true;
@@ -1327,8 +1328,6 @@ function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, 
       declarations+=raw.length;
       const match=matchers(raw);
       const exacts=new Set(raw.map(g=>String(g).replace(/^\.\//,'')));
-      const orientation=orientationByPage.get(p.rel), task=taskByPage.get(p.rel);
-      const selectedRow=orientation || task;
       for (const row of inputs.values()) {
         if (!anyMatch(match,row.selector)) continue;
         const literal=exacts.has(row.selector);
@@ -1337,33 +1336,46 @@ function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, 
           row.unknownCandidates++;
           continue;
         }
-        if (!literal) {
-          if (selectedRow) row.selectedGlobs++;
-          continue;
-        }
-        if (selectedRow) row.selectedLiterals++;
-        const estimatedPageTokens=tokens(p.text);
-        const recorded=skippedByPage.get(p.rel)?.reason || null;
-        const blockers=[];
-        if (!selectedRow && selected.length>=limit) blockers.push('limit');
-        if (!selectedRow && used+estimatedPageTokens>budget) blockers.push('budget');
-        const known=selectedRow || scoredByPage.get(p.rel);
-        const detail={page:p.rel, type:typeof p.data.type==='string' && /^[a-z][a-z0-9-]{0,40}$/.test(p.data.type)?p.data.type:null,
-          placement:orientation?'orientation':task?'task':'omitted', estimatedPageTokens,
-          verificationRequired:known?.verificationRequired!==false, reason:recorded, additiveBlockers:blockers};
-        if (!row.soleLiteral) row.soleLiteral=detail;
-        if (details<RECALL_LIMITS.candidates && row.literalDetails.length<RECALL_LIMITS.candidatesPerSelector) {
-          row.literalDetails.push(detail);
-          details++;
+        if (!literal) { row.globPages.push(p.rel); continue; }
+        row.literalPages.push(p.rel);
+        const meta={page:p.rel,type:typeof p.data.type==='string' && /^[a-z][a-z0-9-]{0,40}$/.test(p.data.type)?p.data.type:null,estimatedPageTokens:tokens(p.text),declaredStatus:p.data.status};
+        if (!row.soleMeta) row.soleMeta=meta;
+        if (details<RECALL_LIMITS.candidates && row.literalMetas.length<RECALL_LIMITS.candidatesPerSelector) {
+          row.literalMetas.push(meta); details++;
         } else truncated=true;
       }
     }
+  }
+  return {inputs,unsafe,nonliteral,truncated};
+}
+
+function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, scored, routingErrors, limit, budget, used, symbolHits}, collection = null) {
+  const {inputs,unsafe,nonliteral,truncated}=collection || collectDeclaredPathCoverage(args,knownPages);
+  const orientationByPage=new Map(alwaysRead.filter(row=>!row.missing).map(row=>[row.page,row]));
+  const taskByPage=new Map(selected.map(row=>[row.page,row]));
+  const skippedByPage=new Map(skipped.map(row=>[row.page,row]));
+  const scoredByPage=new Map(scored.map(row=>[row.page,row]));
+  const isSelected=page=>orientationByPage.has(page)||taskByPage.has(page);
+  function detail(meta) {
+    const {page,type,estimatedPageTokens}=meta;
+    const orientation=orientationByPage.get(page), task=taskByPage.get(page), selectedRow=orientation || task;
+    const recorded=skippedByPage.get(page)?.reason || null;
+    const blockers=[];
+    if (!selectedRow && selected.length>=limit) blockers.push('limit');
+    if (!selectedRow && used+estimatedPageTokens>budget) blockers.push('budget');
+    const known=selectedRow || scoredByPage.get(page);
+    return {page,type,placement:orientation?'orientation':task?'task':'omitted',estimatedPageTokens,
+      verificationRequired:known?.verificationRequired!==false,reason:recorded,additiveBlockers:blockers};
   }
   const unique=new Map(), selectors=[];
   const scanUnknown=truncated || inputs.size>0 && routingErrors.length>0;
   const counts={literalSelectors:inputs.size, uniqueSelected:0, uniqueOmitted:0, ambiguous:0, globOnly:0, uncovered:0,
     unknown:0, unsafeSelectors:unsafe, nonliteralSelectors:nonliteral, delegatedSymbolHits:symbolHits.length};
-  for (const row of inputs.values()) {
+  for (const collected of inputs.values()) {
+    const {selector,literalCandidates,globCandidates,unknownCandidates,literalPages,globPages,literalMetas,soleMeta}=collected;
+    const row={selector,literalCandidates,globCandidates,
+      selectedLiterals:literalPages.filter(isSelected).length,selectedGlobs:globPages.filter(isSelected).length,
+      unknownCandidates,literalDetails:literalMetas.map(detail),soleLiteral:soleMeta ? detail(soleMeta) : null};
     let state;
     if (row.unknownCandidates) { state='unknown'; counts.unknown++; }
     else if (row.literalCandidates>1) { state='ambiguous-literal'; counts.ambiguous++; }
@@ -1403,6 +1415,40 @@ function declaredPathCoverage(args, {knownPages, alwaysRead, selected, skipped, 
     },
   };
 }
+// Explicit local-only selection policy. The complete unique declaration union
+// must fit both caps. Otherwise return no reservation and let the unchanged
+// ranked/related selector run; do not imply completeness or raise a limit.
+function literalOwnerReservation(coverage, collection, {alwaysRead, scored, limit, budget, used, routingErrors}) {
+  const base={mode:'literal-owners',schemaVersion:1,semanticCompleteness:'not-assessed',reservedTaskPages:[],requiredTaskSlots:null,minimumEstimatedReadTokens:null,blockers:[]};
+  const result=(state,reviewRequired,fields={},rows=[])=>({policy:{...base,...fields,state,reviewRequired},rows});
+  const c=coverage.counts;
+  if (coverage.truncated || c.unsafeSelectors || c.unknown || routingErrors.length) return result('incomplete-scan',true);
+  if (!c.literalSelectors) return result('not-applicable',false);
+  if (c.ambiguous || c.globOnly || c.uncovered || coverage.selectors.length!==c.literalSelectors ||
+    coverage.selectors.some(row=>!['unique-selected','unique-omitted'].includes(row.state)||row.literalCandidates!==1||row.unknownCandidates||row.literalDetails.length!==1)) return result('unresolved-selectors',true);
+  const mandatoryByPage=new Map(alwaysRead.map(p=>[p.page,p])), scoredByPage=new Map(scored.map(p=>[p.page,p]));
+  const required=new Map();
+  for (const row of coverage.selectors) {
+    const owner=row.literalDetails[0], existing=mandatoryByPage.get(owner.page)||scoredByPage.get(owner.page);
+    // The ordinary diagnostic retains its existing facet projection; only the
+    // opt-in policy requires a scalar-safe facet and known non-retired lifecycle.
+    // Use the private collected metadata even for a mandatory orientation row.
+    const meta=collection.inputs.get(row.selector)?.soleMeta;
+    if (meta?.page!==owner.page || owner.type===null || !['draft','active','in-progress','complete','stale'].includes(meta.declaredStatus) ||
+      !Number.isSafeInteger(owner.estimatedPageTokens)||owner.estimatedPageTokens<0||existing?.tokens!==owner.estimatedPageTokens) return result('owner-metadata-unavailable',true);
+    required.set(owner.page,existing);
+  }
+  const taskRequired=new Set([...required.keys()].filter(page=>!mandatoryByPage.has(page)));
+  const minimum=used+[...taskRequired].reduce((total,page)=>total+required.get(page).tokens,0);
+  const blockers=[...(taskRequired.size>limit?['limit']:[]),...(minimum>budget?['budget']:[])];
+  const fields={requiredTaskSlots:taskRequired.size,minimumEstimatedReadTokens:minimum,blockers};
+  if (alwaysRead.some(p=>p.missing||p.verificationRequired||p.observation)||used>budget) return result('mandatory-blocked',true,fields);
+  if (blockers.length) return result('insufficient-owner-capacity',true,fields);
+  const rows=scored.filter(p=>taskRequired.has(p.page));
+  if (rows.length!==taskRequired.size) return result('owner-metadata-unavailable',true,fields);
+  return result('applied',false,{...fields,reservedTaskPages:rows.map(p=>p.page)},rows);
+}
+
 function recallDiagnosticLines(coverage, quote) {
   if (!coverage) return [];
   const {counts,selectors,status,uniqueLiteralLowerBound:bound}=coverage;
@@ -1451,6 +1497,13 @@ function adaptiveBriefHandoff(args, payload) {
     for (const item of routingErrors) lines.push('  - ' + quote(item.page) + ': ' + quote(item.error));
   }
   if (blindSpots.length) lines.push('Uncovered source (verify directly before relying on a claim): ' + blindSpots.map(quote).join(', '));
+  if (payload.selectionPolicy) {
+    const policy=payload.selectionPolicy;
+    lines.push('Explicit literal-owner selection: '+policy.state+' (declared pointers, not semantic completeness).');
+    if (policy.reservedTaskPages.length) lines.push('Reserved task pointers: '+policy.reservedTaskPages.map(quote).join(', '));
+    if (policy.blockers.length) lines.push('Required union does not fit: '+policy.blockers.join(', ')+'; unchanged selection/caps. Narrow or split the task or explicitly revise the limits.');
+    else if (policy.reviewRequired) lines.push('Reservation not established; review the declared-cover diagnostic and existing trust warnings.');
+  }
   lines.push(...recallDiagnosticLines(payload.routingCoverage, quote));
   if (!selected.length && !budgetExceeded) lines.push('No selected owner: inspect relevant source or deliberately adjust route budget/limit; do not invent missing facts.');
   if (profile.name === 'guided') {
@@ -1562,7 +1615,14 @@ function briefData(args, options = {}) {
   let used = alwaysRead.reduce((n, p) => n + p.tokens, 0);
   const budgetExceeded = used > budget;
   const selected = [], skipped = [];
+  // Only explicit active local brief reaches this branch. Reuse a single
+  // bounded collector for both reservation and final diagnostic projection.
+  const collection = options[LOCAL_LITERAL_SELECTION] ? collectDeclaredPathCoverage(args,knownPages) : null;
+  const reservation = collection ? literalOwnerReservation(declaredPathCoverage(args,{knownPages,alwaysRead,selected,skipped,scored,routingErrors,limit,budget,used,symbolHits},collection),collection,{alwaysRead,scored,limit,budget,used,routingErrors}) : null;
+  const reservedPages = reservation?.rows.length ? new Set(reservation.rows.map(row=>row.page)) : null;
+  for (const row of reservation?.rows || []) { selected.push(row); used+=row.tokens; }
   for (const s of scored) {
+    if (reservedPages?.has(s.page)) continue;
     const reason = selected.length >= limit ? 'limit' : used + s.tokens > budget ? 'budget' : null;
     if (reason) skipped.push({ page: s.page, tokens: s.tokens, reason });
     else {
@@ -1598,15 +1658,17 @@ function briefData(args, options = {}) {
   const federation = options.federate ? federatedRead('brief', args.join(' ')) : [];
   const payload = { command: 'brief', federation, symbols: symbolHits, resumeCursor: cursor, ok: !budgetExceeded && !alwaysRead.some((p) => p.missing || p.verificationRequired) && selected.length > 0 && !blindSpots.length && !selected.some((p) => p.verificationRequired) && !routingErrors.length && federation.every(r=>r.ok), alwaysRead, pages: selected, skipped, blindSpots, routingErrors, estimatedTokens: used, budget: budget === Infinity ? null : budget, budgetExceeded, gitAvailable: health.available };
   if (options[LOCAL_RECALL_DIAGNOSTICS]) {
-    payload.routingCoverage=declaredPathCoverage(args,{knownPages,alwaysRead,selected,skipped,scored,routingErrors,limit,budget,used,symbolHits});
+    payload.routingCoverage=declaredPathCoverage(args,{knownPages,alwaysRead,selected,skipped,scored,routingErrors,limit,budget,used,symbolHits},collection);
     if (payload.routingCoverage.requiresReview) payload.ok=false;
   }
+  if (reservation) { payload.selectionPolicy=reservation.policy; if (reservation.policy.reviewRequired) payload.ok=false; }
   return payload;
 }
 commands.brief = () => {
-  if (!pos.length) return die('usage: ctx brief <files | keywords...> [--limit N] [--budget TOKENS] [--profile standard|compact|guided] [--history] [--code-task] [--symbols] [--federate] [--json]');
+  if (!pos.length) return die('usage: ctx brief <files | keywords...> [--limit N] [--budget TOKENS] [--profile standard|compact|guided] [--selection literal-owners] [--history] [--code-task] [--symbols] [--federate] [--json]');
   const declaration = resolveBriefProfile(flags);
-  const options = declaration?.active ? { ...flags, limit: flags.limit ?? BRIEF_PROFILE_LIMIT, budget: flags.budget ?? BRIEF_PROFILE_BUDGET, [LOCAL_RECALL_DIAGNOSTICS]:true } : flags;
+  if (flags.selection !== undefined && (flags.selection !== 'literal-owners' || !declaration?.active || flags.federate || flags['federation-member'])) die('--selection literal-owners requires a local compact or guided brief; standard, federation and packet behavior is unchanged');
+  const options = declaration?.active ? { ...flags, limit: flags.limit ?? BRIEF_PROFILE_LIMIT, budget: flags.budget ?? BRIEF_PROFILE_BUDGET, [LOCAL_RECALL_DIAGNOSTICS]:true, ...(flags.selection === 'literal-owners' ? {[LOCAL_LITERAL_SELECTION]:true} : {}) } : flags;
   const payload = briefData(pos, options);
   if (declaration) {
     payload.profile = {
@@ -4969,6 +5031,7 @@ function die(msg) {
 if (argError) die(argError);
 try {
   if (flags.profile !== undefined && !['brief','packet'].includes(cmd)) die('--profile is only supported by ctx brief or packet');
+  if (flags.selection !== undefined && cmd !== 'brief') die('--selection is only supported by local ctx brief');
   if ((flags['packet-version'] !== undefined || flags['packet-bytes'] !== undefined) && cmd !== 'packet') die('packet options require ctx packet');
   if (flags.packets && cmd !== 'mcp') die('--packets is only supported by ctx mcp');
   if (flags['max-bytes'] !== undefined && !(cmd === 'federation' && pos[0] === 'brief')) die('--max-bytes requires ctx federation brief');

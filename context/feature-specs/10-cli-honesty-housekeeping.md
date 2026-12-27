@@ -81,3 +81,5 @@ confidence: unverified
 - 2026-12-27 packet/workspace scoped source review: Source classifier, impact/Stop, archive/log local dates and atomic mutation path unchanged. Explicit local/shared packet flags have scope guards preventing silent ignored caps on other commands. Packet queries themselves are read-only. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Source classification, archive/log metadata and cleanup behavior are unchanged; new declared-root validation and implicit cursor check are restricted to the explicit packet operations and do not change accounting fields. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Literal selection accepts existing project-relative lexical selectors only; source inventory and impact classification, Git rename handling, archive windows, dates and log mutation remain as before. No additional source filesystem reads. Historical confidence and verification records are unchanged.

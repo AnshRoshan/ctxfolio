@@ -57,3 +57,5 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 packet/workspace scoped source review: Declared HOST_MATRIX, settings destinations and host capability verification remain unchanged. The optional packet tool is an explicit server startup feature, not a provider/host inference or live native integration claim. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: Host IDs/capability declarations, TOOL_HOMES and installation/Qoder/resource aliases are unchanged. The guide clarifies explicit absolute root, opt-in tools and decoded readiness without live host verification, modern protocol claims or identity inference. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Active compact/guided profile is the existing declared project/agent/CLI preference; no new host or capability inference. Host IDs, TOOL_HOMES, Qoder opt-in discovery and native adapter configuration are unchanged. Historical confidence and verification records are unchanged.

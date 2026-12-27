@@ -67,3 +67,5 @@ updated: 2026-10-21
 - 2026-12-27 packet/workspace scoped source review: Detection, INIT_MAP template eligibility, scaffold defaults and preserve-existing behavior unchanged. Packet profile/version and optional MCP startup flag are explicit, independent of project type, scaffold tier, host or model. There is no automatic setup or host setting modification. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: No project detector, tier predicate, template eligibility or generated setup action changes. The new packet guard is explicit and independent of project classification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The local selection option is a brief constraint, not a detector, manifest or template eligibility signal. Existing full/no-full and CLI/library page predicates are unchanged. Historical confidence and verification records are unchanged.

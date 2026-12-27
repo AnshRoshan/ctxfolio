@@ -60,3 +60,5 @@ confidence: inferred
 - 2026-12-27 packet/workspace scoped source review: Frozen eval directly invokes ordinary brief without either packet path; questions, metrics and gate unchanged. The tutorial, observed packet sizes and audited bytes are synthetic structural evidence, not answer quality or actual token/billing measurements. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The frozen evaluator still invokes ordinary briefData; fixture questions, definitions, thresholds and legacy gates remain unchanged. Guarded packet tests give structural boundary evidence, not a new evaluation score. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The frozen evaluator still calls ordinary briefData without the private reservation switch; fixture, thresholds, metrics and source paths are unchanged. The separate explicit selection test measures declared owner selection under fixed caps, not a new evaluator score. Historical confidence and verification records are unchanged.

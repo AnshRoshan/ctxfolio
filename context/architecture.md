@@ -41,7 +41,7 @@ Runtime requirements and installed versions are declared in package.json/manifes
 1. Project manifests feed profile detection and select applicable scaffold inputs.
 2. Setup creates missing owner pages and canonical resources under lite/standard/full tier selection; existing human content stays at its owner. Only explicit full setup drafts a source census map; standard keeps a populated starter map.
 3. Compatible native entrypoints/resource folders become real relative symlinks to canonical owners. Cursor metadata is generated once in a central view directory and directory-linked; checks compare both physical link targets and generated metadata.
-4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional explicit compact/guided handoffs change presentation, not canonical ownership.
+4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership.
 5. Git paths and covers globs identify affected owner pages. The main writer updates those owners; the next session resumes through pointers.
 
 ## System invariants
@@ -79,3 +79,5 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-12-27 packet/workspace scoped source review: explicitly versioned local pointer packets reuse ordinary brief and optionally extend the MCP tool list; the distinct shared-budget workspace operation ranks bounded audited canonical snapshots, reserves caller orientation and enforces separate result/read-estimate/output limits. Both preserve canonical knowledge and expose verification/omissions rather than copying owner bodies or assuming authority. Shared mode imports no foreign profiles, cursors, raw/source history or cache. No required runtime service or native host settings change. Historical confidence is unchanged.
 
 - 2026-12-27 shared/local packet trust review: shared-budget federation preflights all bounded declared lexical and physical scope roots before canonical body collection, and local packet preflights the implicit default/scoped cursor. No change to independent legacy federation or standard brief.
+
+- 2026-12-27 literal-owner selection scoped review: The new bounded in-memory declaration collector and explicit reservation reuse the loaded wiki, existing scored/mandatory rows and trust gates. No new store, service, model or source scan; ordinary routes and foreign member projections do not opt in. Historical confidence and verification records are unchanged.

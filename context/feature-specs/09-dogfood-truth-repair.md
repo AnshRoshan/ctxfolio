@@ -119,3 +119,5 @@ unverified for the broad historical feature.
 - 2026-12-27 scoped adoption guide review: optional local packet/stdio setup documents official host configuration with explicit user trust, supported protocol revisions and CLI fallback. It does not claim live host compatibility or provider usage; historical evidence remains unchanged.
 
 - 2026-12-27 packet-boundary scoped source review: The adoption guide distinguishes successful MCP transport from decoded evidence readiness and explicitly limits supported protocol revisions; guarded boundary results are reported separately from prior tutorial and runtime measurements. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The CLI reference now points to an explicit local option with declared-cover rather than semantic claims; the synthetic route tradeoff uses estimated page reads and actual fixture serialization only. No live website, install/version, publication or model savings claim is modified. Historical confidence and verification records are unchanged.

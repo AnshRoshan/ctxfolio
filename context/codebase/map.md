@@ -65,7 +65,7 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
 | change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
-| change local declared path-cover diagnostic | `declaredPathCoverage` / `recallDiagnosticLines` / tests/recall-diagnostics.mjs |
+| change local declared path-cover diagnostic or explicit literal-owner reservation | `collectDeclaredPathCoverage` / `declaredPathCoverage` / `literalOwnerReservation` / `recallDiagnosticLines`; tests/recall-diagnostics.mjs |
 | change portable context packets | `packetRequest` + `createContextPacket` + `finalizePacket`; optional MCP `packet` tool; references/context-routing.md and tests/context-packet.mjs |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |
@@ -99,3 +99,5 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 scoped shared packet test map: tests/features22-29.mjs includes a disposable synthetic parent/child revision-change regression; no new source location or mutation authority in runtime. Existing route locations and historical confidence retained.
 
 - 2026-12-27 packet boundary test map: `tests/features22-29.mjs` adds guarded nested-context, mandatory cross-member and inter-member alias/ambiguous path cases; `tests/context-packet.mjs` adds local implicit cursor hardlink and decoded-readiness parity cases.
+
+- 2026-12-27 literal-owner selection scoped review: New read-only helpers split collected literal metadata from selection-aware diagnostic projection, and reserve the complete unique owner union in briefData only with the local CLI flag. No new source module or shipped runtime entrypoint. Historical confidence and verification records are unchanged.
