@@ -79,6 +79,8 @@ updated: 2026-12-27
 
 ## Verification evidence
 
+- 2026-12-27 (developer-only compiler pilot): `node dev/portable-compiler/test.mjs` passed 9/9 cases on Linux Node 24.24.0, including the native file-link refusal. CLI syntax, exact canonical/mirror bytes and deterministic report/output across isolated working directories/environments were checked; no current OS matrix or independent whole-CLI bootstrap claimed. See [pilot design and qualification limits](../docs/portable-compiler-pilot.md).
+
 - 2026-12-27 (MCP transport scope local candidate): `node tests/trust-interop.mjs` passed 6/6 isolated copied-CLI checks (native file link exercised) on Linux Node 24.24.0; `node tests/features22-29.mjs` passed 20/20 inherited functional checks. CLI syntax and exact copied CLI parity passed. These are local synthetic checks, not live host or supported-platform matrix verification.
 
 - 2026-10-24 website redesign: `node tests/run.mjs` passed **193 / 0 failed / 0 skipped**. From web, `node node_modules/typescript/bin/tsc --noEmit` and `node node_modules/vite/bin/vite.js build` passed. The final build emitted one 445594-byte HTML file, including CSS, JS and both self-hosted Latin fonts. `node tests/browser-check.mjs` against the local built-site server and Chrome CDP passed at 320/390/768/1024/1440 pixels: no document overflow or dead fragment targets; light/dark persistence; real page-script-disabled static fallbacks; keyboard slider/Stop, phase rail, CLI selection, ledger collision/repair/reset, clipboard copy; zero uncaught runtime exceptions. Evidence: web/.impeccable/review/checks.json and native desktop/mobile/dark/no-JS captures. These are local results, not remote deployment.

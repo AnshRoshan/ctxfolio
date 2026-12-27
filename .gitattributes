@@ -5,3 +5,6 @@
 *.jpg binary
 *.gif binary
 *.ico binary
+
+# Compiler manifest and inert source fragments are always exact UTF-8 LF text.
+/dev/portable-compiler/** text eol=lf

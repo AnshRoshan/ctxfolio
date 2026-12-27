@@ -4,7 +4,7 @@ type: architecture
 status: active
 summary: The CLI, behavior suite, baseline/release probes and markdown layers — where each behavior lives
 tags: [map, structure, entry-points]
-covers: [scripts/ctx.mjs, tests/**]
+covers: [scripts/ctx.mjs, tests/**, dev/portable-compiler/**]
 related: [../architecture.md]
 updated: 2026-10-21
 confidence: inferred
@@ -13,6 +13,8 @@ confidence: inferred
 # Codebase Map
 
 ## TL;DR
+
+- Developer-only portable compiler pilot: `dev/portable-compiler/` verifies an ordered manifest, small inert MCP fragments, legacy substrate and exact source/mirror bytes. It cannot independently regenerate the full CLI and does not narrow stale ownership. See [pilot design](../../docs/portable-compiler-pilot.md); existing shipped CLI remains unchanged.
 
 - Baseline fixture history repair: `tests/check-baseline.mjs` mirrors the source checkout's main ref into its disposable clone, never candidate HEAD. Existing CLI/module routes are unchanged; [testing](../testing.md#baseline-and-release-gates) owns the guard behavior.
 

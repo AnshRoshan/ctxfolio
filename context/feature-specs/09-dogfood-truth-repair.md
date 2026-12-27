@@ -107,3 +107,5 @@ unverified for the broad historical feature.
 - 2026-10-21 publication checkpoint (09): ctxfolio metadata/versions updated; scoped behavior unchanged. Not semantic verification.
 
 - 2026-12-27 scoped source review: The separate local synthetic efficiency harness measures routing owner coverage, UTF-8/logical bytes and CLI timing, not model tokens, answer quality or cost. Website and release/install claims were not reverified in this change. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 compiler-pilot source review: the new [developer-only design](../../docs/portable-compiler-pilot.md) explicitly distinguishes exact local byte-assembly evidence from an independent source bootstrap, release, runtime migration or supported-platform matrix. Existing website, package, release and truth gates remain unchanged; no renewed semantic or deployment verification claimed.

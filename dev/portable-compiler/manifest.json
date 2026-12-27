@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "kind": "ctxfolio-portable-compiler-pilot",
+  "canonical": "scripts/ctx.mjs",
+  "mirror": "context/ctx.mjs",
+  "artifactBytes": 295042,
+  "artifactSha256": "f615185593b73a57275d5e77439c37b1b9079b62ab951d1bb4299a554dcd5183",
+  "segments": [
+    {
+      "id": "legacy-before",
+      "kind": "substrate",
+      "source": "scripts/ctx.mjs",
+      "offset": 0,
+      "bytes": 264012,
+      "sha256": "5d452cb0faae155b3bc3a4e43706fa2628821e391cce34ab0497cdca287cd24e",
+      "ownerPages": [
+        "context/codebase/map.md"
+      ]
+    },
+    {
+      "id": "mcp-contract",
+      "kind": "fragment",
+      "source": "dev/portable-compiler/fragments/mcp-contract.inc",
+      "offset": 264012,
+      "bytes": 1866,
+      "sha256": "2dc448546904e50c2d304231d6c53ac39a114607c84f3c21db0ba54eec313dfa",
+      "ownerPages": [
+        "context/feature-specs/28-readonly-mcp.md",
+        "context/feature-specs/29-team-scoping.md"
+      ]
+    },
+    {
+      "id": "mcp-transport",
+      "kind": "fragment",
+      "source": "dev/portable-compiler/fragments/mcp-transport.inc",
+      "offset": 265878,
+      "bytes": 5745,
+      "sha256": "639b9cfa958f752e965f3ce302b281db01f188db95f460c2f6f8a887f2b64c18",
+      "ownerPages": [
+        "context/feature-specs/28-readonly-mcp.md",
+        "context/feature-specs/05-reliable-context.md"
+      ]
+    },
+    {
+      "id": "legacy-after",
+      "kind": "substrate",
+      "source": "scripts/ctx.mjs",
+      "offset": 271623,
+      "bytes": 23419,
+      "sha256": "634bd464cbea708a5673a90b702a227c6996a110b96ce091e97f3c8710de7b9a",
+      "ownerPages": [
+        "context/codebase/map.md"
+      ]
+    }
+  ]
+}
