@@ -6,7 +6,7 @@ summary: Repair remaining live claims and pointers against current source and pu
 tags: [truth, dogfood, docs]
 covers: [README.md, INSTALL.md, docs/**, web/**, references/ctx-cli.md, tests/check-truth.mjs, package.json, .github/workflows/ci.yml]
 related: [../testing.md, ../overview.md, ../ownership.md, ./08-always-green-baseline.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 
 verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
@@ -125,3 +125,5 @@ unverified for the broad historical feature.
 - 2026-12-27 literal-owner selection scoped review: The CLI reference now points to an explicit local option with declared-cover rather than semantic claims; the synthetic route tradeoff uses estimated page reads and actual fixture serialization only. No live website, install/version, publication or model savings claim is modified. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 brownfield preflight scoped source review: The installer/skill/CLI reference and walkthrough now describe the new checkout-only metadata preflight before actual setup, label profile-dependent destinations as conditional and avoid claiming content reconciliation or an apply guarantee. Historical fictional tour measurements, website and release facts remain unchanged. Historical confidence and verification records remain unchanged.
+
+- Scoped compact-navigation candidate: the enhancement changes disclosure/focus behavior and preserves native fragment links, static fallback and public factual copy. Local lifecycle and focused TypeScript checks passed; mounted browser and new publication have not been verified. Historical truth and provenance records are unchanged.

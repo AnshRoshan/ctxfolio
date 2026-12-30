@@ -36,10 +36,11 @@ jobs:
       - name: Install locked dependencies without install scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: TypeScript and motion lifecycle
+      - name: TypeScript and interaction lifecycle
         run: |
           ./node_modules/.bin/tsc --noEmit
           node tests/depth-check.mjs
+          node tests/compact-menu-check.mjs
 
       - name: Build and require a single self-contained HTML artifact
         run: |

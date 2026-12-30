@@ -6,7 +6,7 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -121,3 +121,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 brownfield preflight scoped source review: Seven new disposable cases live in the existing `tests/run.mjs` matrix, not a new CI workflow. They distinguish successful read-only plan, refusal before writes, existing setup/idempotence and link guards. Version/release and strict context gate contracts remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing CI runs the expanded features22-29 harness: exact small flat format, bounded zero/low-cap fallback, retained bytes and successful hierarchy. No workflow, release or negative-gate changes. Historical confidence and verification records remain unchanged.
+
+- Scoped compact-navigation candidate: the existing read-only website-check PR workflow adds the dependency-free compact-menu lifecycle probe beside TypeScript/depth. The existing mounted CDP fixture includes compact navigation and script-disabled disclosure checks. Local lifecycle and focused TypeScript checks passed; hosted browser/build remain unverified. No CLI, version/tag, release, main Pages or permission gate changed.

@@ -6,7 +6,7 @@ summary: User-authorized modern redesign of the public website with factual cont
 tags: [website, design, accessibility]
 covers: [web/**]
 related: [../codebase/modules/website.md, ../testing.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 
 verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
@@ -93,3 +93,7 @@ package release or remote deployment changed in this review.
 ## Open-canvas design follow-up (2026-12-27)
 
 The user-reviewed frameless design uses actual local WebGL geometry and native-rendered stills directly on the pure-black page. It retains the synthetic workbench and existing CLI/guide controls, including static fallbacks and all original anchors. The source-only follow-up does not claim a new publication or semantic verification. [Current design record](../../web/DESIGN.md) owns the scoped visual decisions and exact local checks; the previous main stamp is historical.
+
+## Compact navigation follow-up (candidate)
+
+The existing native mobile Menu closes on ordinary valid local fragment activation (including the current hash) and moves focus to the selected section; Escape closes it and returns focus to Menu. Native fragment URL/scroll and no-JS disclosure are preserved, with no desktop layout change or redesigned content. The production-module lifecycle and focused TypeScript probes passed locally. Real pointer/keyboard and no-JS checks at 320/390 px are added to the existing mounted fixture, not yet executed; no publication occurred.
