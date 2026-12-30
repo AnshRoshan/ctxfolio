@@ -121,3 +121,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 brownfield preflight scoped source review: Seven new disposable cases live in the existing `tests/run.mjs` matrix, not a new CI workflow. They distinguish successful read-only plan, refusal before writes, existing setup/idempotence and link guards. Version/release and strict context gate contracts remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing CI runs the expanded features22-29 harness: exact small flat format, bounded zero/low-cap fallback, retained bytes and successful hierarchy. No workflow, release or negative-gate changes. Historical confidence and verification records remain unchanged.
+
+- 2026-12-30 efficiency-gate scope: The existing context-efficiency job now rejects changed or missing original fixture paths before reporting fixed-source ratios. Its negative cases use synthetic in-memory records. CI workflow, strict gates and historical verification records are unchanged.
