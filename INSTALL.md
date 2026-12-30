@@ -123,6 +123,8 @@ afterwards and every later command is simply:
 node context/ctx.mjs brief src/whatever.ts
 ```
 
+**Existing-project runtime identity:** use the same reviewed CLI source bytes for preflight and apply. If the source changes, review a matching preflight first. Setup invoked from the external skill script backs up a differing project-local `context/ctx.mjs` and replaces it with the invoking CLI's bytes; a deliberately selected older source can replace newer bytes even when both report the same version. `doctor` checks wiring and `setupVersion`, not byte identity or upgrade direction. Choose the invoking source deliberately and inspect the resulting diff and reported backup.
+
 ## Verify the install
 
 ```bash

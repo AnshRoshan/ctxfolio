@@ -59,6 +59,10 @@ The historical dirty snapshot
 is retained here as an unverified record, not clean proof. Confidence remains
 unverified for the broad historical feature.
 
+## Scoped runtime-source identity documentation (2026-12-30)
+
+[INSTALL](../../INSTALL.md) now clarifies that the same reviewed CLI source should be used for preflight and apply. Exact current source `279d4e2910f04112c1ab8c4452a2edc5a96e7bb2` and the `v2.8.0` tag at `2def944345745523f9145a75c39580cd9c269a17` both declare CLI version 2.8.0, but the source scripts have different bytes (351,121 versus 256,587). Source review confirms external setup backs up and replaces a differing project-local CLI and Doctor checks structural wiring and the version marker, not identical source bytes or upgrade direction. The note qualifies existing-project reruns without modifying any setup command, runtime, or version mapping. No installed npm artifact, actual upgrade or host behavior was exercised; the previous historical verification stamp remains unchanged.
+
 ## What to build
 
 1. Replace obsolete live test inventories in overview and install docs with the testing evidence owner. Keep dated history unchanged.
@@ -127,3 +131,5 @@ unverified for the broad historical feature.
 - 2026-12-27 literal-owner selection scoped review: The CLI reference now points to an explicit local option with declared-cover rather than semantic claims; the synthetic route tradeoff uses estimated page reads and actual fixture serialization only. No live website, install/version, publication or model savings claim is modified. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 brownfield preflight scoped source review: The installer/skill/CLI reference and walkthrough now describe the new checkout-only metadata preflight before actual setup, label profile-dependent destinations as conditional and avoid claiming content reconciliation or an apply guarantee. Historical fictional tour measurements, website and release facts remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-30 scoped beginner report review: The brownfield walkthrough now explains reading the existing human or JSON inventory, the completion/no-write fields versus mandatory review, independently authored owner candidates versus content conflicts, and nonzero diagnostic/error output. These explanations match the current setup inventory renderer and synthetic fixtures; no command example, runtime, permission, release or gate behavior changed. This is a documentation source review, not a new tutorial, CLI-suite or deployment result. Historical confidence and verification records are unchanged.

@@ -110,4 +110,12 @@ Inspect the existing owner candidates, diagnostics, configuration and native lay
 5. Measure optional generated storage before making it a policy. Review `ctx storage` diagnostics; keep raw snapshots, caches and approvals under deliberate ownership.
 6. Check the real implementation and record its actual outcomes. Keep the resume cursor small; a stale or incomplete route calls for review, not automatic approval.
 
+### Read the preflight report
+
+The preflight prints its report rather than creating a report file. For a readable list in the terminal, omit only the output-format flag `--json`; keep `--dry-run`.
+
+- A successful inventory (`ok: true`, `inventoryComplete: true`) with `writesPerformed: 0` means the scoped metadata inventory completed without writes. It is not an approval to apply: `reviewRequired: true` and `applyReady: false` remain intentional.
+- Start with the role list (`roles` in JSON). For example, independently authored `AGENTS.md` and `CLAUDE.md` can give `shared-instructions: review-candidates`. The planner found alternatives; it did not compare their contents or establish a conflict. Review the candidates yourself before choosing a canonical owner.
+- If the preview fails (nonzero exit), read the JSON `diagnostics` or `error`; human-readable path diagnostics begin with `REVIEW`. Leave the reported paths unchanged and stop for review. A failed inventory is not a reason to remove `--dry-run` or to proceed with setup.
+
 See [CLI reference](../references/ctx-cli.md), [declared guidance modes](../references/context-routing.md#declared-guidance-modes--same-sources-different-handoff), and the [safety boundaries](../references/safety-permissions.md).
