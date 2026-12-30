@@ -6,7 +6,7 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -123,3 +123,5 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-27 integrated bounded-router scoped review: Existing CI runs the expanded features22-29 harness: exact small flat format, bounded zero/low-cap fallback, retained bytes and successful hierarchy. No workflow, release or negative-gate changes. Historical confidence and verification records remain unchanged.
 
 - 2026-12-30 efficiency-gate scope: The existing context-efficiency job now rejects changed or missing original fixture paths before reporting fixed-source ratios. Its negative cases use synthetic in-memory records. CI workflow, strict gates and historical verification records are unchanged.
+
+- 2026-12-30 installation-source scope: INSTALL now distinguishes structural/version checks from identical runtime bytes. The existing version mapping and all fenced commands, CLI behavior, platform matrix, strict self-context and version/tag gates remain unchanged. This is scoped source and documentation review, not proof of a live upgrade or release.
