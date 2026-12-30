@@ -102,12 +102,31 @@ async function pointerClick(selector, animate = true) {
   if (animate) await settled();
 }
 async function pressKey(key, windowsVirtualKeyCode) {
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode });
+  // Enter activation includes the native carriage-return character in CDP.
+  // Tab and Escape have no character to insert or dispatch.
+  const text = key === 'Enter' ? '\r' : '';
+  await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code: key, windowsVirtualKeyCode, text, unmodifiedText: text });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode });
   await settled();
 }
 const compactSummary = '.mobile-menu summary';
 const compactLinks = '.mobile-menu nav a';
+async function openCompactMenuByKeyboard() {
+  await evaluate('document.querySelector(".mobile-menu summary").focus({preventScroll:true})');
+  assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true, 'Menu summary did not receive focus');
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), false, 'Expected the compact menu to start closed');
+  await pressKey('Enter', 13);
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true, 'Enter did not open the native disclosure');
+  assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true, 'Opening the disclosure moved focus unexpectedly');
+}
+async function tabToCompactLink(fragment) {
+  await pressKey('Tab', 9);
+  const actual = await evaluate(`(() => ({
+    hash: document.activeElement.hash ?? null,
+    compactLink: document.activeElement.matches(${JSON.stringify(compactLinks)})
+  }))()`);
+  assert.deepEqual(actual, { hash: fragment, compactLink: true }, 'Tab did not reach the expected compact-menu link');
+}
 async function assertCompactDestination(id, width) {
   const actual = await evaluate(`(() => {
     const el = document.getElementById(${JSON.stringify(id)});
@@ -128,24 +147,19 @@ async function checkCompactNavigation(width) {
   await pointerClick(compactLinks + '[href="#features"]');
   await assertCompactDestination('features', width);
   // Re-select the current hash from elsewhere on the page using actual keyboard navigation.
-  await evaluate('window.scrollTo({top:0,behavior:"instant"}); document.querySelector(".mobile-menu summary").focus({preventScroll:true})');
-  await pressKey('Enter', 13);
-  await pressKey('Tab', 9);
-  assert.equal(await evaluate('document.activeElement.hash'), '#features');
+  await evaluate('window.scrollTo({top:0,behavior:"instant"})');
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
   await pressKey('Enter', 13);
   await assertCompactDestination('features', width);
   // Select a different destination by keyboard, then dismiss an open menu with Escape.
-  await evaluate('document.querySelector(".mobile-menu summary").focus({preventScroll:true})');
-  await pressKey('Enter', 13);
-  await pressKey('Tab', 9);
-  await pressKey('Tab', 9);
-  assert.equal(await evaluate('document.activeElement.hash'), '#compile-example');
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
+  await tabToCompactLink('#compile-example');
   await pressKey('Enter', 13);
   await assertCompactDestination('compile-example', width);
-  await evaluate('document.querySelector(".mobile-menu summary").focus({preventScroll:true})');
-  await pressKey('Enter', 13);
-  await pressKey('Tab', 9);
-  assert.equal(await evaluate('document.activeElement.hash'), '#features');
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
   await pressKey('Escape', 27);
   assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), false);
   assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true);

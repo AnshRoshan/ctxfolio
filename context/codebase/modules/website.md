@@ -105,3 +105,5 @@ no site content, release, deploy permissions or hosting changed.
 The compact-menu candidate adds mounted browser cases at 320/390 px for pointer and keyboard navigation, repeated fragments, focus/scroll, Escape and script-disabled disclosure. Local focused TypeScript and dependency-free lifecycle probes passed; mounted browser/build and publication remain unverified.
 
 The new QA scripts and [contributor guide](../../../docs/website-verification.md) are outside `web/` so a verification-only merge does not trigger the existing Pages path filter.
+
+The first candidate hosted browser run passed the locked build and lifecycle checks but refused an unexpected focus target in the keyboard fixture. The fixture now emits the native Enter character and verifies the disclosure is open before traversing each actual compact link. The new mounted result is pending; no product logic changed in this correction.

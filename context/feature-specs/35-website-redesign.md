@@ -97,3 +97,5 @@ The user-reviewed frameless design uses actual local WebGL geometry and native-r
 ## Compact navigation follow-up (candidate)
 
 The existing native mobile Menu closes on ordinary valid local fragment activation (including the current hash) and moves focus to the selected section; Escape closes it and returns focus to Menu. Native fragment URL/scroll and no-JS disclosure are preserved, with no desktop layout change or redesigned content. The production-module lifecycle and focused TypeScript probes passed locally. Real pointer/keyboard and no-JS checks at 320/390 px are added to the existing mounted fixture, not yet executed; no publication occurred.
+
+The first hosted candidate reached the mounted keyboard test but failed an unexpected Tab focus assertion. The fixture now asserts actual summary opening and link order with native keyboard event data. No product styling, navigation logic or publication changed; hosted revalidation is pending.

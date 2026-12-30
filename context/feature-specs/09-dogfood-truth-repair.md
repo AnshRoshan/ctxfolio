@@ -127,3 +127,5 @@ unverified for the broad historical feature.
 - 2026-12-27 brownfield preflight scoped source review: The installer/skill/CLI reference and walkthrough now describe the new checkout-only metadata preflight before actual setup, label profile-dependent destinations as conditional and avoid claiming content reconciliation or an apply guarantee. Historical fictional tour measurements, website and release facts remain unchanged. Historical confidence and verification records remain unchanged.
 
 - Scoped compact-navigation candidate: the enhancement changes disclosure/focus behavior and preserves native fragment links, static fallback and public factual copy. Local lifecycle and focused TypeScript checks passed; mounted browser and new publication have not been verified. Historical truth and provenance records are unchanged.
+
+- Compact-navigation fixture follow-up: the first hosted candidate built successfully but the mounted keyboard check failed. The correction is limited to browser-test input construction and explicit disclosure/focus assertions; factual copy, static fallback and deployment remain unchanged. The corrected mounted test is not yet verified.
