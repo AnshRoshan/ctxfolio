@@ -6,13 +6,15 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 ---
 
 # Always-Green Baseline
 
 ## TL;DR
+
+- 2026-12-30 scoped brownfield setup documentation review: [README](../../README.md) and [installation guide](../../INSTALL.md) now put existing-project preflight and explicit review before default setup, and the apply example retains the reviewed tier/layout flags. The README also distinguishes current-source packet/federation examples from tagged `v2.8.0` source (`2def944345745523f9145a75c39580cd9c269a17`, mapped to package/plugin 3.8.0; see the [truth owner](09-dogfood-truth-repair.md)). The skill/CLI and package/plugin version tracks, native layout code and unconditional CI/release gates are unchanged; no npm artifact was verified. Static example/flag checks and the existing read-only `tests/check-truth.mjs` passed on the exact documentation change with hash-matched inputs. No setup, install, new release or hosted result is claimed; historical confidence and verification records remain unchanged.
 
 - 2026-12-27 tutorial scope: the existing efficiency job adds one offline developer walkthrough assertion step and README links it. The original OS matrix, strict self-context and release/tag guards are unchanged, with no new runtime dependency. Actual tutorial proof belongs to [testing](../testing.md); this scope check is not a new release result.
 

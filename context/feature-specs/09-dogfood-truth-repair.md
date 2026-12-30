@@ -6,7 +6,7 @@ summary: Repair remaining live claims and pointers against current source and pu
 tags: [truth, dogfood, docs]
 covers: [README.md, INSTALL.md, docs/**, web/**, references/ctx-cli.md, tests/check-truth.mjs, package.json, .github/workflows/ci.yml]
 related: [../testing.md, ../overview.md, ../ownership.md, ./08-always-green-baseline.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: unverified
 
 verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
@@ -17,6 +17,8 @@ verified_by_type: agent
 # Dogfood Truth Repair
 
 ## TL;DR
+
+- 2026-12-30 scoped onboarding truth review: [brownfield first-run](../../docs/brownfield-first-run.md) now distinguishes the fictional [tour](../../examples/first-run.mjs)'s installer-only `install --dry-run` from the separate `setup --dry-run` inventory it does not run. [README](../../README.md) and [INSTALL](../../INSTALL.md) require reviewing existing configuration/layout and unsafe findings, preserve approved tier/layout choices between preview and apply, and do not treat `reviewRequired: true`/`applyReady: false` as approval or compatibility proof. The public annotated tag `v2.8.0` resolves to `2def944345745523f9145a75c39580cd9c269a17`; its `package.json` declares 3.8.0 and `scripts/ctx.mjs` declares 2.8.0 but lacks the native/opt-in MCP packet and federation command entries seen in the reviewed `a2fc3efa2652bac1730b2b4b83c076872abbd60e` source. The README now marks federation status/shared-budget brief and packet examples as current-checkout examples, not proven package availability. No npm artifact or live host was verified. Static example matching and the read-only truth guard passed for the exact documentation change; no tour/setup/install, live host, measurement or deployment was rerun. The historical website `verified_at` checkpoint and unverified confidence remain unchanged.
 
 - 2026-12-27 tutorial scope: [brownfield first-run](../../docs/brownfield-first-run.md) uses the shared fictional fixture, not real agent/provider data. It records actual storage and handoff output bytes, required-owner coverage and exit codes without measured token, pricing or answer-quality claims. README removes the unsupported approximate universal orientation-token claim; the guide points to its actual runnable assertion source. Existing website, runtime version mapping and install commands remain unchanged. See [testing](../testing.md) for scoped evidence.
 
