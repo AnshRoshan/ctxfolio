@@ -93,6 +93,10 @@ unverified for the broad historical feature.
 
 - 2026-12-30 scoped ownership-inventory truth review: [Fixed-source inventory](../../docs/ownership-overlap-inventory.md) reports literal/prefix declaration matches on exact main `279d4e2910f04112c1ab8c4452a2edc5a96e7bb2`, not semantic impact or verified coverage reduction. Counts and canonical/mirror byte size were independently checked from original frontmatter and tracked source metadata. Its staged design is explicitly unimplemented. No owner covers, runtime, gates, installed versions, live deployment or historical verification claims changed.
 
+## Scoped fictional preflight tour review (2026-12-30)
+
+- The [fictional first-run tour](../../examples/first-run.mjs) now demonstrates two different previews: installer destination and existing-project setup inventory. Its [walkthrough](../../docs/brownfield-first-run.md) distinguishes owner review from approval to apply. A later scaffold is separately scripted inside the synthetic fixture. The earlier installer-only note describes the earlier tour revision. Local installed-CLI JSON fixture passed with zero writes and review required/not apply-ready; see [testing](../testing.md). No installed release, live project, tag or historical verification metadata is being reclassified.
+
 ## Value sources
 
 | Value | Comes from |
