@@ -142,6 +142,30 @@ function diffSnapshots(a, b) {
   }
   return changed.sort();
 }
+// Ratios on the fixed-source measurements require the original denominator,
+// not the current sizes of whatever files still happen to occupy its paths.
+// Reuse the existing snapshots; a new generated file is allowed, but an
+// original file cannot be removed, replaced by a link or changed in content.
+function assertOriginalPreserved(original, records, phase) {
+  for (const [file, expected] of original) {
+    const actual = records.get(file);
+    assert.ok(actual && actual.kind === expected.kind && actual.bytes === expected.bytes && actual.sha256 === expected.sha256,
+      `${phase} changed or removed original fixture file: ${file}`);
+  }
+}
+function testOriginalPreservation() {
+  const rec = (text, kind = 'file') => ({ bytes: Buffer.byteLength(text), sha256: sha(text), kind });
+  const original = new Map([['AGENTS.md', rec('guide')], ['src/example.js', rec('source')]]);
+  const after = new Map([...original, ['context/ctx.mjs', rec('generated')]]);
+  assert.doesNotThrow(() => assertOriginalPreserved(original, after, 'setup'));
+  const changed = new Map(after).set('AGENTS.md', rec('longer guide'));
+  const rewritten = new Map(after).set('src/example.js', rec('edited'));
+  const missing = new Map(after); missing.delete('AGENTS.md');
+  const link = new Map(after).set('AGENTS.md', rec('guide', 'symlink'));
+  for (const [sample, file] of [[changed, 'AGENTS.md'], [rewritten, 'src/example.js'], [missing, 'AGENTS.md'], [link, 'AGENTS.md']]) {
+    assert.throws(() => assertOriginalPreserved(original, sample, 'setup'), { message: 'setup changed or removed original fixture file: ' + file });
+  }
+}
 function category(file, original, owners) {
   if (original.has(file)) return 'originalRepository';
   if (file === 'context/ctx.mjs') return 'copiedRuntime';
@@ -272,6 +296,7 @@ function measureShape(root, cli, shape, scaffold, runner) {
   fs.appendFileSync(path.join(root, '.git/info/exclude'), '\ncontext/.search-index.json\ncontext/.indexes/\n');
   const setup = runner.run(cli, root, ['setup', `--${scaffold}`, '--portable-pointers'], false);
   const setupState = snapshot(root);
+  assertOriginalPreserved(original, setupState, 'setup');
   writeEfficiencyOwners(root, shape.id);
   // Deliberately separate raw evidence and archival note; neither contains a source body.
   write(root, 'context/raw/fixture-note.txt', 'Synthetic observation: no external services are used.\n');
@@ -280,6 +305,7 @@ function measureShape(root, cli, shape, scaffold, runner) {
   runner.git(root, 'add', '--all');
   runner.git(root, 'commit', '-qm', 'Synthetic benchmark base');
   const authored = snapshot(root);
+  assertOriginalPreserved(original, authored, 'index');
   const fixtureFiles = new Set(authored.keys());
   const copied = path.join(root, 'context/ctx.mjs');
   assert.equal(sha(fs.readFileSync(copied)), sha(fs.readFileSync(cli)), 'setup copied an unexpected CLI');
@@ -304,6 +330,7 @@ function measureShape(root, cli, shape, scaffold, runner) {
 
   const build = runner.run(copied, root, ['search', 'rebuild']);
   const rebuilt = snapshot(root);
+  assertOriginalPreserved(original, rebuilt, 'derived rebuild');
   const secondBuild = runner.run(copied, root, ['search', 'rebuild']);
   const afterSecondBuild = snapshot(root);
   const repeatedRebuildWrites = diffSnapshots(rebuilt, afterSecondBuild);
@@ -325,6 +352,8 @@ function measureShape(root, cli, shape, scaffold, runner) {
   assert.ok(changedSearch.data.results.some((p) => p.page === ownerPath('ledger')), 'stale cache hid branch owner');
   const branchAfter = snapshot(root);
   assert.deepEqual(diffSnapshots(branchBefore, branchAfter), [], 'stale branch search wrote data');
+  // This branch explicitly changes original source; compare only generated
+  // bytes, not a fixed-source ratio, until the original revision is restored.
   const revisionDelta = footprint(branchBefore, original, owners).generatedBytes - footprint(rebuilt, original, owners).generatedBytes;
   runner.git(root, 'switch', '-q', 'bench-base');
   const backBefore = snapshot(root);
@@ -341,6 +370,7 @@ function measureShape(root, cli, shape, scaffold, runner) {
 
 function benchmark(opts) {
   validateFixture();
+  testOriginalPreservation();
   const exemplar = coverage({ owners: ['ledger', 'dispatch'] }, ['context/index.md', ownerPath('ledger'), ownerPath('ledger')]);
   assert.deepEqual(exemplar, { requiredOwners: 2, matchedOwners: 1, allRequiredOwnerHit: 0, anyHit: 1, requiredOwnerCoverage: 0.5, precision: 0.5, missingOwners: [ownerPath('dispatch')] });
   const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ctx-efficiency-')));
