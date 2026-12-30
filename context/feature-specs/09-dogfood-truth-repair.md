@@ -89,6 +89,10 @@ unverified for the broad historical feature.
 - Current declarations come from manifests/CLI; observed success comes from run logs. A fixture may remain versioned only with a visible illustrative label.
 - Existing token-cost inputs are assumptions, not measured bounds; they must say so. No new performance number is invented.
 
+## Scoped ownership inventory review (2026-12-30)
+
+- 2026-12-30 scoped ownership-inventory truth review: [Fixed-source inventory](../../docs/ownership-overlap-inventory.md) reports literal/prefix declaration matches on exact main `279d4e2910f04112c1ab8c4452a2edc5a96e7bb2`, not semantic impact or verified coverage reduction. Counts and canonical/mirror byte size were independently checked from original frontmatter and tracked source metadata. Its staged design is explicitly unimplemented. No owner covers, runtime, gates, installed versions, live deployment or historical verification claims changed.
+
 ## Value sources
 
 | Value | Comes from |
