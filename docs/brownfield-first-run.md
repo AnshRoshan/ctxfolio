@@ -20,7 +20,7 @@ For hands-on inspection, pass `--keep`. The script prints the temporary fictiona
 
 ## 1. Preserve the project you already have
 
-The toy project starts with source files, a test, a README, project-specific `AGENTS.md` and an existing ignore rule. The local installer first validates a dry run, then installs the skill to an explicitly isolated destination. The installed CLI and the project-local `context/ctx.mjs` must match the checkout bytes. The walkthrough checks that the authored files survive and that pre-existing ignore rules remain after setup.
+The toy project starts with source files, a test, a README, project-specific `AGENTS.md` and an existing ignore rule. The local installer first validates an **installer-only** `install --dry-run`, then installs the skill to an explicitly isolated destination. This fictional tour applies setup explicitly inside its scratch repository; it does not run the separate `setup --dry-run` inventory. See the real-repository preflight below before working on an existing project. The installed CLI and the project-local `context/ctx.mjs` must match the checkout bytes. The walkthrough checks that the authored files survive and that pre-existing ignore rules remain after setup.
 
 The underlying commands are `ctx install --dest <isolated-directory>` and `ctx setup --lite --portable-pointers`. The latter uses the portable pointer layout on purpose, rather than assuming the platform has symbolic-link privileges. This is a scaffold tier, not a handoff profile; see [setup and operating modes](../references/scale-and-hosts.md).
 
@@ -95,16 +95,16 @@ The covered dispatch owner becomes stale, impact exits 2 for a review obligation
 
 ## Adopt this pattern in a real repository
 
-Before any scaffold writes, use the reviewed checkout CLI's [read-only setup preflight](../references/scale-and-hosts.md#read-only-brownfield-preflight) from an explicitly chosen project root:
+Before any scaffold writes, use the reviewed checkout CLI's [read-only setup preflight](../references/scale-and-hosts.md#read-only-brownfield-preflight) from an explicitly chosen project root. Select the tier and resource layout you intend to apply; the example chooses lite and portable pointers:
 
 ```bash
 node /path/to/ctxfolio/scripts/ctx.mjs setup --dry-run --lite --portable-pointers --json
 ```
 
-Inspect existing owner candidates and `reviewRequired` before applying. The inventory does not read or reconcile competing instruction/decision bodies, infer the stack from manifests, change settings, or claim a complete write set. Use existing owners by reference, not duplicate content. The fictional walkthrough above still demonstrates the explicitly authorized apply and later routing/maintenance; it is not a real-project audit. Older published CLI bytes may not contain this operation; use a reviewed checkout/new installation rather than trying an unknown dry-run flag.
+Inspect the existing owner candidates, diagnostics, configuration and native layout before applying. The inventory does not read or reconcile competing instruction/decision bodies, infer the stack from manifests, change settings, or establish compatibility or a complete write set. Even a complete inventory has `reviewRequired: true` and `applyReady: false`. Use existing owners by reference, not duplicate content; preserve authored instructions and settings. Portable pointers are not a reverse migration for an installed symlink layout. Resolve incompatible or unsafe findings before applying. The fictional walkthrough above demonstrates the explicitly authorized apply and later routing/maintenance; it is not a real-project audit. Older published CLI bytes may not contain this operation; use a reviewed checkout/new installation rather than trying an unknown dry-run flag.
 
 1. Commit or back up the existing project and review the scope of a local setup.
-2. Run setup from the authorized root; keep existing project instructions and inspect the diff.
+2. After explicit approval of the exact selection, run setup from the same authorized root with the same tier and layout flags, omitting only dry-run/JSON. For the example above, that means `node /path/to/ctxfolio/scripts/ctx.mjs setup --lite --portable-pointers`. If you choose another tier/layout, review a matching preflight first. Keep existing project instructions and settings and inspect the diff.
 3. Add only owner pages for facts and boundaries your team actually understands. Use inferred/unverified labels where source evidence is missing.
 4. Choose a declared brief mode and a page budget for the task. Inspect coverage/omissions with `--json`.
 5. Measure optional generated storage before making it a policy. Review `ctx storage` diagnostics; keep raw snapshots, caches and approvals under deliberate ownership.
