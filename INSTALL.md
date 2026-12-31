@@ -112,9 +112,11 @@ Without a tier flag, setup defaults to a populated standard scaffold; `--lite` r
 `--danger "src/auth,src/payments"` for nested landmine warnings; `--ui/--no-ui`,
 `--full`, `--pointers`, `--no-detect` to override detection.
 
-**Idempotent and upgrade-safe:** re-run any time — filled content is never clobbered, new
-files get added, and after updating the skill the re-run upgrades the project in place
-(`doctor` flags a stale `setupVersion` and tells you).
+Setup is designed to be repeatable and upgrade-safe: it preserves filled content, adds missing files and refreshes the portable runtime after a skill update (`doctor` flags a stale `setupVersion`).
+
+### Setup after an interruption
+
+An interrupted setup may have written part of the scaffold or configuration even if it did not finish. Do not delete existing context or assume rollback. Inspect the project diff (or compare with a prior backup), configuration and native layout. Once reviewed, use a trusted skill checkout and the same explicit tier/layout flags for a new dry-run, then approve the new apply separately. Stop for unresolved conflicts or unsafe paths; a pointer setup retry is not native symlink migration. Run doctor when the project-local CLI is available; a passing wiring check is not verification of application behavior.
 
 `setup` copies the CLI into `context/ctx.mjs`, so the project carries its own tooling
 afterwards and every later command is simply:

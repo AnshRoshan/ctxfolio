@@ -13,6 +13,7 @@ confidence: unverified
 # Always-Green Baseline
 
 ## TL;DR
+- Scoped setup documentation review: the checked README and INSTALL wording now explains possible partial scaffold after interruption, retained choices and reviewed retry. Existing CLI, package mapping, install commands, CI gates and release fixtures are unchanged. Local controlled pointer retry evidence belongs to [testing](../testing.md).
 
 - 2026-12-30 scoped brownfield setup documentation review: [README](../../README.md) and [installation guide](../../INSTALL.md) now put existing-project preflight and explicit review before default setup, and the apply example retains the reviewed tier/layout flags. The README also distinguishes current-source packet/federation examples from tagged `v2.8.0` source (`2def944345745523f9145a75c39580cd9c269a17`, mapped to package/plugin 3.8.0; see the [truth owner](09-dogfood-truth-repair.md)). The skill/CLI and package/plugin version tracks, native layout code and unconditional CI/release gates are unchanged; no npm artifact was verified. Static example/flag checks and the existing read-only `tests/check-truth.mjs` passed on the exact documentation change with hash-matched inputs. No setup, install, new release or hosted result is claimed; historical confidence and verification records remain unchanged.
 

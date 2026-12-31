@@ -139,6 +139,73 @@ require('node:module').syncBuiltinESMExports();`);
   return { git:p.git, detection:p.scaffold.detection, inventoryComplete:p.inventoryComplete, reviewRequired:p.reviewRequired,
     applyReady:p.applyReady, writesPerformed:p.writesPerformed, instructions:role('shared-instructions').suggestion, noContextCreated:true };
 }
+function interruptedSetup(setupArgs) {
+  // Ordinary explicit pointer setup is not an all-or-nothing transaction.
+  // Interrupt one fictional apply immediately after its config file is published.
+  const root = path.join(scratch, 'interrupted-project');
+  fs.mkdirSync(root);
+  writeEfficiencySource(root, 'tiny');
+  put(root, '.gitignore', '# Fictional existing ignore rule\nfixture-local/\n');
+  const settings = JSON.parse(fs.readFileSync(path.join(installed, 'assets/settings.json.template'), 'utf8'));
+  settings.permissions.deny.push('Read(fixture-local/**)');
+  put(root, '.claude/settings.json', JSON.stringify(settings, null, 2) + '\n');
+  run(root, 'git', ['init', '-q', '-b', 'main']);
+  run(root, 'git', ['config', 'core.hooksPath', emptyHooks]);
+  const authored = snapshot(root);
+  const args = [...setupArgs, '--root', root];
+  const observe = () => JSON.parse(run(root, process.execPath, [installedCli, ...args, '--dry-run', '--json']).stdout);
+  const before = snapshot(root, true);
+  const preview = observe();
+  assert.ok(preview.ok && preview.reviewRequired && !preview.applyReady && preview.writesPerformed === 0);
+  assert.deepEqual(snapshot(root, true), before);
+  const guard = path.join(home, 'interrupt-after-config.cjs');
+  put(home, path.basename(guard), `const fs=require('node:fs'),path=require('node:path');
+const target=path.resolve(${JSON.stringify(path.join(root, 'context/.ctx.json'))});
+const prior=fs.renameSync;
+fs.renameSync=function(source,dest){const result=prior.call(this,source,dest);if(path.resolve(dest)===target)process.exit(73);return result;};
+require('node:module').syncBuiltinESMExports();`);
+  const stopped = run(root, process.execPath, ['--require', guard, installedCli, ...args], 73);
+  assert.ok(fs.existsSync(path.join(root, 'context/.ctx.json')), 'Expected a published config at the interruption point');
+  assert.ok(!fs.existsSync(path.join(root, 'context/ctx.mjs')), 'Unexpected complete runtime after simulated interruption');
+  assert.ok(fs.existsSync(path.join(root, 'context/index.md')), 'Expected partial scaffold');
+  preserve(authored, snapshot(root));
+  // The human can edit a newly created owner during review. Retrying the same
+  // reviewed tier/layout must not replace this authored change.
+  const decision = 'context/decisions.md';
+  assert.ok(fs.existsSync(path.join(root, decision)));
+  fs.appendFileSync(path.join(root, decision), '\nFictional owner note added after interruption.\n');
+  const partial = snapshot(root, true);
+  const review = observe();
+  assert.ok(review.ok && review.reviewRequired && !review.applyReady && review.writesPerformed === 0);
+  assert.equal(review.scaffold.resourceMode, 'pointer');
+  assert.equal(review.scaffold.tier, 'lite');
+  assert.equal(review.roles.find(r => r.role === 'existing-context').suggestion, 'preserve-existing-review');
+  assert.equal(review.destinations.find(d => d.path === 'context/ctx.mjs').state, 'missing');
+  assert.deepEqual(snapshot(root, true), partial, 'Recovery preview wrote to partial project');
+  // Simulated explicit retry, not an action triggered by either inventory.
+  const resumed = run(root, process.execPath, [installedCli, ...args]);
+  const localCli = path.join(root, 'context/ctx.mjs');
+  assert.equal(sha(fs.readFileSync(localCli)), sha(fs.readFileSync(installedCli)));
+  assert.equal(sha(fs.readFileSync(path.join(root, '.claude/settings.json'))), authored['.claude/settings.json'].sha);
+  assert.equal(sha(fs.readFileSync(path.join(root, decision))), partial[decision].sha);
+  assert.equal(sha(fs.readFileSync(path.join(root, 'context/.ctx.json'))), partial['context/.ctx.json'].sha);
+  assert.ok(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').startsWith('# Fictional existing ignore rule\nfixture-local/\n'));
+  preserve(authored, snapshot(root), new Set(['.gitignore']));
+  const doctor = run(root, process.execPath, [localCli, 'doctor']);
+  assert.match(doctor.stdout, /ctx doctor: 13\/13/);
+  const completed = snapshot(root);
+  const repeated = run(root, process.execPath, [installedCli, ...args]);
+  assert.match(repeated.stdout, /created \(0\)/);
+  const afterRepeat = snapshot(root);
+  assert.deepEqual(Object.keys(afterRepeat).sort(), Object.keys(completed).sort(), 'Retry added or removed file paths');
+  preserve(completed, afterRepeat);
+  assert.ok(!Object.keys(afterRepeat).some(f => /\.tmp-|\.bak-/.test(f)), 'Unexpected temporary/backup file after retry');
+  return { interruptedExit: stopped.status, configPublished: true, runtimeInitiallyMissing: true,
+    previewWrites: review.writesPerformed, reviewRequired: review.reviewRequired, applyReady: review.applyReady,
+    retryExit: resumed.status, repeatedExit: repeated.status, doctor: '13/13',
+    authoredBytesPreserved: true, nativeSettingsPreserved: true, noAdditionalFilePathsOnRepeat: true,
+    limits: 'One injected process exit after completed config rename; not arbitrary termination, power loss, a setup transaction, concurrent writes or native symlink recovery.' };
+}
 function preserve(before, after, ignore = new Set()) {
   for (const [file, value] of Object.entries(before)) {
     if (ignore.has(file)) continue;
@@ -219,6 +286,7 @@ try {
   assert.ok(uninitialized.issues.missingContext > 0, 'Uninitialized inventory must not claim completeness');
   const setupArgs = ['setup', '--lite', '--portable-pointers'];
   const docsOnlySetupPreflight = docsOnlyPreflight(setupArgs);
+  const interruptedSetupRecovery = interruptedSetup(setupArgs);
   const beforePreflight = snapshot(project);
   const plan = json([...setupArgs, '--dry-run'], 0, installedCli);
   const setupPreflight = {
@@ -392,7 +460,7 @@ try {
     demo: 'offline fictional brownfield ledger and dispatch',
     cliSha256: sha(fs.readFileSync(copiedCli)),
     install: { shippedLocalFiles: manifest.files.length, installedCliMatchesProject: true, dryRunWroteNothing: true, noGlobalInstall: true },
-    setupPreflight, docsOnlySetupPreflight,
+    setupPreflight, docsOnlySetupPreflight, interruptedSetupRecovery,
     scaffold: { originalFilesPreserved: Object.keys(original).length - 1, originalIgnorePrefixPreserved: true, sourceRevision, contextRevision, tier: config.scaffoldTier, resourceMode: config.resourceMode, portablePointersRequested: true, idempotentOnCommittedFiles: true, ignoredPaths: ignored, optionalGeneratedViewsIgnoredInFixture: true },
     storage: { beforeScaffold: storageSummary(uninitialized), beforeDerived: storageSummary(storageBefore), afterDerived: storageSummary(storageAfter), searchScoring: cachedSearch.scoringSource },
     equalLimitHandoffs: modes,
@@ -410,6 +478,7 @@ try {
     console.log(`Install/scaffold: ${manifest.files.length} shipped files; identical installed/project CLI; ${result.scaffold.originalFilesPreserved} authored files preserved and existing ignore rule retained.`);
     console.log(`Setup preflight: ${setupPreflight.instructions}; ${setupPreflight.writesPerformed} writes; review required=${setupPreflight.reviewRequired}; apply ready=${setupPreflight.applyReady}. Fictional apply scripted separately.`);
     console.log(`Docs-only preflight: local Git ${docsOnlySetupPreflight.git}; detection ${docsOnlySetupPreflight.detection}; ${docsOnlySetupPreflight.instructions}; ${docsOnlySetupPreflight.writesPerformed} writes; apply ready=${docsOnlySetupPreflight.applyReady}.`);
+    console.log(`Interrupted pointer setup: exit ${interruptedSetupRecovery.interruptedExit}, partial config retained, reviewed explicit retry exit ${interruptedSetupRecovery.retryExit}; doctor ${interruptedSetupRecovery.doctor}.`);
     console.log('Actual Git-ignored toy paths: ' + ignored.join(', '));
     console.log(`Storage: pre-setup incomplete; managed before derived ${storageBefore.total.bytes} B; after ${storageAfter.total.bytes} B; derived ${storageAfter.categories.derived.bytes} / ${storageAfter.derived.maxDerivedBytes} B. Installed project runtime ${storageAfter.categories.runtime.bytes} B.`);
     for (const [name, mode] of Object.entries(modes)) console.log(`${name}: ${mode.matchedRequiredOwners.length}/${requiredOwners.length} required owners, ${mode.serializedStdoutUtf8Bytes} UTF-8 output bytes, ${mode.verificationRequired.length} selected page(s) need verification.`);
