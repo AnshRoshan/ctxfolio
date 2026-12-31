@@ -6,7 +6,7 @@ summary: The CLI, behavior suite, baseline/release probes and markdown layers â€
 tags: [map, structure, entry-points]
 covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs, examples/after-task-review.mjs]
 related: [../architecture.md]
-updated: 2026-12-30
+updated: 2026-12-31
 confidence: inferred
 ---
 
@@ -116,3 +116,5 @@ Source review: scripts/ctx.mjs â†’ imports, commands dispatch, SHIP/install, git
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 The `VALUE_FLAGS` parser and `helpRequested` gate distinguish literal values from help. The root/config paths are skipped for help or structural parse errors; `printHelp` reuses the header before ordinary command dispatch. Source and portable copies remain byte-identical. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit `commands.symbols search` now calls `rankedLocalSymbols` and `symbolLookupText` over existing `symbolIndex`; `briefData` retains the old `symbolQuery`. The focused Feature26 case in tests/features22-29.mjs separates those two paths. Scoped ADR list review: `adrList` uses `adrRecords` and `adrErrors` through `commands.adr` and existing readVariant; two Feature20 cases in tests/batch17-21.mjs imported by the existing harness verify metadata projection and unchanged split. Prior help and explicit-symbol routes remain.
+
+- Development-only package-documentation check: `tests/package-doc-links.mjs` checks README/INSTALL in unpacked candidates and optionally prepares separate documents for a verified public release source. `tests/package-doc-links.test.mjs` exercises actual missing-file detection and synthetic tagged-source staging. See [operator runbook](../../docs/runbooks/package-doc-links.md). The shipped entrypoints and package inventory remain unchanged.
