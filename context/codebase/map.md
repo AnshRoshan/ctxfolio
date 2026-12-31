@@ -4,7 +4,7 @@ type: architecture
 status: active
 summary: The CLI, behavior suite, baseline/release probes and markdown layers — where each behavior lives
 tags: [map, structure, entry-points]
-covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs]
+covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs, examples/after-task-review.mjs]
 related: [../architecture.md]
 updated: 2026-12-30
 confidence: inferred
@@ -13,6 +13,8 @@ confidence: inferred
 # Codebase Map
 
 ## TL;DR
+
+- The source-checkout [after-task reviewer](../../examples/after-task-review.mjs) composes the canonical capture-digest and impact projections. See the [operator example](../../docs/brownfield-first-run.md#review-the-changed-paths-after-a-task); it is not a packaged command or an additional capture store.
 
 - Baseline fixture history repair: `tests/check-baseline.mjs` mirrors the source checkout's main ref into its disposable clone, never candidate HEAD. Existing CLI/module routes are unchanged; [testing](../testing.md#baseline-and-release-gates) owns the guard behavior.
 
