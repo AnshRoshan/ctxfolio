@@ -64,13 +64,16 @@ const commit = (message) => {
   git('commit', '-qm', message);
   return git('rev-parse', 'HEAD');
 };
-function snapshot(root) {
+function snapshot(root, includeGitAndDirectories = false) {
   const rows = {};
   const scan = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (entry.name === '.git') continue;
+      if (!includeGitAndDirectories && entry.name === '.git') continue;
       const abs = path.join(dir, entry.name), rel = posix(path.relative(root, abs));
-      if (entry.isDirectory()) scan(abs);
+      if (entry.isDirectory()) {
+        if (includeGitAndDirectories) rows[rel] = {kind: 'directory', mtimeMs: fs.lstatSync(abs).mtimeMs};
+        scan(abs);
+      }
       else if (entry.isSymbolicLink()) {
         const link = fs.readlinkSync(abs);
         rows[rel] = { kind: 'link', sha: sha(link), bytes: Buffer.byteLength(link), mtimeMs: fs.lstatSync(abs).mtimeMs };
@@ -82,6 +85,59 @@ function snapshot(root) {
   };
   scan(root);
   return rows;
+}
+function docsOnlyPreflight(setupArgs) {
+  // The parent is a separate synthetic Git project with source and a manifest.
+  // The chosen child is an unscaffolded export containing authored docs/rules
+  // only. The parent must not establish Git/source evidence for this child.
+  const parent = path.join(scratch, 'docs-export-parent'), root = path.join(parent, 'chosen-docs');
+  put(parent, 'package.json', '{"name":"fictional-parent"}');
+  put(parent, 'src/index.js', '// FICTIONAL_PARENT_BODY_MARKER\n');
+  put(root, 'AGENTS.md', '# Fictional authored rules\nAUTHORED_BODY_MARKER\n');
+  put(root, 'CLAUDE.md', '# Separate fictional host rules\nAUTHORED_BODY_MARKER\n');
+  put(root, 'README.md', '# Fictional overview\nAUTHORED_BODY_MARKER\n');
+  put(root, 'docs/architecture.md', '# Fictional architecture\nAUTHORED_BODY_MARKER\n');
+  put(root, 'docs/decisions.md', '# Fictional decision\nAUTHORED_BODY_MARKER\n');
+  put(root, 'docs/adr/0001.md', '# Separate fictional decision\nAUTHORED_BODY_MARKER\n');
+  run(parent, 'git', ['init', '-q', '-b', 'main']);
+  // The child process must not open authored bodies, enumerate the selected
+  // root, probe absent sources or invoke Git/tools. This is a synchronous
+  // Node-API regression guard, not an OS sandbox or a proof of all I/O.
+  const guard = path.join(home, 'no-preview-discovery.cjs');
+  put(home, path.basename(guard), `const fs=require('node:fs'),cp=require('node:child_process'),path=require('node:path');
+const root=${JSON.stringify(root)};
+const inside=(base,file)=>{const rel=path.relative(base,path.resolve(file));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);};
+for(const key of ['readFileSync','openSync','readdirSync','opendirSync']){
+  const prior=fs[key];fs[key]=function(file,...args){if(typeof file==='string'&&inside(root,file))process.exit(96);return prior.call(this,file,...args);};
+}
+for(const key of ['statSync','lstatSync','existsSync','accessSync']){
+  const prior=fs[key];fs[key]=function(file,...args){if(typeof file==='string'&&inside(path.join(root,'src'),file))process.exit(96);return prior.call(this,file,...args);};
+}
+for(const key of ['exec','execFile','execFileSync','execSync','spawn','spawnSync','fork'])cp[key]=()=>process.exit(97);
+require('node:module').syncBuiltinESMExports();`);
+  const before = snapshot(parent,true);
+  const parts = ['--require',guard,installedCli,...setupArgs,'--dry-run','--root',root];
+  const text = run(root,process.execPath,parts).stdout;
+  const output = run(root,process.execPath,[...parts,'--json']).stdout;
+  const p = JSON.parse(output), role = name => p.roles.find(r => r.role === name);
+  assert.ok(p.ok && p.inventoryComplete && p.reviewRequired && !p.applyReady && p.writesPerformed === 0);
+  assert.equal(p.git,'unknown');
+  assert.equal(p.scaffold.detection,'deferred');
+  assert.deepEqual(p.scaffold.manifestCandidates,[]);
+  assert.equal(p.scaffold.resourceMode,'pointer');
+  assert.equal(p.scaffold.tier,'lite');
+  assert.equal(role('existing-context').suggestion,'none-observed');
+  for(const name of ['shared-instructions','architecture','decisions']) assert.equal(role(name).suggestion,'review-candidates');
+  assert.ok(p.destinations.some(d=>d.path==='AGENTS.md'&&d.intent==='preserve-existing'));
+  assert.ok(p.destinations.some(d=>d.path==='context/architecture.md'&&d.intent==='candidate-create'));
+  assert.match(text,/shared-instructions: review-candidates/);
+  assert.match(text,/Fixed path metadata only/);
+  assert.match(text,/Review existing owners/);
+  for (const out of [text,output]) assert.ok(!out.includes('BODY_MARKER')&&!out.includes(root));
+  assert.ok(!fs.existsSync(path.join(root,'context'))&&!fs.existsSync(path.join(root,'.git')));
+  assert.deepEqual(snapshot(parent,true),before,'Docs-only preview wrote in the fictional parent or child');
+  return { git:p.git, detection:p.scaffold.detection, inventoryComplete:p.inventoryComplete, reviewRequired:p.reviewRequired,
+    applyReady:p.applyReady, writesPerformed:p.writesPerformed, instructions:role('shared-instructions').suggestion, noContextCreated:true };
 }
 function preserve(before, after, ignore = new Set()) {
   for (const [file, value] of Object.entries(before)) {
@@ -162,6 +218,7 @@ try {
   assert.equal(uninitialized.complete, false);
   assert.ok(uninitialized.issues.missingContext > 0, 'Uninitialized inventory must not claim completeness');
   const setupArgs = ['setup', '--lite', '--portable-pointers'];
+  const docsOnlySetupPreflight = docsOnlyPreflight(setupArgs);
   const beforePreflight = snapshot(project);
   const plan = json([...setupArgs, '--dry-run'], 0, installedCli);
   const setupPreflight = {
@@ -303,7 +360,7 @@ try {
     demo: 'offline fictional brownfield ledger and dispatch',
     cliSha256: sha(fs.readFileSync(copiedCli)),
     install: { shippedLocalFiles: manifest.files.length, installedCliMatchesProject: true, dryRunWroteNothing: true, noGlobalInstall: true },
-    setupPreflight,
+    setupPreflight, docsOnlySetupPreflight,
     scaffold: { originalFilesPreserved: Object.keys(original).length - 1, originalIgnorePrefixPreserved: true, sourceRevision, contextRevision, tier: config.scaffoldTier, resourceMode: config.resourceMode, portablePointersRequested: true, idempotentOnCommittedFiles: true, ignoredPaths: ignored, optionalGeneratedViewsIgnoredInFixture: true },
     storage: { beforeScaffold: storageSummary(uninitialized), beforeDerived: storageSummary(storageBefore), afterDerived: storageSummary(storageAfter), searchScoring: cachedSearch.scoringSource },
     equalLimitHandoffs: modes,
@@ -319,6 +376,7 @@ try {
     console.log('Ctxfolio: fictional brownfield first run (local CLI, no model/network)');
     console.log(`Install/scaffold: ${manifest.files.length} shipped files; identical installed/project CLI; ${result.scaffold.originalFilesPreserved} authored files preserved and existing ignore rule retained.`);
     console.log(`Setup preflight: ${setupPreflight.instructions}; ${setupPreflight.writesPerformed} writes; review required=${setupPreflight.reviewRequired}; apply ready=${setupPreflight.applyReady}. Fictional apply scripted separately.`);
+    console.log(`Docs-only preflight: local Git ${docsOnlySetupPreflight.git}; detection ${docsOnlySetupPreflight.detection}; ${docsOnlySetupPreflight.instructions}; ${docsOnlySetupPreflight.writesPerformed} writes; apply ready=${docsOnlySetupPreflight.applyReady}.`);
     console.log('Actual Git-ignored toy paths: ' + ignored.join(', '));
     console.log(`Storage: pre-setup incomplete; managed before derived ${storageBefore.total.bytes} B; after ${storageAfter.total.bytes} B; derived ${storageAfter.categories.derived.bytes} / ${storageAfter.derived.maxDerivedBytes} B. Installed project runtime ${storageAfter.categories.runtime.bytes} B.`);
     for (const [name, mode] of Object.entries(modes)) console.log(`${name}: ${mode.matchedRequiredOwners.length}/${requiredOwners.length} required owners, ${mode.serializedStdoutUtf8Bytes} UTF-8 output bytes, ${mode.verificationRequired.length} selected page(s) need verification.`);
