@@ -231,6 +231,51 @@ function makeRunner(env) {
   }
   return { run, git };
 }
+// Attribution isolates mandatory orientation from optional page selection.
+// The fixed fixture labels expected owners only, not semantic irrelevance.
+function selectionAttribution(task, orientationPaths, taskPaths, pageBytes) {
+  if (!task.owners.length) return null;
+  const requiredOwnerPaths = task.owners.map(ownerPath), required = new Set(requiredOwnerPaths);
+  const orientation = [...new Set(orientationPaths)], mandatory = new Set(orientation);
+  const optional = [...new Set(taskPaths)].filter((p) => !mandatory.has(p));
+  const bucket = (paths) => ({ paths, utf8Bytes: sum(paths.map((p) => {
+    const bytes = pageBytes.get(p);
+    assert.ok(Number.isSafeInteger(bytes) && bytes >= 0, 'missing observed page bytes');
+    return bytes;
+  })) });
+  const expectedTaskPages = bucket(optional.filter((p) => required.has(p)));
+  const otherTaskPages = bucket(optional.filter((p) => !required.has(p)));
+  const orientationBucket = { ...bucket(orientation), expectedOwnerPaths: orientation.filter((p) => required.has(p)) };
+  assert.equal(orientation.length + optional.length, pageBytes.size, 'page attribution did not partition selected pages');
+  assert.equal(orientationBucket.utf8Bytes + expectedTaskPages.utf8Bytes + otherTaskPages.utf8Bytes, sum([...pageBytes.values()]), 'page attribution did not partition observed UTF-8 bytes');
+  return { requiredOwnerPaths, orientation: orientationBucket, expectedTaskPages, otherTaskPages,
+    taskSelectionPrecision: optional.length ? rounded(expectedTaskPages.paths.length / optional.length) : null };
+}
+function summarizeAttribution(rows) {
+  // Sum per-task observations, not globally distinct paths or storage bytes.
+  const withTaskPages = rows.filter((r) => r.taskSelectionPrecision !== null);
+  const total = (key) => ({ pages: sum(rows.map((r) => r[key].paths.length)), utf8Bytes: sum(rows.map((r) => r[key].utf8Bytes)) });
+  return { orientation: { ...total('orientation'), expectedOwners: sum(rows.map((r) => r.orientation.expectedOwnerPaths.length)) },
+    expectedTaskPages: total('expectedTaskPages'), otherTaskPages: total('otherTaskPages'),
+    tasksWithTaskPages: withTaskPages.length, taskSelectionPrecision: average(withTaskPages.map((r) => r.taskSelectionPrecision)) };
+}
+function testSelectionAttribution() {
+  const task = { owners: ['ledger', 'dispatch'] };
+  const ledger = ownerPath('ledger'), dispatch = ownerPath('dispatch'), other = ownerPath('receipt'), orientation = 'context/index.md';
+  const rows = new Map([[orientation, 10], [ledger, 20], [dispatch, 30], [other, 40]]);
+  const result = selectionAttribution(task, [orientation, ledger, ledger], [ledger, dispatch, other, other], rows);
+  assert.deepEqual(result, { requiredOwnerPaths: [ledger, dispatch], orientation: { paths: [orientation, ledger], utf8Bytes: 30, expectedOwnerPaths: [ledger] },
+    expectedTaskPages: { paths: [dispatch], utf8Bytes: 30 }, otherTaskPages: { paths: [other], utf8Bytes: 40 }, taskSelectionPrecision: 0.5 });
+  const onlyOrientation = selectionAttribution(task, [ledger], [], new Map([[ledger, 20]]));
+  assert.equal(onlyOrientation.taskSelectionPrecision, null);
+  const onlyOther = selectionAttribution(task, [], [other], new Map([[other, 40]]));
+  assert.equal(onlyOther.taskSelectionPrecision, 0);
+  assert.equal(selectionAttribution({ owners: [] }, [], [], new Map()), null);
+  assert.deepEqual(summarizeAttribution([result, onlyOrientation, onlyOther]), {
+    orientation: { pages: 3, utf8Bytes: 50, expectedOwners: 2 }, expectedTaskPages: { pages: 1, utf8Bytes: 30 }, otherTaskPages: { pages: 2, utf8Bytes: 80 },
+    tasksWithTaskPages: 2, taskSelectionPrecision: 0.25 });
+}
+
 function coverage(task, paths) {
   if (!task.owners.length) return null;
   const expected = task.owners.map(ownerPath);
@@ -240,8 +285,70 @@ function coverage(task, paths) {
 }
 function summarize(route) {
   const scored = route.filter((p) => p.coverage !== null);
-  return { scoredTasks: scored.length, allRequiredOwnerHitRate: average(scored.map((p) => p.coverage.allRequiredOwnerHit)), anyHitRate: average(scored.map((p) => p.coverage.anyHit)), requiredOwnerCoverage: average(scored.map((p) => p.coverage.requiredOwnerCoverage)), precision: average(scored.map((p) => p.coverage.precision)), selectedPageUtf8Bytes: sum(scored.map((p) => p.selectedPageUtf8Bytes)), estimatedFullPageTokens: sum(scored.map((p) => p.estimatedFullPageTokens)), serializedStdoutUtf8Bytes: sum(scored.map((p) => p.stdoutUtf8Bytes)), handoffUtf8Bytes: scored.every((p) => p.handoff !== null) ? sum(scored.map((p) => p.handoff.bytes)) : null, wallMs: rounded(sum(scored.map((p) => p.timing.wallMs))), cliUserCpuMs: rounded(sum(scored.map((p) => p.timing.cliUserCpuMs))), cliSystemCpuMs: rounded(sum(scored.map((p) => p.timing.cliSystemCpuMs))) };
+  return { scoredTasks: scored.length, selectionAttribution: summarizeAttribution(scored.map((p) => p.selectionAttribution)), allRequiredOwnerHitRate: average(scored.map((p) => p.coverage.allRequiredOwnerHit)), anyHitRate: average(scored.map((p) => p.coverage.anyHit)), requiredOwnerCoverage: average(scored.map((p) => p.coverage.requiredOwnerCoverage)), precision: average(scored.map((p) => p.coverage.precision)), selectedPageUtf8Bytes: sum(scored.map((p) => p.selectedPageUtf8Bytes)), estimatedFullPageTokens: sum(scored.map((p) => p.estimatedFullPageTokens)), serializedStdoutUtf8Bytes: sum(scored.map((p) => p.stdoutUtf8Bytes)), handoffUtf8Bytes: scored.every((p) => p.handoff !== null) ? sum(scored.map((p) => p.handoff.bytes)) : null, wallMs: rounded(sum(scored.map((p) => p.timing.wallMs))), cliUserCpuMs: rounded(sum(scored.map((p) => p.timing.cliUserCpuMs))), cliSystemCpuMs: rounded(sum(scored.map((p) => p.timing.cliSystemCpuMs))) };
 }
+// Compare the same named profile across two CLI revisions. Cross-profile
+// deltas against the baseline default remain useful, but answer a different question.
+function pairMode(baseline, candidate, metrics) {
+  if (baseline.availability !== 'measured' || candidate.availability !== 'measured') {
+    return { availability: 'unavailable', baselineAvailability: baseline.availability, candidateAvailability: candidate.availability };
+  }
+  assert.deepEqual(candidate.tasks.map((t) => t.id), baseline.tasks.map((t) => t.id), 'paired fixture task IDs differ');
+  const ownerChanges = [];
+  let capsKnown = true, capsDiffer = false;
+  for (const [i, after] of candidate.tasks.entries()) {
+    const before = baseline.tasks[i];
+    const oldLimit = before.handoff?.profile?.limit, newLimit = after.handoff?.profile?.limit;
+    if (!Number.isSafeInteger(oldLimit) || oldLimit < 1 || !Number.isSafeInteger(newLimit) || newLimit < 1) capsKnown = false;
+    else if (oldLimit !== newLimit) capsDiffer = true;
+    // null means explicitly unbounded; an omitted/invalid budget is unknown.
+    const knownBudget = (value) => value === null || (Number.isSafeInteger(value) && value >= 0);
+    if (!knownBudget(before.budget) || !knownBudget(after.budget)) capsKnown = false;
+    else if (before.budget !== after.budget) capsDiffer = true;
+    assert.equal(before.coverage === null, after.coverage === null, 'paired task scoring differs');
+    if (!before.coverage) continue; // Deliberately uncovered tasks are not owner-scored.
+    const oldMissing = before.coverage.missingOwners, newMissing = after.coverage.missingOwners;
+    const gained = oldMissing.filter((p) => !newMissing.includes(p));
+    const lost = newMissing.filter((p) => !oldMissing.includes(p));
+    if (gained.length || lost.length) ownerChanges.push({ task: after.id, gained, lost });
+  }
+  return { availability: 'measured', reportedCaps: capsDiffer ? 'different' : capsKnown ? 'same' : 'unknown',
+    delta: Object.fromEntries(metrics.map((k) => [k, baseline.summary[k] === null || candidate.summary[k] === null ? null : rounded(candidate.summary[k] - baseline.summary[k])])),
+    ownerChanges };
+}
+
+function testPairMode() {
+  const row = (id, missing, limit = 4) => ({ id, coverage: missing === null ? null : { missingOwners: missing }, budget: 6000, handoff: { profile: { limit } } });
+  const mode = (...tasks) => ({ availability: 'measured', summary: { anyHitRate: 1, handoffUtf8Bytes: null }, tasks });
+  const base = mode(row('boundary', ['dispatch']), row('uncovered', null));
+  const swap = mode(row('boundary', ['ledger']), row('uncovered', null));
+  assert.deepEqual(pairMode(base, swap, ['anyHitRate', 'handoffUtf8Bytes']), { availability: 'measured', reportedCaps: 'same', delta: { anyHitRate: 0, handoffUtf8Bytes: null },
+    ownerChanges: [{ task: 'boundary', gained: ['dispatch'], lost: ['ledger'] }] });
+  assert.deepEqual(pairMode(base, base, []).ownerChanges, []);
+  swap.tasks[0].handoff.profile.limit = 5;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'different');
+  swap.tasks[0].handoff = null;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'unknown');
+  swap.tasks[0].budget = 5000;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'different');
+  swap.tasks[0].handoff = {};
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'different'); // a known budget difference still dominates
+  swap.tasks[0].handoff = { profile: { limit: 4 } };
+  delete swap.tasks[0].budget;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'unknown');
+  delete base.tasks[0].budget;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'unknown');
+  base.tasks[0].budget = null;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'unknown');
+  swap.tasks[0].budget = null;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'same');
+  swap.tasks[0].budget = 0;
+  assert.equal(pairMode(base, swap, []).reportedCaps, 'different');
+  assert.equal(pairMode({ availability: 'unavailable' }, base, []).availability, 'unavailable');
+  assert.equal(pairMode(base, { availability: 'unavailable' }, []).availability, 'unavailable');
+  assert.throws(() => pairMode(base, mode(row('other', [])), []), /paired fixture task IDs differ/);
+}
+
 function evaluateRoute(root, task, info, fixtureFiles, expectedProfile) {
   const d = info.data;
   assert.equal(d.command, 'brief');
@@ -254,6 +361,7 @@ function evaluateRoute(root, task, info, fixtureFiles, expectedProfile) {
   assert.ok(d.budgetExceeded || d.budget === null || d.estimatedTokens <= d.budget, 'estimate exceeds declared budget');
   if (task.blindSpot) assert.ok(d.blindSpots.includes(task.blindSpot), `missing blind spot: ${task.id}`);
   const matched = coverage(task, paths);
+  const attribution = selectionAttribution(task, d.alwaysRead.map((p) => p.page), d.pages.map((p) => p.page), new Map(paths.map((p, i) => [p, Buffer.byteLength(pageContents[i])])));
   if (task.mustRoute) assert.equal(matched.allRequiredOwnerHit, 1, `required exact owner missed: ${task.id}`);
   let handoff = null;
   if (expectedProfile) {
@@ -263,7 +371,7 @@ function evaluateRoute(root, task, info, fixtureFiles, expectedProfile) {
     assert.equal(d.handoff.estimatedTokens, estimate(d.handoff.text));
     handoff = { bytes: d.handoff.bytes, estimatedTokens: d.handoff.estimatedTokens, profile: d.profile };
   }
-  return { id: task.id, retrievedPaths: paths, selectedTaskPaths: d.pages.map((p) => p.page), coverage: matched, selectedPageUtf8Bytes: sum(pageContents.map((s) => Buffer.byteLength(s))), estimatedFullPageTokens, stdoutUtf8Bytes: info.stdoutUtf8Bytes, stdoutEstimatedTokens: info.stdoutEstimatedTokens, handoff, timing: info.timing, budget: d.budget, budgetExceeded: d.budgetExceeded, blindSpots: d.blindSpots, verificationRequired: [...d.alwaysRead, ...d.pages].filter((p) => p.verificationRequired).map((p) => p.page), routingErrors: d.routingErrors.length };
+  return { id: task.id, retrievedPaths: paths, selectedTaskPaths: d.pages.map((p) => p.page), coverage: matched, selectionAttribution: attribution, selectedPageUtf8Bytes: sum(pageContents.map((s) => Buffer.byteLength(s))), estimatedFullPageTokens, stdoutUtf8Bytes: info.stdoutUtf8Bytes, stdoutEstimatedTokens: info.stdoutEstimatedTokens, handoff, timing: info.timing, budget: d.budget, budgetExceeded: d.budgetExceeded, blindSpots: d.blindSpots, verificationRequired: [...d.alwaysRead, ...d.pages].filter((p) => p.verificationRequired).map((p) => p.page), routingErrors: d.routingErrors.length };
 }
 function runProfile(root, cli, profile, runner, fixtureFiles) {
   const flags = profile === 'default' ? [] : ['--profile', profile];
@@ -371,8 +479,10 @@ function measureShape(root, cli, shape, scaffold, runner) {
 function benchmark(opts) {
   validateFixture();
   testOriginalPreservation();
+  testPairMode();
   const exemplar = coverage({ owners: ['ledger', 'dispatch'] }, ['context/index.md', ownerPath('ledger'), ownerPath('ledger')]);
   assert.deepEqual(exemplar, { requiredOwners: 2, matchedOwners: 1, allRequiredOwnerHit: 0, anyHit: 1, requiredOwnerCoverage: 0.5, precision: 0.5, missingOwners: [ownerPath('dispatch')] });
+  testSelectionAttribution();
   const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ctx-efficiency-')));
   try {
     // Explicitly isolate the git configuration and keep every write inside scratch.
@@ -395,9 +505,11 @@ function benchmark(opts) {
       const compared = runs.length === 2 ? runs[1].shapes[i] : runs[0].shapes[i];
       const metrics = ['allRequiredOwnerHitRate', 'anyHitRate', 'requiredOwnerCoverage', 'precision', 'selectedPageUtf8Bytes', 'estimatedFullPageTokens', 'serializedStdoutUtf8Bytes', 'wallMs', 'cliUserCpuMs', 'cliSystemCpuMs'];
       const modes = Object.fromEntries(Object.entries(compared.profiles).map(([mode, measured]) => [mode, measured.availability === 'measured' ? { availability: 'measured', deltaVsBaselineDefault: Object.fromEntries(metrics.map((k) => [k, rounded(measured.summary[k] - baseline.summary[k])])) } : { availability: measured.availability, reason: measured.reason }]));
-      return { shape: shape.id, comparedRole: runs.length === 2 ? 'candidate' : 'baseline', modes, generatedBytesDeltaAfterRebuild: compared.readOnlyAndGrowth.explicitRebuild.footprint.generatedBytes - runs[0].shapes[i].readOnlyAndGrowth.explicitRebuild.footprint.generatedBytes };
+      const paired = runs.length === 2 ? { pairedSameMode: Object.fromEntries(Object.entries(compared.profiles)
+        .map(([mode, candidate]) => [mode, pairMode(runs[0].shapes[i].profiles[mode], candidate, [...metrics, 'handoffUtf8Bytes'])])) } : {};
+      return { ...paired, shape: shape.id, comparedRole: runs.length === 2 ? 'candidate' : 'baseline', modes, generatedBytesDeltaAfterRebuild: compared.readOnlyAndGrowth.explicitRebuild.footprint.generatedBytes - runs[0].shapes[i].readOnlyAndGrowth.explicitRebuild.footprint.generatedBytes };
     });
-    return { schemaVersion: 1, benchmark: 'ctxfolio-context-efficiency-synthetic', ok: true, fixtureSha256: sha(fixtureText), runtime: { node: process.version, platform: process.platform, arch: process.arch }, metricDefinitions: { requiredOwnerCoverage: 'matched required owner pages / all required owner pages; orientation included', allRequiredOwnerHit: '1 only if every required owner is routed', anyHit: '1 if any required owner is routed', precision: 'matched required owner pages / unique orientation and selected task pages', tokenEstimate: 'ceil JavaScript string length / 4, summed by file; not model tokenization', bytes: 'UTF-8 logical bytes; excludes .git, node_modules, filesystem block allocation; symlinks count link-target bytes without following', timing: 'measured process wall clock and actual Node CLI self CPU user/system; excludes spawned git CPU; bare read-all measures harness self CPU', scope: 'No model/provider/answer-quality or total prompt measurement. AGENTS/tool/chat/source opens not included in routing estimate. Bare is a read-all source reference, not an agent baseline; missing owners are intentionally not scored as correct on uncovered task.' }, runs, comparison, candidateAvailability: opts.candidate ? 'measured' : 'unavailable: no candidate CLI supplied' };
+    return { schemaVersion: 1, benchmark: 'ctxfolio-context-efficiency-synthetic', ok: true, fixtureSha256: sha(fixtureText), runtime: { node: process.version, platform: process.platform, arch: process.arch }, metricDefinitions: { requiredOwnerCoverage: 'matched required owner pages / all required owner pages; orientation included', allRequiredOwnerHit: '1 only if every required owner is routed', anyHit: '1 if any required owner is routed', precision: 'matched required owner pages / unique orientation and selected task pages', taskSelectionPrecision: 'fixture-expected optional task pages / unique task pages not already in orientation; macro mean over scored tasks with task pages', selectionAttribution: 'observed UTF-8 page bytes assigned once per task to orientation, fixture-expected optional pages or optional pages not labeled expected; summaries sum per-task observations, not distinct paths/storage across tasks; not semantic irrelevance or model usage', tokenEstimate: 'ceil JavaScript string length / 4, summed by file; not model tokenization', bytes: 'UTF-8 logical bytes; excludes .git, node_modules, filesystem block allocation; symlinks count link-target bytes without following', timing: 'measured process wall clock and actual Node CLI self CPU user/system; excludes spawned git CPU; bare read-all measures harness self CPU', scope: 'No model/provider/answer-quality or total prompt measurement. AGENTS/tool/chat/source opens not included in routing estimate. Bare is a read-all source reference, not an agent baseline; missing owners are intentionally not scored as correct on uncovered task.' }, runs, comparison, candidateAvailability: opts.candidate ? 'measured' : 'unavailable: no candidate CLI supplied' };
   } finally {
     assert.ok(path.basename(scratch).startsWith('ctx-efficiency-'));
     fs.rmSync(scratch, { recursive: true, force: true });
