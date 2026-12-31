@@ -3,7 +3,7 @@ title: Declared host matrix
 type: feature
 status: complete
 summary: Make host capabilities and install destinations explicit without guessing discovery
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -65,3 +65,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 brownfield preflight scoped source review: Existing host settings are presence-only, not parsed; directory aliases are checked only against declared relative metadata, not a live host. The host matrix/TOOL_HOMES remain unchanged; no global home lookup or guessed host/model choice in preflight. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: No host capability, loader, native layout or install destination change is involved in the catalog slice; no native-host certification. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+A version request combined with help and operational extras fails before declaration lookup; innocuous root is inert. Ordinary declared host matrix, tool homes, explicit Qoder adapter/destination and preservation remain unchanged. No live-host certification is claimed. Historical verification/confidence records are unchanged.

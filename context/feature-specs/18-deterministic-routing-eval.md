@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Frozen real-wiki question fixtures and fail-closed routing metrics without model calls
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs, context/evals/questions.json]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -68,3 +68,7 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: Frozen evaluation questions/metrics and ordinary `briefData` are unchanged. First-run metadata and no-write fixtures provide deterministic scope evidence, not retrieval score, model quality or efficiency improvements. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Frozen evaluator fixture, gates and default ranking are unchanged by the index optimization; actual generated-page sizes can influence estimated read cost, not answer-quality evidence. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged.

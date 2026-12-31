@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Deterministic metadata-only git digest with isolated inbox and hash-bound declared-human approval before draft promotion
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -70,3 +70,7 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: The metadata-only setup preview is independent of `capture` digest/approve/promote. It collects no transcript/prose, persists no inbox, creates no approval and does not change governed maintenance or raw exclusions. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: No capture, approval, promotion or authored-page truncation. A bounded catalog projection does not replace the explicit governed evidence lifecycle. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Early help cannot invoke capture writer/lock or establish approval. Ordinary metadata digest, explicit inbox, declared human hash-bound review, fresh nonoverwriting promotion and prior guards remain unchanged. No new authentication claim is made. Historical verification/confidence records are unchanged.

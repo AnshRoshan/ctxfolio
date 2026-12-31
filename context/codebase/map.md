@@ -26,7 +26,7 @@ confidence: inferred
 
 ```
 SKILL.md              the router agents load (mode table, bootstrap, core loop, recording table)
-scripts/ctx.mjs       the entire CLI: args → commands.{setup,init,task,lint,doctor,impact,stale,brief,rules,index,coverage,log,stamp,new,status,detect,tools,archive,hook,install}
+scripts/ctx.mjs       the entire CLI: args → root/config (skipped for help/errors) → help/error return or commands.{setup,init,task,lint,doctor,impact,stale,brief,rules,index,coverage,log,stamp,new,status,detect,tools,archive,hook,install}
   ├ utils/frontmatter glob engine         parseFrontmatter (folded/literal scalars, named errors) / globToRegex (nested braces, fail-closed) / matchers — shared by every command
   ├ atomicWrite/withLock/archiveEntries   temp+fsync+rename writes, external advisory lock, idempotent archive replay
   install transaction              SHIP-only staged copy, symlink refusal, local manifest, recoverable two-rename backup/publication; setup CLI backup and config schema migration
@@ -108,3 +108,7 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 - 2026-12-27 brownfield preflight scoped source review: `setupPlanning` guards config load and invalid dry-run dispatch; `setupInventory` uses bounded fixed paths and known native link contracts, not `detect` or any writer. `scaffoldEntries` is the shared pure template filter with existing init. `tests/run.mjs` brownfield dry-run cases exercise real entrypoints, byte/mtime/Git state, malformed options, no-body-open checks and native aliases. Historical confidence and verification records remain unchanged.
 
 - 2026-12-30 footprint benchmark scope: The synthetic efficiency harness checks assertOriginalPreserved at setup, index and derived rebuild and exercises in-memory changed, missing and link-replaced original records. The intentional branch revision measures generated-byte delta, not a fixed-source ratio. No shipped CLI change.
+
+## Scoped command-help change review (2026-12-30)
+
+The `VALUE_FLAGS` parser and `helpRequested` gate distinguish literal values from help. The root/config paths are skipped for help or structural parse errors; `printHelp` reuses the header before ordinary command dispatch. Source and portable copies remain byte-identical. Historical verification/confidence records are unchanged.

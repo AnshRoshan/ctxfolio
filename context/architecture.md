@@ -5,7 +5,7 @@ status: active
 summary: Component roles, compilation flow and system invariants; file policy, runtime declarations and decisions have separate owners
 tags: [architecture,components,boundaries]
 covers: [scripts/**, assets/**, references/**, tests/**, SKILL.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -88,3 +88,7 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-12-27 brownfield preflight scoped source review: `setup --dry-run` now branches before config loading or scaffold mutation and returns a finite metadata-only owner/destination inventory; it is not an apply plan. Ordinary init/setup retains one shared pure tier filter and existing mechanics. Owner suggestions do not authorize native settings changes, content consolidation or additional root discovery. [Preflight contract](../references/scale-and-hosts.md#read-only-brownfield-preflight). Historical confidence and verification records remain unchanged.
 
 - 2026-12-30 footprint benchmark scope: Fixed-source ratios require preserved original fixture paths, file kinds, byte counts and content hashes at setup, index and derived rebuild. This test-only check reuses existing snapshots; no runtime, storage, discovery or ownership contract changes.
+
+## Scoped command-help change review (2026-12-30)
+
+Exact command help now returns after structural parsing, before project-root discovery, configuration, command dispatch or writer lock. Normal setup, routing, canonical/native layout and storage paths remain unchanged; help still comes from the CLI header. No service, store or dependency was added. Historical verification/confidence records are unchanged.

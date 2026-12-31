@@ -6,7 +6,7 @@ summary: Make every core wiki write atomic, serialize concurrent agents with an 
 tags: [crash-safety, concurrency, archive, reliability]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../decisions.md, ./30-page-contract-integrity.md, ./32-install-transaction.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -92,3 +92,7 @@ The 2026-10-21 audit found 29 direct `writeFileSync`/`appendFileSync` calls in `
 - 2026-12-27 brownfield preflight scoped source review: Dry-run does not enter `withLock`, atomic writes, index or any cleanup/migration; two concurrent read-only fixtures produced equal reports without modifying project or isolated HOME/TMP. Existing locked commands, archive replay and normal explicit setup write/recovery contracts are unchanged; this is not a new crash-atomic apply claim. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing advisory locking and per-file atomic writes own the bounded block update. No new transaction, retained artifact eviction or concurrency guarantee. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help for writers exits before locks, command bodies and post-write autoindex; it does not publish ledger, archive or temporary files. Ordinary writer locking, atomic publication, release and archive replay logic remain unchanged. This is not renewed crash-durability proof. Historical verification/confidence records are unchanged.

@@ -3,7 +3,7 @@ title: Portable context checks
 type: feature
 status: complete
 summary: Expose one read-only gate summary usable by every host and CI
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -64,3 +64,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 brownfield preflight scoped source review: `setup --dry-run` is a separate read-only branch, not an implicit `ctx check` expansion. Existing default lint/stale gates, selected gate execution and no-shell subprocess contract remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Read-only check gate, JSON/failure semantics and mutation refusals are unchanged; bounded catalog functional evidence belongs to the separate focused harness. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help exits before check dispatch or subprocess invocation and gives usage, not a gate result. Ordinary explicit gate allowlist, no-write/fix refusal, bounded child-process execution and aggregate check status remain unchanged. Historical verification/confidence records are unchanged.

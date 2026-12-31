@@ -6,7 +6,7 @@ summary: Count source impact honestly, validate archive windows before writes, u
 tags: [cli, impact, archive, dates]
 covers: [scripts/ctx.mjs, tests/run.mjs, references/ctx-cli.md]
 related: [../testing.md, ../decisions.md, ./09-dogfood-truth-repair.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -89,3 +89,7 @@ confidence: unverified
 - 2026-12-27 brownfield preflight scoped source review: The finite candidate inventory is not `sourceFiles()` or a code census; it does not calculate app coverage or archive/log housekeeping state. Source classification, named tally sources, local calendar and archive/log behavior remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Index output explicitly discloses full-list omission and the separately requested llms export now describes the root catalog accurately. Source classification, dates, archive and log contracts stay unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Explicit help performs no log append or project work. Source/impact/Stop classification, deleted/renamed material covers, archive cutoff and replay, local date and log mutation bodies remain unchanged for ordinary invocations. Legacy cleanup was not exercised by the help review. Historical verification/confidence records are unchanged.

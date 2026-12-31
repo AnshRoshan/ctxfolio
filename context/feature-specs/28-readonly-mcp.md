@@ -3,7 +3,7 @@ title: Read-only MCP stdio
 type: feature
 status: complete
 summary: Expose bounded context queries over standard initialized JSON-RPC stdio
-updated: 2026-12-27
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs, tests/trust-interop.mjs, tests/context-packet.mjs]
 ---
 
@@ -70,3 +70,7 @@ A server explicitly started with `--packets` adds the version-1 local pointer pa
 - 2026-12-27 brownfield preflight scoped source review: Read-only setup inventory is a native CLI branch, not an MCP tool and not automatic server loading. Existing default/opt-in catalog, transport negotiation, local read guard and packet/standard brief behavior remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Index refresh is an existing explicit write, not a new MCP tool or permitted query-side rebuild. Search, packet and legacy brief query boundaries remain unchanged by this optimization. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+MCP help returns human usage and exits before stdio server initialization; JSON-only stdout remains the contract of actual MCP sessions, not usage. Default/optional tool definitions, negotiation, argument/local-read bounds and subprocess paths remain unchanged. Historical verification/confidence records are unchanged.

@@ -6,7 +6,7 @@ summary: Generate source-backed project facts and flag unowned live copies of me
 tags: [facts, derived, lint]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../testing.md, ./12-cli-library-profile-gating.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Derived Facts
@@ -74,3 +74,7 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: Derived `factsReport` inventory and named sources remain unchanged. The preflight reports fixed-path states and an explicit incomplete flag, not a new source count or generated persisted fact; refresh existing facts after this scope review. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Fact inventory, coverage and orientation-estimate attribution remain unchanged. Recalculate actual facts on the integrated source; isolated byte measurements are not universal live counts. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Early help performs no facts calculation or marked-block write. Ordinary facts definitions, named source attribution, explicit lock/write and drift guard are unchanged. The generated block is recomputed from actual reviewed source state, not manually adjusted; historical evidence remains unchanged. Historical verification/confidence records are unchanged.

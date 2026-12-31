@@ -6,7 +6,7 @@ summary: Reserved roadmap numbers, roadmap-spec-tracker coherence and required s
 tags: [specs,roadmap,tracker,lint]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../progress-tracker.md, ../../memory.md, ./32-install-transaction.md, ./34-route-and-relation-integrity.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -106,3 +106,7 @@ The 2026-10-21 audit found that `ctx new feature` chooses `max + 1`, so a branch
 - 2026-12-27 brownfield preflight scoped source review: No new internal feature number, roadmap reservation, task/spec queue or approval state is created. This is one narrow brownfield preflight step of existing public issue #20; remaining maintenance and cross-root adoption acceptance are not complete. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing roadmap, spec numbering and task ledger invariants are unchanged; no new internal numbered feature or tracker mutation is required. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+New/task-add help does not reserve a number or invoke queue writers. Ordinary new/task/lint validation of roadmap numbering and structure remains unchanged. Usage establishes neither a reservation nor completion. Historical verification/confidence records are unchanged.

@@ -3,7 +3,7 @@ title: Reliable Context Routing and Safe Updates
 type: feature
 status: complete
 summary: Budgeted JSON context routing with explicit trust signals, lossless git paths, and non-destructive setup
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**, SKILL.md]
 confidence: unverified
 ---
@@ -66,3 +66,7 @@ Without the separate explicit literal-owner selection option, the same source ra
 - 2026-12-27 brownfield preflight scoped source review: The new `setupInventory` is separate from actual setup, loads no authored config or document bodies and refuses malformed dry-run/options and unsafe path candidates before mutation. Ordinary brief ranking, budget/profile/packet semantics and setup apply path guards remain unchanged. [Read-only preflight](../../references/scale-and-hosts.md#read-only-brownfield-preflight) owns the advisory contract. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Bounded catalog generation prevents its duplicate flat listing from unnecessarily consuming mandatory orientation; ordinary brief caps/trust remain, and authored routes are not removed. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Standalone/command help and structural parse errors return before project-root/config or command work. Ordinary parsed setup root resolution, configuration validation, path guards, brief ranking, budget and trust paths remain unchanged; malformed-value and JSON error behavior is retained. Historical verification/confidence records are unchanged.

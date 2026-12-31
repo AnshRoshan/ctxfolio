@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Optional neutral security quality risk debt pages, stable ADR split and explicit evidence-linked query filing
 covers: [scripts/ctx.mjs, assets/decisions.md.template, tests/batch17-21.mjs]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -70,3 +70,7 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: Existing decision/ADR candidates are named as paths and require explicit owner review when multiple exist; no content comparison, duplicate claim adjudication, ADR split or write occurs. Existing knowledge types, query filing and decision lifecycle remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: No change to knowledge page types, ADR/query filing, evidence links or lifecycle. Canonical owner pages remain discoverable by ordinary search/brief even if their catalog lines are omitted. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help exits before ordinary authoring/writer locks. Optional template types, stable decision split/anchors/lifecycle, explicit evidence-linked draft filing and duplicate refusal remain unchanged; usage cannot author or promote records. Historical verification/confidence records are unchanged.
