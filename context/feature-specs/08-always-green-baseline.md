@@ -58,10 +58,14 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 
 ## Clarifications
 
+- The synthetic efficiency CI job tests the paired-mode scorer with in-memory control cases. End-to-end revision comparison requires an explicit candidate CLI; the default CI run does not supply one.
+
 - "Always green" means: every check that CI runs on `main` passes, and every claim the README makes about CI is true.
 - Node support floor: Node 22 and 24 only. Node 18 reached EOL on 2025-04-30 and Node 20 reaches EOL on 2026-04-30; do not claim support for either.
 - Version identity: the skill/CLI version and the package/plugin version are separate tracks with a documented mapping (D-11). `ctx --version` reports the skill track.
 - The `self-context` job lints this repository only. User scaffolds stay covered by the existing `scaffold-lint` job.
+
+The offline synthetic efficiency gate checks byte attribution as a partition of its already observed selected pages, independently of the frozen routing score thresholds. The existing recall test gate also checks loss and restoration of one synthetically declared verified owner while source, other owner and caps stay fixed.
 
 ## Value sources
 

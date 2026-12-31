@@ -178,6 +178,39 @@ try {
       assert(!r.ok&&r.selectionPolicy.reviewRequired);assert(r.estimatedTokens<=budget&&r.pages.length<=limit);
     }
   });
+  test('deleting a current required owner leaves the actual source uncovered until that owner returns',()=>{
+    const input=['src/ledger.js','src/receipt.js'], missing=owner('receipt'), absolute=path.join(project,missing);
+    const original=fs.readFileSync(absolute,'utf8');
+    const ready=brief(input,'compact',2);
+    assert(ready.ok);assert.deepEqual(ready.pages.map(p=>p.page).sort(),input.map(p=>owner(path.basename(p,'.js'))).sort());
+    assert.equal(ready.routingCoverage.status,'declared-exact-selected');
+    fs.unlinkSync(absolute); // Only the disposable fixture owner is removed, not the source.
+    try {
+      assert(fs.existsSync(path.join(project,input[1])));
+      const ordinary=json(['brief',...input,'--limit','2','--budget','6000']);
+      assert(!ordinary.ok);assert(ordinary.pages.some(p=>p.page===owner('ledger')));
+      assert(!ordinary.pages.some(p=>p.page===missing));assert.deepEqual(ordinary.blindSpots,[input[1]]);
+      for(const profile of ['compact','guided']){
+        const r=brief(input,profile,2), selected=reserve(input,profile,2);
+        assertSameSelection(r,ordinary);assertSameSelection(selected,r);
+        assert(!r.ok&&r.routingCoverage.requiresReview&&r.routingCoverage.status==='incomplete');
+        assert.equal(find(r,input[0]).state,'unique-selected');
+        const gap=find(r,input[1]);assert.equal(gap.state,'uncovered');
+        assert.equal(gap.literalCandidates,0);assert.deepEqual(gap.literalDetails,[]);
+        assert.deepEqual(r.routingCoverage.uniqueLiteralLowerBound.blockers,[]);
+        assert.equal(r.routingCoverage.uniqueLiteralLowerBound.pages,1); // Known subset only.
+        assert(r.handoff.text.includes('Uncovered source')&&r.handoff.text.includes(input[1]));
+        assert(!selected.ok&&selected.selectionPolicy.reviewRequired);
+        assert.equal(selected.selectionPolicy.state,'unresolved-selectors');
+        assert.deepEqual(selected.selectionPolicy.reservedTaskPages,[]);
+        assert.equal(selected.profile.limit,2);assert.equal(selected.budget,6000);
+      }
+    } finally {put(missing,original);}
+    const recovered=brief(input,'compact',2);
+    assertSameSelection(recovered,ready);assert(recovered.ok);assert.deepEqual(recovered.blindSpots,[]);
+    assert.equal(recovered.routingCoverage.status,'declared-exact-selected');
+    assert.equal(reserve(input,'compact',2).selectionPolicy.state,'applied');
+  });
   test('literal reservation orientation owner is not a task slot and mandatory trust remains separate',()=>{
     put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',owner('ledger')]}));
     try {

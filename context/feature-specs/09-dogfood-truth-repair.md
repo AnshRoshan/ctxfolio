@@ -73,7 +73,7 @@ unverified for the broad historical feature.
 6. Scope zero-dependency prose to the copied CLI. Replace exported ADR copy instructions with links to canonical decisions.
 7. Repair stale website runtime/release/test/doctor text using the declarations and Feature 08 evidence. Label synthetic/versioned transcripts and token-cost assumptions visibly, including static fallbacks and accessible output.
 8. Add a runnable static truth regression for current live declarations, install boundaries and demo labels. Build the existing website and verify current deployment after publication. Preserve layout, tokens and component behavior.
-9. Record unsupported benchmark/answer-quality claims as unmeasured. Do not turn model assumptions or illustrative output into measured success.
+9. Record unsupported benchmark/answer-quality claims as unmeasured. Do not turn model assumptions or illustrative output into measured success. The synthetic efficiency guide distinguishes same-profile revision deltas from cross-profile deltas against the default; unreported caps do not establish equality.
 
 ## Explicitly NOT in this spec
 
@@ -107,6 +107,7 @@ unverified for the broad historical feature.
 | Doctor/hook scope | scripts/ctx.mjs commands.doctor and hook; references/safety-permissions.md |
 | Registered ignored legacy worktree | git worktree list --porcelain, git check-ignore .kilo/worktrees/super-raincoat |
 | Demo and static site claims | web/index.html and web/src/data/transcripts.ts source review |
+| Synthetic retrieval attribution | tests/context-efficiency.mjs and docs/context-efficiency-benchmark.md; optional pages outside fixture labels are not graded irrelevant |
 
 ## Verification checklist
 

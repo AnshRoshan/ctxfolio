@@ -42,7 +42,7 @@ scripts/ctx.mjs       the entire CLI: args → root/config (skipped for help/err
   └ commands.*                            each subcommand; emit() wraps human/JSON output ({command, ok})
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)
 assets/               templates for every scaffolded file; *.template suffix stripped on copy
-tests/context-efficiency.mjs  developer-only matched synthetic footprint and routing probe
+tests/context-efficiency.mjs  developer-only synthetic footprint/routing probe; pairMode compares same-profile owner gains/losses across CLI revisions
 examples/first-run.mjs       offline brownfield tour: installer preview, setup preview, explicit fictional fixture apply; see testing.md
 tests/trust-interop.mjs       copied-CLI local transport and trust checks
 tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() drives the copied CLI
@@ -55,6 +55,7 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | CLI | `scripts/ctx.mjs` | `node scripts/ctx.mjs <command>`; help text is the file's own header comment |
 | bin | package.json `bin.ctx` | same file |
 | Test | `tests/run.mjs` | `node tests/run.mjs [filter]` |
+| Retrieval attribution diagnostic | `tests/context-efficiency.mjs` | Synthetic page selection precision and observed bytes by orientation/fixture label |
 | Static truth guard | `tests/check-truth.mjs` | `node tests/check-truth.mjs`; current live claims, install boundary, evidence links and illustrative demo labels |
 
 ## Where is X?
@@ -65,7 +66,7 @@ tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() dri
 | change profile detection | `detect()` / `DEP_MARKERS` / `MANIFEST_LANG` |
 | add a lint rule | `commands.lint` (+ document in references/ctx-cli.md, test in tests/run.mjs) |
 | change context routing/budgets/trust | `commands.brief` + `orientationFiles()`; adaptive presentation resolves in `resolveBriefProfile` / `adaptiveBriefHandoff`; references/context-routing.md + ctx-cli.md |
-| change local declared path-cover diagnostic or explicit literal-owner reservation | `collectDeclaredPathCoverage` / `declaredPathCoverage` / `literalOwnerReservation` / `recallDiagnosticLines`; tests/recall-diagnostics.mjs |
+| change local declared path-cover diagnostic or explicit literal-owner reservation | `collectDeclaredPathCoverage` / `declaredPathCoverage` / `literalOwnerReservation` / `recallDiagnosticLines`; tests/recall-diagnostics.mjs (including disappearance and return of a current owner while source remains) |
 | change portable context packets | `packetRequest` + `createContextPacket` + `finalizePacket`; optional MCP `packet` tool; references/context-routing.md and tests/context-packet.mjs |
 | change git filenames/impact | `gitFiles()` / `changedSince()` / `dirtyFiles()`; NUL-delimited records |
 | change safe setup boundaries | `projectPathError()` / `assertProjectPath()` + init preflight + pristine-template `mapDraft()` |

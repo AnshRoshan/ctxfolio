@@ -19,7 +19,7 @@ confidence: inferred
 
 - The skill compiles project-local knowledge and shared agent resources into routable markdown and native host adapters.
 - Canonical instruction bodies and native discovery views are separate; configuration formats are not shared across hosts.
-- Tests exercise the installed CLI in disposable projects. Development-only baseline and live-truth probes guard repository claims separately. Results and commands belong in [testing](testing.md), not here.
+- Tests exercise the installed CLI in disposable projects. The offline efficiency probe compares actual routed owner sets across CLI revisions; production routing never consumes those scores. Development-only baseline and live-truth probes guard repository claims separately. Results and commands belong in [testing](testing.md), not here.
 
 ## Components and roles
 
@@ -33,6 +33,7 @@ confidence: inferred
 | .agents/ | Shared authorable resource bodies | [Resource entrypoint](../.agents/README.md) |
 | Native host folders | Loader/discovery adapters and host-owned configuration | The host's native files |
 | tests/run.mjs | CLI behavior checks on copied tooling | [Testing](testing.md) |
+| tests/context-efficiency.mjs | Offline synthetic retrieval, placement/label byte attribution and footprint | [Testing](testing.md) |
 
 Runtime requirements and installed versions are declared in package.json/manifests. Library usage lives in [library docs](library-docs.md). Design rationale lives in [decisions](decisions.md), including D-01, D-06 and D-07; this page does not repeat it.
 
@@ -41,7 +42,7 @@ Runtime requirements and installed versions are declared in package.json/manifes
 1. Project manifests feed profile detection and select applicable scaffold inputs.
 2. Setup creates missing owner pages and canonical resources under lite/standard/full tier selection; existing human content stays at its owner. Only explicit full setup drafts a source census map; standard keeps a populated starter map.
 3. Compatible native entrypoints/resource folders become real relative symlinks to canonical owners. Cursor metadata is generated once in a central view directory and directory-linked; checks compare both physical link targets and generated metadata.
-4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership.
+4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership. A mixed explicit-path route with an uncovered source still requires review even if another current owner is selected.
 5. Git paths and covers globs identify affected owner pages. The main writer updates those owners; the next session resumes through pointers.
 
 ## System invariants
