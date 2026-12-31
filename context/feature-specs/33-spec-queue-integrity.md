@@ -107,6 +107,6 @@ The 2026-10-21 audit found that `ctx new feature` chooses `max + 1`, so a branch
 
 - 2026-12-27 integrated bounded-router scoped review: Existing roadmap, spec numbering and task ledger invariants are unchanged; no new internal numbered feature or tracker mutation is required. Historical confidence and verification records remain unchanged.
 
-## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
-New/task-add help does not reserve a number or invoke queue writers. Ordinary new/task/lint validation of roadmap numbering and structure remains unchanged. Usage establishes neither a reservation nor completion. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The follow-up concerns existing Feature26, not a new internal reservation. Roadmap numbering, new/task/lint queue invariants, stable decision IDs and completion rules remain unchanged.
+New/task-add help does not reserve a number or invoke queue writers. Ordinary new/task/lint validation of roadmap numbering and structure remains unchanged. Usage establishes neither a reservation nor completion. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The follow-up concerns existing Feature26, not a new internal reservation. Roadmap numbering, new/task/lint queue invariants, stable decision IDs and completion rules remain unchanged. Scoped ADR list review: This read-only Feature20 follow-up observes D-IDs and lifecycle diagnostic count without reserving, renumbering, accepting, splitting or updating any record. Existing roadmap/spec/task rules and lint D-ID predicates remain unchanged.
