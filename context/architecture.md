@@ -42,7 +42,7 @@ Runtime requirements and installed versions are declared in package.json/manifes
 1. Project manifests feed profile detection and select applicable scaffold inputs.
 2. Setup creates missing owner pages and canonical resources under lite/standard/full tier selection; existing human content stays at its owner. Only explicit full setup drafts a source census map; standard keeps a populated starter map.
 3. Compatible native entrypoints/resource folders become real relative symlinks to canonical owners. Cursor metadata is generated once in a central view directory and directory-linked; checks compare both physical link targets and generated metadata.
-4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership. A mixed explicit-path route with an uncovered source still requires review even if another current owner is selected.
+4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership: a shared keyword suggests pages, but only an explicit path can establish a literal cover obligation. A mixed explicit-path route with an uncovered source still requires review even if another current owner is selected.
 5. Git paths and covers globs identify affected owner pages. The main writer updates those owners; the next session resumes through pointers.
 
 ## System invariants
