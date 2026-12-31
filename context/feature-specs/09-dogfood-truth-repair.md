@@ -63,6 +63,10 @@ unverified for the broad historical feature.
 
 [INSTALL](../../INSTALL.md) now clarifies that the same reviewed CLI source should be used for preflight and apply. Exact current source `279d4e2910f04112c1ab8c4452a2edc5a96e7bb2` and the `v2.8.0` tag at `2def944345745523f9145a75c39580cd9c269a17` both declare CLI version 2.8.0, but the source scripts have different bytes (351,121 versus 256,587). Source review confirms external setup backs up and replaces a differing project-local CLI and Doctor checks structural wiring and the version marker, not identical source bytes or upgrade direction. The note qualifies existing-project reruns without modifying any setup command, runtime, or version mapping. No installed npm artifact, actual upgrade or host behavior was exercised; the previous historical verification stamp remains unchanged.
 
+## Scoped shared-runtime pack identity baseline (2026-12-30)
+
+[Shared runtime source-pack baseline](../../docs/shared-runtime-pack-identity.md) records three explicitly named Git snapshots’ tracked SHIP logical bytes and exact runtime hashes, including two identical-version/same-skill-hash but different-runtime builds. The fixed final snapshot 14cb96733bf4cf9ee623719b23976fb3a42adbf1 was used for the source installer dry-run that enumerated the same 70 paths without creating its synthetic destination. A private two-input file assembly experiment matched that snapshot’s source and mirror, passed syntax, rejected seven malformed inputs and preserved the input and checkout snapshots; the fragments were extracted from the reviewed source, not independently authored. These results are historical and do not measure the later runtime. No actual shared install, compiler migration, new report, installed-package integrity, supported-platform or token/cost result is claimed. No runtime, version, permissions, website, gates or historical verification metadata changed.
+
 ## What to build
 
 1. Replace obsolete live test inventories in overview and install docs with the testing evidence owner. Keep dated history unchanged.
