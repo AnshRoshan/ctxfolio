@@ -23,7 +23,7 @@
  *   eval        deterministic frozen-question routing metrics; no model calls
  *   evalpack    pending cold-start experiment template; never claims measured scores
  *   query       file an explicit answer with named evidence into a draft query page
- *   adr         split a large decision log preserving stable IDs and lifecycle links
+ *   adr         list observed decision metadata; split a large log preserving stable IDs and links
  *   capture     git metadata digest -> inbox -> explicit human approval -> draft promotion
  *   impact      which pages must be updated for the code that changed
  *   stale       pages whose covered code changed after the page was last touched
@@ -3350,8 +3350,58 @@ function adrErrors() {
   }
   return errors;
 }
+function adrList() {
+  if (pos.length !== 1 || Object.keys(flags).some(k => !['root','json'].includes(k)))
+    return die('usage: ctx adr list [--root project] [--json]');
+  if (CONFIG_ERROR) return die('project context configuration is invalid; inspect local configuration');
+  try {
+    if (!fs.statSync(ROOT).isDirectory()) throw new Error('root not directory');
+    const contextDir = safeLocalFile('context');
+    if (!fs.statSync(contextDir).isDirectory()) throw new Error('context not directory');
+    fs.readdirSync(contextDir, {withFileTypes:true});
+  } catch { return die('cannot inspect the project context directory'); }
+  const limit = 128, recordLimit = 2048, rowBytes = 1024;
+  const finish = (rows, seen, omittedLinksInConsideredRows, validationIssueCount, reason = null) => {
+    const omittedRecords = seen - rows.length;
+    const projectionComplete = !reason && omittedRecords === 0 && omittedLinksInConsideredRows === 0;
+    const ok = projectionComplete && validationIssueCount === 0;
+    const result = {command:'adr',operation:'list',ok,projectionComplete,inventoryComplete:null,recordsSeen:seen,returned:rows.length,omittedRecords,omittedLinksInConsideredRows,validationIssueCount,limits:{records:recordLimit,rows:limit,rowBytes},records:rows,...(reason ? {reason} : {}),exitCode:ok?0:1};
+    emit(result, () => {
+      for (const r of rows) console.log(`${r.id} — ${r.lifecycle ?? 'unknown'} (${r.lifecycleSource}) — ${r.owner}${r.supersedes.length ? ' — supersedes '+r.supersedes.join(', ') : ''}${r.supersededBy.length ? ' — superseded by '+r.supersededBy.join(', ') : ''}`);
+      console.log(`ADR list: ${rows.length}/${seen} records; malformed links in considered rows ${omittedLinksInConsideredRows}; ${validationIssueCount === null ? 'validation not run' : validationIssueCount+' existing validator diagnostic(s)'}${projectionComplete ? '' : '; incomplete projection'}${reason ? '; '+reason : ''}; exhaustive inventory not established`);
+    });
+    if (!ok) process.exit(1);
+  };
+  let records;
+  try { records = adrRecords(); } catch { return die('cannot read canonical ADR records; inspect local lint'); }
+  if (records.length > recordLimit) return finish([],records.length,0,null,'record-limit');
+  let validationIssueCount;
+  try { validationIssueCount = adrErrors().length; } catch { return die('cannot validate canonical ADR records; inspect local lint'); }
+  // Reuse the existing validator without exposing its raw diagnostics or body.
+  const rowOrder = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.page.rel < b.page.rel ? -1 : a.page.rel > b.page.rel ? 1 : 0;
+  let omittedLinks = 0; const rows = [];
+  for (const r of [...records].sort(rowOrder)) {
+    if (rows.length >= limit) break;
+    if (/[\x00-\x1f\x7f]/.test(r.page.rel)) continue;
+    const template = /\{\{/.test(r.body);
+    const declared = (r.body.match(/^Lifecycle:\s*(\S+)/m)||[])[1];
+    const lifecycle = template ? null : !declared ? 'accepted' : ['proposed','accepted','deprecated','superseded'].includes(declared) ? declared : null;
+    const links = (name) => {
+      if (template) return [];
+      const raw=(r.body.match(new RegExp(`^${name}:\\s*(.*)$`,'m'))||[])[1]||'';
+      if (!raw) return [];
+      const values=raw.split(',').map(s=>s.trim());
+      const ids=values.filter(s=>/^D-\d+$/.test(s)); omittedLinks+=values.length-ids.length;
+      return ids;
+    };
+    const row={id:r.id,owner:r.page.rel,lifecycle,lifecycleSource:template?'template-unvalidated':declared?'declared':'legacy-default',template,supersedes:links('Supersedes'),supersededBy:links('Superseded by')};
+    if (Buffer.byteLength(JSON.stringify(row)) <= rowBytes) rows.push(row);
+  }
+  return finish(rows,records.length,omittedLinks,validationIssueCount);
+}
 commands.adr = () => {
-  if (pos[0] !== 'split') die('usage: ctx adr split [--threshold LINES] [--json]');
+  if (pos[0] === 'list') return adrList();
+  if (pos[0] !== 'split') die('usage: ctx adr list [--json] | ctx adr split [--threshold LINES] [--json]');
   const threshold = flags.threshold === undefined ? CONFIG.maxPageLines : Number(flags.threshold);
   if (!Number.isSafeInteger(threshold) || threshold < 1) die('--threshold must be a positive integer');
   const file = checkedFile('context/decisions.md');
