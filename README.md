@@ -60,9 +60,11 @@ node ctxfolio/scripts/ctx.mjs install
 cd your-project && node <skill-dir>/scripts/ctx.mjs setup
 
 # 3 — work. The agent orients, routes, records, and hands off through files.
-node context/ctx.mjs brief src/auth/login.ts   # what to read for this task
-node context/ctx.mjs task start 03             # one unit at a time, enforced
+node context/ctx.mjs brief src/auth/login.ts   # illustrative path; use the actual task file
+node context/ctx.mjs task list                # inspect actual task IDs and states
 ```
+
+Choose your project’s actual, approved task ID and read its spec and acceptance checklist before starting it. Follow BUILD and HANDOFF in the [operation playbooks](references/operations.md) to verify, record evidence and leave the exact next step in your project’s `memory.md`; that cursor is not a second task ledger.
 
 Once the default setup choices are explicitly approved, tell your agent: *"Run `npx ctxfolio@3.8.0 setup` from this repository's root."* For a skill-only install, clone `https://github.com/AnshRoshan/ctxfolio` and run its installer. Setup is **idempotent and upgrade-safe** — re-run `setup` any time; filled content is never clobbered, and after updating the skill it upgrades the project in place.
 
