@@ -6,7 +6,7 @@ summary: The CLI, behavior suite, baseline/release probes and markdown layers â€
 tags: [map, structure, entry-points]
 covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs]
 related: [../architecture.md]
-updated: 2026-12-27
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -43,7 +43,7 @@ scripts/ctx.mjs       the entire CLI: args â†’ commands.{setup,init,task,lint,do
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)
 assets/               templates for every scaffolded file; *.template suffix stripped on copy
 tests/context-efficiency.mjs  developer-only matched synthetic footprint and routing probe
-examples/first-run.mjs       developer-only brownfield tour; reuses the fixture, see testing.md
+examples/first-run.mjs       offline brownfield tour: installer preview, setup preview, explicit fictional fixture apply; see testing.md
 tests/trust-interop.mjs       copied-CLI local transport and trust checks
 tests/run.mjs         self-test: sandbox() builds throwaway git repos, ctx() drives the copied CLI
 ```

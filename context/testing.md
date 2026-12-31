@@ -5,7 +5,7 @@ status: active
 summary: The self-test harness — how to run it, what it covers, and the rule that makes it the contract
 tags: [tests, quality]
 covers: [tests/**, examples/first-run.mjs]
-updated: 2026-12-27
+updated: 2026-12-30
 ---
 
 # Testing
@@ -26,7 +26,7 @@ updated: 2026-12-27
 
 - The portable Node/OS matrix additionally runs the focused features22-29 and trust-interop suites. Native file link privilege is platform-dependent; tests exercise junctions on Windows when file symlinks cannot be created.
 - The independent [synthetic efficiency harness](../docs/context-efficiency-benchmark.md) asserts deterministic routing, observed bytes and read/write boundaries in fictional projects; its separate CI job has no provider calls or measured model-token, cost, or answer-quality claims. 2026-12-30 fixed-source benchmark regression, exact base a2fc3efa2652bac1730b2b4b83c076872abbd60e, Linux Node 24.24.0: the default standard synthetic efficiency run exited 0. Original path/kind/size/hash checks passed at setup, index and derived rebuild; tiny 5,669 B and medium 119,697 B original denominators stayed constant. Added generated files are allowed; four in-memory negative records (size change, equal-size rewrite, deletion, link replacement) are rejected. The runtime is unchanged at 351,121 B (SHA-256 9413b79d4aac3a752349c46a173dcf99551cb60ead694bb2b849eefeff5c078e). This is test-only local fixture evidence, not hosted matrix, measured model usage, or physical-disk savings.
-- The developer-only [brownfield first-run tour](../docs/brownfield-first-run.md) reuses that fixture and runs `node examples/first-run.mjs` against the real locally installed/copied CLI. It asserts preserved authored files, ignored toy paths, measured storage, equal-limit handoff routes, five-owner pressure tradeoff, the recovered cursor and actual stale/failing/restored test boundary. The existing efficiency job runs it offline; no model, cost or answer-quality claim.
+- The developer-only [brownfield first-run tour](../docs/brownfield-first-run.md) reuses that fixture and runs `node examples/first-run.mjs` against the real locally installed/copied CLI. It asserts preserved authored files, ignored toy paths, measured storage, equal-limit handoff routes, five-owner pressure tradeoff, the recovered cursor and actual stale/failing/restored test boundary. The existing efficiency job runs it offline; no model, cost or answer-quality claim. On 2026-12-30, the local Linux Node 24 first-run JSON tour on reviewed base `14cb96733bf4cf9ee623719b23976fb3a42adbf1` with the added preflight exited 0. Before the first scaffold write, the tour drove the installed CLI’s inventory with the same lite/pointer selection as the later apply: `preserve-owner`, zero writes, review required, not apply-ready, unchanged non-Git file/link snapshot and no new context directory. Installed/project CLI bytes matched, 12 authored files and idempotence checks passed; artificial boundary exits remained 0 → 1 → 0. Fictional adoption evidence only, not approval/audit of a real repository or hosted CI.
 
 ## Must be covered
 

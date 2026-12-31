@@ -161,7 +161,24 @@ try {
   const uninitialized = json(['storage'], 1, installedCli);
   assert.equal(uninitialized.complete, false);
   assert.ok(uninitialized.issues.missingContext > 0, 'Uninitialized inventory must not claim completeness');
-  call(['setup', '--lite', '--portable-pointers'], 0, installedCli);
+  const setupArgs = ['setup', '--lite', '--portable-pointers'];
+  const beforePreflight = snapshot(project);
+  const plan = json([...setupArgs, '--dry-run'], 0, installedCli);
+  const setupPreflight = {
+    mode: plan.mode, inventoryComplete: plan.inventoryComplete, writesPerformed: plan.writesPerformed,
+    reviewRequired: plan.reviewRequired, applyReady: plan.applyReady,
+    tier: plan.scaffold.tier, resourceMode: plan.scaffold.resourceMode,
+    instructions: plan.roles.find((r) => r.role === 'shared-instructions')?.suggestion,
+  };
+  assert.deepEqual(setupPreflight, {
+    mode: 'dry-run', inventoryComplete: true, writesPerformed: 0,
+    reviewRequired: true, applyReady: false, tier: 'lite', resourceMode: 'pointer',
+    instructions: 'preserve-owner',
+  });
+  assert.deepEqual(snapshot(project), beforePreflight, 'Preflight changed fictional non-Git file/link state');
+  assert.equal(fs.existsSync(path.join(project, 'context')), false, 'Preflight created context before explicit fixture setup');
+  // The fiction is scripted to apply separately; the inventory does not authorize it.
+  call(setupArgs, 0, installedCli);
   assert.equal(sha(fs.readFileSync(installedCli)), sha(fs.readFileSync(copiedCli)), 'Project CLI bytes differ');
   preserve(original, snapshot(project), new Set(['.gitignore']));
   assert.ok(read('.gitignore').toString().startsWith(originalIgnore), 'Pre-existing ignore rule was lost');
@@ -196,7 +213,7 @@ try {
   assert.equal(git('status', '--porcelain'), '', 'Unexpected working-tree changes after first session');
   // Re-run setup on already-authored context. The source and filled pages remain intact.
   const ownedBefore = snapshot(project);
-  call(['setup', '--lite', '--portable-pointers'], 0, installedCli);
+  call(setupArgs, 0, installedCli);
   preserve(ownedBefore, snapshot(project), new Set(['context/index.md']));
   preserve(original, snapshot(project), new Set(['.gitignore']));
   assert.equal(git('status', '--porcelain'), '', 'Re-running setup changed committed fixture files');
@@ -286,6 +303,7 @@ try {
     demo: 'offline fictional brownfield ledger and dispatch',
     cliSha256: sha(fs.readFileSync(copiedCli)),
     install: { shippedLocalFiles: manifest.files.length, installedCliMatchesProject: true, dryRunWroteNothing: true, noGlobalInstall: true },
+    setupPreflight,
     scaffold: { originalFilesPreserved: Object.keys(original).length - 1, originalIgnorePrefixPreserved: true, sourceRevision, contextRevision, tier: config.scaffoldTier, resourceMode: config.resourceMode, portablePointersRequested: true, idempotentOnCommittedFiles: true, ignoredPaths: ignored, optionalGeneratedViewsIgnoredInFixture: true },
     storage: { beforeScaffold: storageSummary(uninitialized), beforeDerived: storageSummary(storageBefore), afterDerived: storageSummary(storageAfter), searchScoring: cachedSearch.scoringSource },
     equalLimitHandoffs: modes,
@@ -300,6 +318,7 @@ try {
   else {
     console.log('Ctxfolio: fictional brownfield first run (local CLI, no model/network)');
     console.log(`Install/scaffold: ${manifest.files.length} shipped files; identical installed/project CLI; ${result.scaffold.originalFilesPreserved} authored files preserved and existing ignore rule retained.`);
+    console.log(`Setup preflight: ${setupPreflight.instructions}; ${setupPreflight.writesPerformed} writes; review required=${setupPreflight.reviewRequired}; apply ready=${setupPreflight.applyReady}. Fictional apply scripted separately.`);
     console.log('Actual Git-ignored toy paths: ' + ignored.join(', '));
     console.log(`Storage: pre-setup incomplete; managed before derived ${storageBefore.total.bytes} B; after ${storageAfter.total.bytes} B; derived ${storageAfter.categories.derived.bytes} / ${storageAfter.derived.maxDerivedBytes} B. Installed project runtime ${storageAfter.categories.runtime.bytes} B.`);
     for (const [name, mode] of Object.entries(modes)) console.log(`${name}: ${mode.matchedRequiredOwners.length}/${requiredOwners.length} required owners, ${mode.serializedStdoutUtf8Bytes} UTF-8 output bytes, ${mode.verificationRequired.length} selected page(s) need verification.`);
