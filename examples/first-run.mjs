@@ -348,6 +348,21 @@ try {
   const review = json(['brief', ...crossTask.inputs, '--profile', 'guided', '--budget', '6000', '--limit', '4']);
   assert.ok(review.pages.some((row) => row.page === owner('dispatch') && row.verificationRequired && row.warnings.some((warning) => /STALE|changed/i.test(warning))));
   assert.equal(review.ok, false);
+  // Two sequential, read-only receipts are review pointers, not evidence of verification.
+  const reviewer = path.join(repo, 'examples', 'after-task-review.mjs');
+  const afterTaskArgs = [reviewer, '--root', project, '--since', contextRevision];
+  const afterTask = JSON.parse(run(project, process.execPath, afterTaskArgs).stdout);
+  const plainDigest = json(['capture', 'digest', '--since', contextRevision]);
+  assert.equal(afterTask.digestHash, plainDigest.record.hash);
+  assert.equal(afterTask.base, contextRevision);
+  assert.deepEqual(afterTask.paths.map(f => f.path), [changedFile]);
+  assert.equal(afterTask.paths[0].sha256, sha(read(changedFile)));
+  assert.deepEqual(afterTask.paths[0].candidateOwners, [{ page: owner('dispatch'), pageChanged: false }]);
+  assert.equal(afterTask.omittedPaths, 0);
+  assert.ok(!JSON.stringify(afterTask).includes('return ledger_1'));
+  assert.equal(fs.existsSync(path.join(project, 'context', 'inbox')), false);
+  run(project, process.execPath, [...afterTaskArgs, '--write'], 'nonzero');
+  run(project, process.execPath, [reviewer, '--root', project, '--since', 'f'.repeat(40)], 'nonzero');
   const brokenCheck = run(project, process.execPath, ['tests/dispatch-check.mjs'], 'nonzero').status;
   assert.deepEqual(snapshot(project), changedState, 'Stale detection or failing check wrote files');
   put(project, changedFile, originalDispatch);
@@ -356,6 +371,23 @@ try {
   preserve(handoffState, snapshot(project));
   assert.ok(!json(['stale']).items.some((row) => row.page === owner('dispatch')), 'Restored fixture still reports the deliberate stale boundary');
 
+  // Exercise bounded output and excluded names on additional fictional input only.
+  const extraReviewFiles = [...Array.from({ length: 15 }, (_, i) => 'a' + i + '.js'), 'context/agents/private-note.txt'];
+  const extraOwners = Array.from({ length: 5 }, (_, i) => 'context/review-owner-' + i + '.md');
+  for (const f of extraReviewFiles) put(project, f, 'Fictional review input only.');
+  for (const f of extraOwners) put(project, f, '---\ntitle: Review owner\ntype: guide\nstatus: active\nsummary: Toy ownership.\nupdated: 2026-10-21\ncovers: [a0.js]\n---\n\n## TL;DR\nFake page body.\n');
+  const extraState = snapshot(project);
+  const bounded = JSON.parse(run(project, process.execPath, afterTaskArgs).stdout);
+  assert.equal(bounded.paths.length, 12);
+  assert.equal(bounded.omittedPaths, extraReviewFiles.length - 1 + extraOwners.length - 12);
+  assert.equal(bounded.excludedPaths, 1);
+  const manyOwners = bounded.paths.find(f => f.path === 'a0.js');
+  assert.equal(manyOwners.candidateOwners.length, 4);
+  assert.equal(manyOwners.omittedOwners, 1);
+  assert.ok(!JSON.stringify(bounded).includes('private-note'));
+  assert.deepEqual(snapshot(project), extraState, 'Bounded after-task review wrote fixture files');
+  for (const f of [...extraReviewFiles, ...extraOwners]) fs.unlinkSync(path.join(project, f));
+  assert.equal(git('status', '--porcelain'), '');
   const result = {
     demo: 'offline fictional brownfield ledger and dispatch',
     cliSha256: sha(fs.readFileSync(copiedCli)),
@@ -367,6 +399,7 @@ try {
     coveragePressure: { expectedOwners: pressureOwners, ...pressure },
     secondSession: { cursorPath: second.resumeCursor.path, lastCommittedMemory: second.resumeCursor.lastCommittedMemory, headLag: second.resumeCursor.headLag, pendingPaths: second.resumeCursor.pendingPaths, nextStep, noConversationReused: true },
     staleBoundary: { changedFile, staleOwners: stale.items, outstandingReview: impact.pages.filter((row) => !row.updated), changedRouteReady: review.ok, originalCheckExit: initialCheck, firstSessionCheckExit: passingCheck, deliberatelyBrokenCheckExit: brokenCheck, restoredCheckExit: restoredCheck, originalSourceRestored: true, noAutoStamp: true },
+    afterTaskReview: afterTask,
     readOnlyChecksPassed: true, modelsInvoked: 0,
     limitations: 'Synthetic local fixture, not an agent/model benchmark. Matched owner coverage is routing evidence, not answer correctness. Page estimates use characters/4, not model tokenization or full prompt usage. UTF-8 stdout bytes are measured text size, not token or cost savings. Storage covers only declared managed logical files, not entire repo/disk allocation or global installation. Inferred pages remain unverified.',
   };

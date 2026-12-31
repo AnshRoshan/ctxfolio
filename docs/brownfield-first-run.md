@@ -118,4 +118,18 @@ The preflight prints its report rather than creating a report file. For a readab
 - Start with the role list (`roles` in JSON). For example, independently authored `AGENTS.md` and `CLAUDE.md` can give `shared-instructions: review-candidates`. The planner found alternatives; it did not compare their contents or establish a conflict. Review the candidates yourself before choosing a canonical owner.
 - If the preview fails (nonzero exit), read the JSON `diagnostics` or `error`; human-readable path diagnostics begin with `REVIEW`. Leave the reported paths unchanged and stop for review. A failed inventory is not a reason to remove `--dry-run` or to proceed with setup.
 
+### Review the changed paths after a task
+
+From a **Ctxfolio source checkout**, aim the reviewer at an existing, trusted local Git project. Supply the full commit from just before the task, or `HEAD` for uncommitted changes only:
+
+```sh
+node examples/after-task-review.mjs --root /path/to/project --since HEAD
+```
+
+Start with a row's path, observed state and SHA-256 (null for deletions). Its candidate owners are ordinary pages whose declared coverage matched that path in the separate impact report. For example, the tour's changed `src/dispatch.js` points at `context/codebase/modules/dispatch.md`; inspect the change and decide whether the page needs a correction. A touched page is **not** a verified page, and an empty list is not proof that no owner exists. The review cannot assign shared working-tree changes to a particular task or contributor. It does not run tests.
+
+Output lists at most 12 paths and four candidates per path. Check the omitted counts; excluded path names and page bodies are not printed. Each CLI receipt is capped at 256 KiB with a 15-second timeout; if either command fails the helper emits no report. These are display and receipt limits, not a bound on the underlying Git scan or hashing work. The two read-only observations are sequential, not an atomic snapshot.
+
+The helper does not file, approve or promote anything. If you choose to retain evidence, inspect the full `ctx capture digest --since <same-full-base> --json` locally; the helper's display filters are **not** the inbox's retention policy. Only after deciding what may be stored, request that digest with `--write` and compare the returned full hash to the review's `digestHash`. If it differs, review the new snapshot. Human approval of the exact hash and promotion to a new inferred draft are separate existing steps; neither edits or verifies the existing owner page. No transcript is needed. The helper is not installed by the npm or skill package.
+
 See [CLI reference](../references/ctx-cli.md), [declared guidance modes](../references/context-routing.md#declared-guidance-modes--same-sources-different-handoff), and the [safety boundaries](../references/safety-permissions.md).
