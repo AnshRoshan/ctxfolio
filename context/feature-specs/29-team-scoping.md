@@ -76,6 +76,6 @@ Focused disposable-repository checks in `node tests/features22-29.mjs federation
 
 - 2026-12-27 integrated bounded-router scoped review: Catalog compaction only affects the existing caller project writer; no foreign scope/cache rebuild, federation/member behavior, declared root or cursor logic change. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Team, cursor and federation help exits without interpreting project declarations or selecting a member. Ordinary declared-agent cursor, owner, member/root configuration and read-only scoped query checks remain unchanged. Usage is not authorization or a scoped query. Historical verification/confidence records are unchanged.
+Team, cursor and federation help exits without interpreting project declarations or selecting a member. Ordinary declared-agent cursor, owner, member/root configuration and read-only scoped query checks remain unchanged. Usage is not authorization or a scoped query. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: No declared-agent/member/root/cursor or federation projection change. Legacy combined federated symbol brief retains its old caller projection/cap; explicit native lookup imports no foreign root and broadens no scoped read.

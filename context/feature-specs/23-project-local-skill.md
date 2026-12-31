@@ -65,6 +65,6 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 
 - 2026-12-27 integrated bounded-router scoped review: The portable runtime stays self-contained; bounded generated catalog is not a shared-runtime migration. Installed runtime byte overhead remains distinct from scoped fixture reductions. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Init/setup/install help exits before project-skill publication. Ordinary canonical skill template, tier-independent destinations, adapterTargets, native layout and preservation remain unchanged. No live host discovery is established by help. Historical verification/confidence records are unchanged.
+Init/setup/install help exits before project-skill publication. Ordinary canonical skill template, tier-independent destinations, adapterTargets, native layout and preservation remain unchanged. No live host discovery is established by help. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Project-skill template, canonical per-tier destination, adapters/native layout and user-authored preservation remain unchanged. The copied-CLI search fixture is not native/global loader installation or discovery.

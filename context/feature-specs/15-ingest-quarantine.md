@@ -78,6 +78,6 @@ updated: 2026-12-30
 
 - 2026-12-27 integrated bounded-router scoped review: Catalog compaction does not introduce raw-body ingestion, acknowledgement, quarantine or source-propagation behavior. Existing derived-write bounds and canonical owners remain. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Explicit help is a non-operation, not raw evidence review or permission. The ordinary raw metadata observation, hash-bound acknowledgment, ingestion, stamp and propagation checks remain unchanged. No new trust or historical validation is asserted. Historical verification/confidence records are unchanged.
+Explicit help is a non-operation, not raw evidence review or permission. The ordinary raw metadata observation, hash-bound acknowledgment, ingestion, stamp and propagation checks remain unchanged. No new trust or historical validation is asserted. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Direct search ranks previously imported metadata without reopening delegated or raw source bytes, acknowledging, ingesting or promoting a claim. The ordinary quarantine, hash-bound acknowledgment and propagation gates are unchanged; a matching symbol does not grant trust.

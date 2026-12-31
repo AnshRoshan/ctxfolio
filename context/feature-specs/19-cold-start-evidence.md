@@ -79,6 +79,6 @@ confidence: inferred
 
 - 2026-12-27 integrated bounded-router scoped review: Paired fictional logical-byte and routing estimates are not a fresh-reader grading trial, physical disk outcome, measured model input or billing evidence; historical experiment artifacts remain unchanged. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Evalpack hash/protocol and retained reader/grader artifacts remain unchanged; help executes no experiment. No new model answer, grade, token usage, cold-start result or reclassification of the historical record is claimed. Historical verification/confidence records are unchanged.
+Evalpack hash/protocol and retained reader/grader artifacts remain unchanged; help executes no experiment. No new model answer, grade, token usage, cold-start result or reclassification of the historical record is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing evalpack hash/protocol and retained reader/grader artifacts, grades and unknown usage remain unchanged. Explicit symbol ranking uses no model and creates no cold-start evidence or grade.

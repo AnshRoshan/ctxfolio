@@ -69,6 +69,6 @@ confidence: inferred
 
 - 2026-12-27 integrated bounded-router scoped review: Frozen evaluator fixture, gates and default ranking are unchanged by the index optimization; actual generated-page sizes can influence estimated read cost, not answer-quality evidence. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged.
+Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing eval fixture, thresholds, briefData, metrics, read estimates and exit gates are unchanged. The 21-row imported-index lookup fixture is not a frozen evaluation score, answer-quality result or cost observation.

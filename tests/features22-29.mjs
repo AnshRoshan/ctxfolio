@@ -37,6 +37,125 @@ test('25 check one JSON host neutral and read only',root=>{init(root,'--lite');p
 test('25 check reports failures and rejects repair flags',root=>{init(root);page(root,'bad');fs.writeFileSync(path.join(root,'context/bad.md'),'bad metadata');const r=json(root,['check','--gates','lint']);assert.notEqual(r.code,0);assert.equal(r.data.summary.failed,1);assert.equal(r.data.errors[0].gate,'lint');assert.notEqual(call(root,['check','--fix']).code,0);assert.notEqual(call(root,['check','--gates','shell']).code,0);});
 test('26 ctags import expands brief without source parser',root=>{fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({name:'fixture'}));init(root);fs.mkdirSync(path.join(root,'src'));fs.writeFileSync(path.join(root,'src/auth.ts'),'function unrelatedSource() {}');page(root,'authentication','Session contract.','src/auth.ts');fs.writeFileSync(path.join(root,'tags.jsonl'),JSON.stringify({_type:'tag',name:'LoginHandler',path:'src/auth.ts',line:3,kind:'function'})+'\n');let r=json(root,['symbols','import','--from','tags.jsonl','--format','ctags','--project-files']);assert.equal(r.code,0,r.out);r=json(root,['brief','LoginHandler','--symbols']);assert.equal(r.data.symbols[0].file,'src/auth.ts');assert(r.data.pages.some(p=>p.page==='context/authentication.md'));});
 test('26 graphify import and unsafe paths refused',root=>{init(root);fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'Charge',source_file:'src/charge.ts',line:7,type:'function'}]}));assert.equal(json(root,['symbols','import','--from','graph.json','--format','graphify']).data.imported,1);assert.equal(json(root,['symbols','search','Charge']).data.symbols[0].line,7);const before=fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8');fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'bad',source_file:'../outside.ts'}]}));assert.notEqual(call(root,['symbols','import','--from','graph.json','--format','graphify']).code,0);assert.equal(fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8'),before);assert.notEqual(call(root,['symbols','import','--from','.env','--format','ctags']).code,0);});
+test('26 explicit delegated search ranks exact hits and reports cap without changing shared routing',root=>{
+  init(root,'--lite');
+  const empty=()=>({indexState:'present',matchCount:0,limit:20,truncated:false});
+  const lookup=(name)=>json(root,['symbols','search',name]).data;
+  const missing=lookup('FetchResult');
+  assert.deepEqual(missing.lookup,{...empty(),indexState:'missing'});
+  assert.deepEqual(missing.symbols,[]);
+  assert(call(root,['symbols','search','FetchResult']).out.includes('no imported index'));
+  fs.mkdirSync(path.join(root,'src'));
+  fs.writeFileSync(path.join(root,'src/canonical.js'),'function FetchResult() {}');
+  fs.writeFileSync(path.join(root,'src/alternate.js'),'// fictional alternate declarations');
+  page(root,'canonical-owner','Owns canonical response body.','src/canonical.js');
+  page(root,'alternate-owner','Owns auxiliary response body.','src/alternate.js');
+  const record=(name,file,line,kind='function')=>({_type:'tag',name,path:file,line,kind});
+  const source=path.join(root,'tags.jsonl'), cache=path.join(root,'context/.symbols.json');
+  const importRows=(rows)=>{
+    fs.writeFileSync(source,rows.map(row=>JSON.stringify(row)).join('\n')+(rows.length?'\n':''));
+    const result=json(root,['symbols','import','--format','ctags','--from','tags.jsonl']);
+    assert.equal(result.code,0,result.out);
+    return result.data.imported;
+  };
+  const exact=record('FetchResult','src/canonical.js',1);
+  const alternate=Array.from({length:20},(_,i)=>record('A'+String(i).padStart(2,'0')+'FetchResult','src/alternate.js',i+1));
+  assert.equal(importRows([...alternate,exact]),21);
+  const search=lookup('FETCHRESULT');
+  assert.deepEqual(search.lookup,{indexState:'present',matchCount:21,limit:20,truncated:true});
+  assert.equal(search.symbols.length,20);
+  assert.deepEqual(search.symbols[0],{name:'FetchResult',file:'src/canonical.js',line:1,kind:'function'});
+  assert.equal(search.symbols.at(-1).name,'A18FetchResult');
+  assert(call(root,['symbols','search','FetchResult']).out.includes('truncated at 20'));
+  const before=fs.readFileSync(cache,'utf8'), stamp=fs.statSync(cache).mtimeMs;
+  // Search ranking must not change the existing route, versioned packet,
+  // or MCP brief payload contracts. The old match cap intentionally remains
+  // here until a separate owner-ranking review changes routing.
+  const brief=json(root,['brief','FetchResult','--symbols','--limit','1']).data;
+  assert.equal(brief.symbols.length,20);
+  assert.equal(brief.symbols[0].name,'A00FetchResult');
+  assert(!brief.symbols.some(row=>row.name==='FetchResult'));
+  assert(!('symbolLookup' in brief));
+  assert.deepEqual(brief.pages.map(row=>row.page),['context/alternate-owner.md']);
+  const compact=json(root,['brief','FetchResult','--symbols','--profile','compact','--limit','1']).data;
+  assert.deepEqual(compact.symbols,brief.symbols);assert(!('symbolLookup' in compact));
+  assert(!compact.handoff.text.includes('Delegated symbol lookup:'));
+  const direct=json(root,['brief','src/canonical.js','--limit','1']).data;
+  assert.deepEqual(direct.pages.map(r=>r.page),['context/canonical-owner.md']);
+  assert(!('symbolLookup' in direct));
+  const packet=json(root,['packet','FetchResult','--packet-version','1','--profile','compact','--symbols','--limit','1']).data;
+  assert.equal(packet.schemaVersion,1);
+  assert.deepEqual(packet.owners.map(row=>row.path),['context/alternate-owner.md']);
+  assert(!('symbolLookup' in packet)&&!('symbolLookup' in packet.route));
+  const standard=json(root,['brief','FetchResult','--symbols','--profile','standard','--limit','1','--budget','6000']).data;
+  delete standard.profile;
+  const requests=[
+    {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'test',version:'1'}}},
+    {jsonrpc:'2.0',method:'notifications/initialized'},
+    {jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'brief',arguments:{query:'FetchResult',symbols:true,limit:1}}},
+    {jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'packet',arguments:{query:'FetchResult',symbols:true,profile:'compact',version:1,limit:1}}},
+  ];
+  const exchange=call(root,['mcp','--packets'],requests.map(r=>JSON.stringify(r)).join('\n')+'\n');
+  assert.equal(exchange.code,0,exchange.out);
+  const replies=exchange.out.trim().split('\n').map(JSON.parse);
+  const result=id=>{
+    const reply=replies.find(row=>row.id===id);
+    assert.equal(reply.result.isError,false);
+    return JSON.parse(reply.result.content[0].text);
+  };
+  assert.deepEqual(result(2),standard);
+  assert.deepEqual(result(3),packet);
+  assert.equal(fs.readFileSync(cache,'utf8'),before);assert.equal(fs.statSync(cache).mtimeMs,stamp);
+  // The separately imported source does not become a freshness check or a
+  // source of automatic updates simply because a query matches a row.
+  fs.writeFileSync(source,'');
+  assert.deepEqual(lookup('FETCHRESULT'),search);
+  assert.equal(fs.readFileSync(cache,'utf8'),before);
+  assert.deepEqual(lookup('Unmatched').lookup,empty());
+  // Preserve the pre-existing legacy combined federation caller hit set.
+  federationRepo(path.join(root,'member'),'Fictional member evidence.');
+  federationMembers(root,[['member','member']]);
+  const legacy=json(root,['brief','FetchResult','--federate','--symbols','--limit','1']);
+  assert.equal(legacy.code,0,legacy.out);
+  assert.equal(legacy.data.symbols.length,20);
+  assert.equal(legacy.data.symbols[0].name,'A00FetchResult');
+  assert(!legacy.data.symbols.some(row=>row.name==='FetchResult'));
+  assert(!('symbolLookup' in legacy.data));
+  const tied=[
+    record('FetchResult','src/canonical.js',2,'function'),
+    record('FetchResult','src/canonical.js',2,'class'),
+    record('FetchResult','src/alternate.js',1),
+    record('fetchresult','src/canonical.js',1),
+    record('FetchResultTail','src/alternate.js',2),
+    record('EarlierFetchResult','src/alternate.js',3),
+  ];
+  assert.equal(importRows(tied),tied.length);
+  const ranked=lookup('fetchresult');
+  assert.deepEqual(ranked.symbols.map(r=>[r.name,r.file,r.line,r.kind]),[
+    ['FetchResult','src/alternate.js',1,'function'],
+    ['FetchResult','src/canonical.js',2,'class'],
+    ['FetchResult','src/canonical.js',2,'function'],
+    ['fetchresult','src/canonical.js',1,'function'],
+    ['FetchResultTail','src/alternate.js',2,'function'],
+    ['EarlierFetchResult','src/alternate.js',3,'function'],
+  ]);
+  assert.deepEqual(ranked.lookup,{indexState:'present',matchCount:6,limit:20,truncated:false});
+  assert.equal(importRows(tied.slice().reverse()),tied.length);
+  assert.deepEqual(lookup('fetchresult'),ranked,'input order changed deterministic tied results');
+  // Keep the established locale-dependent lowercasing rather than
+  // promising full Unicode case folding or cross-locale equivalence.
+  const localeRows=['I','İ','i','ı'].map((name,i)=>record(name,'src/alternate.js',i+1));
+  assert.equal(importRows(localeRows),4);
+  const folded='I'.toLocaleLowerCase(), matches=localeRows.filter(row=>row.name.toLocaleLowerCase().includes(folded));
+  const local=lookup('I');
+  assert.deepEqual(local.symbols.map(row=>row.name).sort(),matches.map(row=>row.name).sort());
+  assert.equal(local.lookup.matchCount,matches.length);
+  const firstExact=local.symbols.findIndex(row=>row.name.toLocaleLowerCase()===folded);
+  assert.equal(firstExact,0);
+  assert.equal(importRows([]),0);
+  assert.deepEqual(lookup('FetchResult').lookup,empty());
+  assert.deepEqual(lookup('FetchResult').symbols,[]);
+});
 test('27 deterministic explicit rebuild and readonly stale fallback',root=>{init(root);page(root,'auth','Authentication sessions.');let r=json(root,['search','rebuild']);assert.equal(r.code,0,r.out);const f=path.join(root,'context/.search-index.json');const bytes=fs.readFileSync(f,'utf8');const before=fs.statSync(f).mtimeMs;assert.equal(json(root,['search','Authentication']).data.source,'derived');assert.equal(fs.statSync(f).mtimeMs,before);assert.equal(json(root,['search','rebuild']).data.fingerprint,r.data.fingerprint);assert.equal(fs.readFileSync(f,'utf8'),bytes);page(root,'auth','Authentication changed.');r=json(root,['search','changed']);assert(r.data.source.includes('stale'));assert.equal(fs.readFileSync(f,'utf8'),bytes);});
 test('27 incomplete or damaged search cache never hides canonical knowledge', root => {
   init(root, '--lite');

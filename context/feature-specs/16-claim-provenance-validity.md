@@ -81,6 +81,6 @@ updated: 2026-12-30
 
 - 2026-12-27 integrated bounded-router scoped review: Smaller generated orientation has no provenance or freshness authority; existing verification warnings remain on selected source pointers and no confidence is promoted. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Early help/version exits cannot invoke stamp or declare verification. Ordinary actor/date/validity rules, main reachability, dirty/anonymous snapshot handling and brief/lint provenance remain unchanged; help does not establish authority. Historical verification/confidence records are unchanged.
+Early help/version exits cannot invoke stamp or declare verification. Ordinary actor/date/validity rules, main reachability, dirty/anonymous snapshot handling and brief/lint provenance remain unchanged; help does not establish authority. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Lookup presence/count/truncation are imported-row observations; the fixture edits delegated input while index bytes and search still use the existing import. No refresh of source hash, verifier/actor/validity, confidence, stamp or ordinary brief/lint provenance occurs.

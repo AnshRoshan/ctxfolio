@@ -72,6 +72,6 @@ The original completion evidence below remains historical; the storage refinemen
 
 - 2026-12-27 isolated bounded-router source review (#41): the generated block checks its prospective small-wiki orientation and UTF-8 ceiling, retains the established flat display when it fits, uses complete bounded hierarchical links when available, and otherwise explicitly omits the full flat list with canonical search/brief guidance. No additional persisted view, deletion, authored truncation, search/ranking or cache-schema change. Paired local measurements and focused tests are recorded in [testing](../testing.md#verification-evidence); not hosted/release verification. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help exits before ordinary root/config/cache access or query/rebuild/index writers. Ordinary schema2, canonical scoring/fallback, explicit rebuild and storage safeguards remain unchanged. No speed or footprint improvement is claimed. Historical verification/confidence records are unchanged.
+Help exits before ordinary root/config/cache access or query/rebuild/index writers. Ordinary schema2, canonical scoring/fallback, explicit rebuild and storage safeguards remain unchanged. No speed or footprint improvement is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit symbol lookup sorts existing validated schema1 rows in memory; no cache write or automatic refresh. Existing canonical search schema2 scores/fallback, generated hierarchy/index thresholds and storage safeguards remain unchanged. No speed or footprint reduction claim.
