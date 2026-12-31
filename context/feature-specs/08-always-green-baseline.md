@@ -6,7 +6,7 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-12-30
+updated: 2026-12-31
 confidence: unverified
 ---
 
@@ -137,3 +137,4 @@ The offline synthetic efficiency gate checks byte attribution as a partition of 
 The existing six OS/Node jobs still invoke tests/run.mjs with two additive help cases; matrix, failure/skip policies, strict lint/stale/facts, Doctor, version/tag and release workflows are unchanged. Local checks do not substitute for exact hosted main verification. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The existing functional harness adds one synthetic explicit-ranking/count/missing/empty/locale-tie and legacy-route-parity case. The six-job matrix, strict/facts/Doctor/version/release gates and failure policies remain unchanged. Scoped ADR list review: Two Feature20 list cases are added in the existing batch harness invoked by the existing six OS/Node jobs. Prior help and explicit-symbol operation contracts remain; strict/facts/Doctor/version/release gates and CI are unchanged. Local results are not hosted verification. Scoped Quick Start review (2026-12-31): the README lists actual task IDs and states rather than starting an illustrative numeric task. The reviewed source and read-only listing established that placeholders are not real IDs and a sample numeric ID can be completed. The example links the actual procedure; no task state, runtime, install command or CI gate changed.
 
 The added ADR cases use the existing disposable copied-CLI harness and do not replace the hosted matrix or negative baseline checks. Neither CI configuration nor its assertions changed.
+- 2026-12-31 scoped package-documentation review: the new optional development check fails on absent local entry-document targets and never silently tolerates missing package files. Explicit staging requires an operator-verified public source release and a locally consistent tag/package mapping. It is not wired into the always-green CI workflow or any release automation; the existing matrix, negative gates, package allowlist and published-release assertions are unchanged. See [verification record](../testing.md#verification-evidence).

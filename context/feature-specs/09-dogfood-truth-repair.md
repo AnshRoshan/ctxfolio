@@ -6,7 +6,7 @@ summary: Repair remaining live claims and pointers against current source and pu
 tags: [truth, dogfood, docs]
 covers: [README.md, INSTALL.md, docs/**, web/**, references/ctx-cli.md, tests/check-truth.mjs, package.json, .github/workflows/ci.yml]
 related: [../testing.md, ../overview.md, ../ownership.md, ./08-always-green-baseline.md]
-updated: 2026-12-30
+updated: 2026-12-31
 confidence: unverified
 
 verified_at: 4939e19fa97b1c89daa3c683b92f5ff46552c47b
@@ -149,11 +149,11 @@ The [packet host guide](../../docs/packet-host-adoption.md#check-delegated-symbo
 - 2026-12-27 literal-owner selection scoped review: The CLI reference now points to an explicit local option with declared-cover rather than semantic claims; the synthetic route tradeoff uses estimated page reads and actual fixture serialization only. No live website, install/version, publication or model savings claim is modified. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 brownfield preflight scoped source review: The installer/skill/CLI reference and walkthrough now describe the new checkout-only metadata preflight before actual setup, label profile-dependent destinations as conditional and avoid claiming content reconciliation or an apply guarantee. Historical fictional tour measurements, website and release facts remain unchanged. Historical confidence and verification records remain unchanged.
-
 - 2026-12-30 scoped beginner report review: The brownfield walkthrough now explains reading the existing human or JSON inventory, the completion/no-write fields versus mandatory review, independently authored owner candidates versus content conflicts, and nonzero diagnostic/error output. These explanations match the current setup inventory renderer and synthetic fixtures; no command example, runtime, permission, release or gate behavior changed. This is a documentation source review, not a new tutorial, CLI-suite or deployment result. Historical confidence and verification records are unchanged.
 
 ## Scoped CLI usage documentation reviews (2026-12-30)
 
 - [Human docs entry](../../docs/README.md) now qualifies command help to reviewed source containing the change, explains human overview versus an actual operation, and does not infer older package compatibility. No website, install command, historical verification or release assertion changed. The additional explicit-symbol usage note labels current reviewed source only, describes imported-row lookup/count/cap and human output, and distinguishes unchanged legacy routing; no source freshness, owner-ranking, published version or coverage improvement is asserted. The ADR list usage is qualified to reviewed current source, explicitly distinguishes bounded projection from unknown exhaustive inventory, existing validator counts from authority, and list from split/check. It makes no historical, package or release claim. Scoped Quick Start review (2026-12-31): the README no longer starts an arbitrary sample task ID and the human docs entry links the existing BUILD/HANDOFF and cursor procedures. Current-source help guidance remains as already reviewed; no older package behavior, task state or historical verification claim changed.
-
 The decision command reference distinguishes requested local validation from semantic approval, documents unknown inventory and warns that older package bytes can lack the command. The fixture counts describe local runs only.
+
+- 2026-12-31 scoped package-docs review: the [candidate check runbook](../../docs/runbooks/package-doc-links.md) distinguishes source links from actual archive members, requires explicit release-owner confirmation of an already public source revision and limits checks to supported inline relative file links before separate staged documentation can link to it, and does not imply a successful release or external link verification. No source-only evidence or website assets are added to the package; the original package README/INSTALL and historical verification claims are unchanged.
