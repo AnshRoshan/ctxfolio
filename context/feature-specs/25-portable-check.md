@@ -65,6 +65,6 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 
 - 2026-12-27 integrated bounded-router scoped review: Read-only check gate, JSON/failure semantics and mutation refusals are unchanged; bounded catalog functional evidence belongs to the separate focused harness. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help exits before check dispatch or subprocess invocation and gives usage, not a gate result. Ordinary explicit gate allowlist, no-write/fix refusal, bounded child-process execution and aggregate check status remain unchanged. Historical verification/confidence records are unchanged.
+Help exits before check dispatch or subprocess invocation and gives usage, not a gate result. Ordinary explicit gate allowlist, no-write/fix refusal, bounded child-process execution and aggregate check status remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ordinary portable check defaults, allowlist, bounded subprocess, repair refusal and aggregate exit contract remain unchanged. Lookup metadata is not a check verdict or freshness proof.

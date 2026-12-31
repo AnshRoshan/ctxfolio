@@ -89,6 +89,6 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 
 - 2026-12-30 footprint benchmark scope: Fixed-source ratios require preserved original fixture paths, file kinds, byte counts and content hashes at setup, index and derived rebuild. This test-only check reuses existing snapshots; no runtime, storage, discovery or ownership contract changes.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Exact command help now returns after structural parsing, before project-root discovery, configuration, command dispatch or writer lock. Normal setup, routing, canonical/native layout and storage paths remain unchanged; help still comes from the CLI header. No service, store or dependency was added. Historical verification/confidence records are unchanged.
+Exact command help now returns after structural parsing, before project-root discovery, configuration, command dispatch or writer lock. Normal setup, routing, canonical/native layout and storage paths remain unchanged; help still comes from the CLI header. No service, store or dependency was added. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit delegated-symbol search ranks validated imported rows and reports missing/present index, match count and truncation. It does not reopen delegated input, refresh the store, establish freshness, or change canonical ownership or ordinary routes; the legacy symbol-assisted brief path remains separate.

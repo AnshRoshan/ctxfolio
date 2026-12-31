@@ -75,6 +75,6 @@ updated: 2026-12-30
 
 - 2026-12-27 integrated bounded-router scoped review: The generated block uses the same active-page inventory and exclusions; shared/private queue and ignore contract are unchanged, no private diagnostic promotion. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help stops before project/scaffold inspection, not issue handling. Ordinary shared/private/legacy queue ownership, preservation and Doctor ignore checks remain unchanged. No private diagnostic was read or history-erasure claim made. Historical verification/confidence records are unchanged.
+Help stops before project/scaffold inspection, not issue handling. Ordinary shared/private/legacy queue ownership, preservation and Doctor ignore checks remain unchanged. No private diagnostic was read or history-erasure claim made. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking rearranges existing validated imported pointers without reading private diagnostic bodies or modifying shared/local/legacy queues. Existing Doctor ignore rules remain unchanged; no new privacy or history-erasure guarantee is made.

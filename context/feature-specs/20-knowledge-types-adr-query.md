@@ -71,6 +71,6 @@ confidence: inferred
 
 - 2026-12-27 integrated bounded-router scoped review: No change to knowledge page types, ADR/query filing, evidence links or lifecycle. Canonical owner pages remain discoverable by ordinary search/brief even if their catalog lines are omitted. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help exits before ordinary authoring/writer locks. Optional template types, stable decision split/anchors/lifecycle, explicit evidence-linked draft filing and duplicate refusal remain unchanged; usage cannot author or promote records. Historical verification/confidence records are unchanged.
+Help exits before ordinary authoring/writer locks. Optional template types, stable decision split/anchors/lifecycle, explicit evidence-linked draft filing and duplicate refusal remain unchanged; usage cannot author or promote records. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Optional schema/template, decision lifecycle/split, query filing and hash-bound evidence/duplicate refusal remain unchanged. Standalone lookup reads existing derived rows and does not file knowledge or promote claims.

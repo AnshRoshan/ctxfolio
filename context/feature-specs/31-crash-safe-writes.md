@@ -93,6 +93,6 @@ The 2026-10-21 audit found 29 direct `writeFileSync`/`appendFileSync` calls in `
 
 - 2026-12-27 integrated bounded-router scoped review: Existing advisory locking and per-file atomic writes own the bounded block update. No new transaction, retained artifact eviction or concurrency guarantee. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help for writers exits before locks, command bodies and post-write autoindex; it does not publish ledger, archive or temporary files. Ordinary writer locking, atomic publication, release and archive replay logic remain unchanged. This is not renewed crash-durability proof. Historical verification/confidence records are unchanged.
+Help for writers exits before locks, command bodies and post-write autoindex; it does not publish ledger, archive or temporary files. Ordinary writer locking, atomic publication, release and archive replay logic remain unchanged. This is not renewed crash-durability proof. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking reads the existing bounded derived index and does not rebuild it. Explicit import retains its lock, capacity and atomic publication checks; the fixture verifies unchanged index bytes and mtime across reads. No crash-durability or archive change.

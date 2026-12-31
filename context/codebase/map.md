@@ -109,6 +109,6 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 
 - 2026-12-30 footprint benchmark scope: The synthetic efficiency harness checks assertOriginalPreserved at setup, index and derived rebuild and exercises in-memory changed, missing and link-replaced original records. The intentional branch revision measures generated-byte delta, not a fixed-source ratio. No shipped CLI change.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-The `VALUE_FLAGS` parser and `helpRequested` gate distinguish literal values from help. The root/config paths are skipped for help or structural parse errors; `printHelp` reuses the header before ordinary command dispatch. Source and portable copies remain byte-identical. Historical verification/confidence records are unchanged.
+The `VALUE_FLAGS` parser and `helpRequested` gate distinguish literal values from help. The root/config paths are skipped for help or structural parse errors; `printHelp` reuses the header before ordinary command dispatch. Source and portable copies remain byte-identical. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit `commands.symbols search` now calls `rankedLocalSymbols` and `symbolLookupText` over existing `symbolIndex`; `briefData` retains the old `symbolQuery`. The focused Feature26 case in tests/features22-29.mjs separates those two paths.

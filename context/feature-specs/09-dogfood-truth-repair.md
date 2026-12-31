@@ -142,6 +142,6 @@ unverified for the broad historical feature.
 
 - 2026-12-30 scoped beginner report review: The brownfield walkthrough now explains reading the existing human or JSON inventory, the completion/no-write fields versus mandatory review, independently authored owner candidates versus content conflicts, and nonzero diagnostic/error output. These explanations match the current setup inventory renderer and synthetic fixtures; no command example, runtime, permission, release or gate behavior changed. This is a documentation source review, not a new tutorial, CLI-suite or deployment result. Historical confidence and verification records are unchanged.
 
-## Scoped help documentation review (2026-12-30)
+## Scoped CLI usage documentation reviews (2026-12-30)
 
-- [Human docs entry](../../docs/README.md) now qualifies command help to reviewed source containing the change, explains human overview versus an actual operation, and does not infer older package compatibility. No website, install command, historical verification or release assertion changed.
+- [Human docs entry](../../docs/README.md) now qualifies command help to reviewed source containing the change, explains human overview versus an actual operation, and does not infer older package compatibility. No website, install command, historical verification or release assertion changed. The additional explicit-symbol usage note labels current reviewed source only, describes imported-row lookup/count/cap and human output, and distinguishes unchanged legacy routing; no source freshness, owner-ranking, published version or coverage improvement is asserted.

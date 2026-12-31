@@ -101,6 +101,6 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 
 - 2026-12-27 integrated bounded-router scoped review: SHIP/install/setup refresh recovery and migration remain as before; the scope is generated catalog presentation, not shared runtime or new global installation. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Installer/setup/init help exits before project discovery, inventory or mutation and is neither dry-run validation nor setup approval. Normal install, backup, stage, SHIP, schema migration and rollback paths remain unchanged without help. Historical verification/confidence records are unchanged.
+Installer/setup/init help exits before project discovery, inventory or mutation and is neither dry-run validation nor setup approval. Normal install, backup, stage, SHIP, schema migration and rollback paths remain unchanged without help. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The explicit search output belongs to the existing portable CLI. SHIP, installer/upgrade/dry-run/backup/stage/schema and rollback paths remain unchanged; no installer, package or migration verification is inferred from lookup.

@@ -93,6 +93,6 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 
 - 2026-12-27 integrated bounded-router scoped review: Existing parser/glob and generated marker replacement scope remain; no new repair claim for malformed marker layouts. The bounded generated block leaves authored surrounding routes intact in the valid-layout contract. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Help exits before configuration and page inspection; it neither parses frontmatter nor attests lint. Ordinary parser, glob validation, pages, lint and brief implementations remain unchanged; malformed help is a structural error path. Historical verification/confidence records are unchanged.
+Help exits before configuration and page inspection; it neither parses frontmatter nor attests lint. Ordinary parser, glob validation, pages, lint and brief implementations remain unchanged; malformed help is a structural error path. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Only existing validated imported rows are reordered for native search. Ordinary frontmatter/glob parsing, page loading, lint/brief owner matching and diagnostics remain unchanged. A symbol match is not a verified page claim.

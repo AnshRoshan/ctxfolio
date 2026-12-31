@@ -4,6 +4,8 @@ User-facing entry points: [Getting started](../README.md), [Brownfield first-run
 
 In a reviewed checkout containing the command-help change, `node context/ctx.mjs --help` and `node context/ctx.mjs <command> --help` show the same human-readable overview without running the command, even with `--json`. A malformed help spelling or unknown command exits nonzero; a plain `--version` reports the runtime version. Older deployed CLI bytes may not have this behavior. See the [CLI reference](../references/ctx-cli.md) for options.
 
+In reviewed current source containing the explicit symbol-search follow-up, `node context/ctx.mjs symbols search FetchResult --json` orders matching imported rows by exact, prefix and then substring matches. The additive `lookup` reports `indexState`, `matchCount`, `limit` (20), and `truncated`; a present empty import is distinct from an absent index. Human output adds a status line. Machine consumers should use JSON. These counts describe imported rows, not complete source coverage or freshness. Ordinary brief, packet, MCP and federation still use the previous symbol projection; known direct source paths remain useful when routing misses an owner. See the [delegated symbol reference](../references/scale-and-hosts.md#delegated-symbols). Older package bytes may not include the follow-up.
+
 Human-facing documentation lives **here**. Agent-facing knowledge lives in `context/`.
 One fact, one home: a doc page explains to a person how to use or operate the thing;
 if it also constrains the agent, the rule belongs in `context/` and this page links to it.

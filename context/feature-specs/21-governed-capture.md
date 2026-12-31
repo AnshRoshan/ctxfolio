@@ -71,6 +71,6 @@ confidence: inferred
 
 - 2026-12-27 integrated bounded-router scoped review: No capture, approval, promotion or authored-page truncation. A bounded catalog projection does not replace the explicit governed evidence lifecycle. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Early help cannot invoke capture writer/lock or establish approval. Ordinary metadata digest, explicit inbox, declared human hash-bound review, fresh nonoverwriting promotion and prior guards remain unchanged. No new authentication claim is made. Historical verification/confidence records are unchanged.
+Early help cannot invoke capture writer/lock or establish approval. Ordinary metadata digest, explicit inbox, declared human hash-bound review, fresh nonoverwriting promotion and prior guards remain unchanged. No new authentication claim is made. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Capture digest, inbox, explicit human hash-bound approval, fresh promotion and guards remain unchanged. Imported-match metadata is not a capture record, claim, or approval; lookup writes no cache or promotion.

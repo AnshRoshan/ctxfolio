@@ -90,6 +90,6 @@ confidence: unverified
 
 - 2026-12-27 integrated bounded-router scoped review: Index output explicitly discloses full-list omission and the separately requested llms export now describes the root catalog accurately. Source classification, dates, archive and log contracts stay unchanged. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Explicit help performs no log append or project work. Source/impact/Stop classification, deleted/renamed material covers, archive cutoff and replay, local date and log mutation bodies remain unchanged for ordinary invocations. Legacy cleanup was not exercised by the help review. Historical verification/confidence records are unchanged.
+Explicit help performs no log append or project work. Source/impact/Stop classification, deleted/renamed material covers, archive cutoff and replay, local date and log mutation bodies remain unchanged for ordinary invocations. Legacy cleanup was not exercised by the help review. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Lookup counts matching imported rows only, not source/impact inventory. Source classifier, Stop/impact accounting, deleted/renamed paths, archive cutoff/replay/date and ordinary log paths remain unchanged.

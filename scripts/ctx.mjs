@@ -4459,6 +4459,39 @@ function symbolQuery(query, limit = 20) {
   const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return symbolIndex().symbols.filter((s) => terms.some((t) => s.name.toLocaleLowerCase().includes(t))).slice(0, limit);
 }
+function rankedLocalSymbols(query, limit = 20) {
+  // Retain the existing query locale folding, but compare tied results by
+  // code units rather than inheriting the imported row order.
+  const terms = [...new Set(query.toLocaleLowerCase().split(/\s+/).filter(Boolean))];
+  const index = symbolIndex();
+  const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+  const matches = [];
+  for (const symbol of index.symbols) {
+    const name = symbol.name.toLocaleLowerCase();
+    let rank = 3;
+    for (const term of terms) {
+      if (name === term) { rank = 0; break; }
+      if (name.startsWith(term)) rank = Math.min(rank, 1);
+      else if (name.includes(term)) rank = Math.min(rank, 2);
+    }
+    if (rank < 3) matches.push({symbol,name,rank});
+  }
+  // Sort once after the bounded imported rows have been validated. Do not
+  // reopen the delegated input or infer freshness from a matching row.
+  matches.sort((a,b) => a.rank - b.rank || compare(a.name,b.name) ||
+    compare(a.symbol.name,b.symbol.name) || compare(a.symbol.file,b.symbol.file) ||
+    (a.symbol.line ?? 0) - (b.symbol.line ?? 0) || compare(a.symbol.kind,b.symbol.kind));
+  return {
+    symbols: matches.slice(0,limit).map(({symbol})=>symbol),
+    lookup: {indexState:index.schema === 1 ? 'present' : 'missing',matchCount:matches.length,limit,truncated:matches.length>limit},
+  };
+}
+function symbolLookupText(lookup) {
+  const result = lookup.indexState === 'missing' ? 'no imported index' :
+    Math.min(lookup.matchCount,lookup.limit) + ' of ' + lookup.matchCount + ' matching imported rows' +
+    (lookup.truncated ? ' (truncated at ' + lookup.limit + ')' : '');
+  return 'Delegated symbol lookup: ' + result + '; existing import only, not source freshness.';
+}
 commands.symbols = () => {
   try {
     if (pos[0] === 'import') {
@@ -4508,8 +4541,11 @@ commands.symbols = () => {
       });
       emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source, storage: written }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
     } else if (pos[0] === 'search' && pos.length > 1) {
-      const symbols = symbolQuery(pos.slice(1).join(' '));
-      emit({ command: 'symbols', ok: true, symbols }, () => { for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : '')); });
+      const { symbols, lookup } = rankedLocalSymbols(pos.slice(1).join(' '));
+      emit({ command: 'symbols', ok: true, symbols, lookup }, () => {
+        for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : ''));
+        console.log(symbolLookupText(lookup));
+      });
     } else throw new Error('usage: ctx symbols import|search (ctx tools lists optional delegated generators)');
   } catch (e) { die(e.message); }
 };

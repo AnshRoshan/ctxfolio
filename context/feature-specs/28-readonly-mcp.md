@@ -71,6 +71,6 @@ A server explicitly started with `--packets` adds the version-1 local pointer pa
 
 - 2026-12-27 integrated bounded-router scoped review: Index refresh is an existing explicit write, not a new MCP tool or permitted query-side rebuild. Search, packet and legacy brief query boundaries remain unchanged by this optimization. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-MCP help returns human usage and exits before stdio server initialization; JSON-only stdout remains the contract of actual MCP sessions, not usage. Default/optional tool definitions, negotiation, argument/local-read bounds and subprocess paths remain unchanged. Historical verification/confidence records are unchanged.
+MCP help returns human usage and exits before stdio server initialization; JSON-only stdout remains the contract of actual MCP sessions, not usage. Default/optional tool definitions, negotiation, argument/local-read bounds and subprocess paths remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranked native `symbols search` is not an MCP tool or new field in ordinary brief/packet payloads. The old briefData symbolQuery and negotiation, guards, schemas and transport remain unchanged; synthetic parity does not certify a live host.

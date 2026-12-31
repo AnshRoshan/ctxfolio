@@ -55,6 +55,6 @@ Outcome: [Testing evidence](../testing.md#verification-evidence). Native fs.syml
 
 - 2026-12-27 integrated bounded-router scoped review: No native link creation, migration, adapter or physical path contract changes in bounded catalog generation; the existing optional derived-write preflight and index writer still apply. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Init/setup help, including root/layout and dry-run flags, exits before config or native capability probing and link writes. Ordinary native layout, symlink reporting, install links, local Git configuration and rollback remain unchanged. The synthetic help fixture is not native privilege or migration proof. Historical verification/confidence records are unchanged.
+Init/setup help, including root/layout and dry-run flags, exits before config or native capability probing and link writes. Ordinary native layout, symlink reporting, install links, local Git configuration and rollback remain unchanged. The synthetic help fixture is not native privilege or migration proof. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit ranking reuses the existing symbol reader, validation and local path checks. No link creation, migration, Git configuration, resource mode or alias rule changes; synthetic ordering is not native privilege proof.

@@ -97,6 +97,6 @@ updated: 2026-12-30
 
 - 2026-12-27 integrated bounded-router scoped review: Cursor liveness, Git observation and memory writes stay unchanged; an explicit refreshed generated index may reduce existing mandatory orientation estimates but cannot prove current knowledge. Historical confidence and verification records remain unchanged.
 
-## Scoped command-help change review (2026-12-30)
+## Scoped command-entry and explicit-symbol search reviews (2026-12-30)
 
-Explicit status or brief help displays usage rather than an advisory and does not read or mutate a cursor. Ordinary committed-memory/head/pending observations, scoped Git read, health and Stop paths remain unchanged. No historical liveness evidence is renewed. Historical verification/confidence records are unchanged.
+Explicit status or brief help displays usage rather than an advisory and does not read or mutate a cursor. Ordinary committed-memory/head/pending observations, scoped Git read, health and Stop paths remain unchanged. No historical liveness evidence is renewed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit lookup does not observe or update a resume cursor. Ordinary status/brief/SessionStart advisories, scoped Git liveness and Stop remain unchanged; matching delegated metadata is not freshness evidence.
