@@ -211,6 +211,40 @@ try {
     assert.equal(recovered.routingCoverage.status,'declared-exact-selected');
     assert.equal(reserve(input,'compact',2).selectionPolicy.state,'applied');
   });
+  test('short shared Japanese tag stays a hint; two explicit paths expose pressure and can be split without raising the cap',()=>{
+    const term='請求', paths=['src/ledger.js','src/dispatch.js'], owners=[owner('ledger'),owner('dispatch')];
+    const file=path.join(project,owners[1]), original=fs.readFileSync(file,'utf8');
+    assert(original.includes('tags: [queue]'));
+    put(owners[1],original.replace('tags: [queue]','tags: [queue, '+term+']'));
+    try {
+      const legacy=brief([term],'standard',1);
+      assert.deepEqual(new Set([...legacy.pages,...legacy.skipped].map(p=>p.page)),new Set(owners));
+      for(const profile of ['compact','guided']){
+        const hint=reserve([term],profile,1);
+        assertSameSelection(hint,legacy);assert.equal(hint.pages.length,1);
+        assert.equal(hint.selectionPolicy.state,'not-applicable');assert.deepEqual(hint.selectionPolicy.reservedTaskPages,[]);
+        assert.equal(hint.routingCoverage.semanticCompleteness,'not-assessed');
+        assert.deepEqual(hint.routingCoverage.selectors,[]);assert.equal(hint.routingCoverage.counts.nonliteralSelectors,1);
+        assert(hint.handoff.text.includes('Not literal obligations: 1 nonliteral input(s)'));
+
+        const args=['brief',...paths,'--profile',profile,'--selection','literal-owners','--limit','1','--budget','6000'];
+        const joint=json(args), visible=raw(args);
+        assert.equal(visible,joint.handoff.text);assert.equal(joint.pages.length,1);
+        assert(!joint.ok);assert.equal(joint.selectionPolicy.requiredTaskSlots,2);
+        assert.deepEqual(joint.selectionPolicy.blockers,['limit']);
+        const gap=joint.routingCoverage.selectors.filter(row=>row.state==='unique-omitted');
+        assert.equal(gap.length,1);assert(owners.includes(gap[0].literalDetails[0].page));
+        assert(visible.includes(JSON.stringify(gap[0].literalDetails[0].page)+' omitted'));
+        assert(visible.includes('Route status: review required')&&/narrow or split the task/i.test(visible));
+        for(const [index,selector] of paths.entries()){
+          const split=reserve([selector],profile,1);
+          assert.equal(split.profile.limit,1);assert.equal(split.budget,6000);
+          assert.equal(split.selectionPolicy.state,'applied');assert.deepEqual(split.pages.map(p=>p.page),[owners[index]]);
+          assert.equal(split.routingCoverage.status,'declared-exact-selected');
+        }
+      }
+    } finally {put(owners[1],original);}
+  });
   test('literal reservation orientation owner is not a task slot and mandatory trust remains separate',()=>{
     put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',owner('ledger')]}));
     try {

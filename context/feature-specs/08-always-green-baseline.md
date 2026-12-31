@@ -65,7 +65,7 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - Version identity: the skill/CLI version and the package/plugin version are separate tracks with a documented mapping (D-11). `ctx --version` reports the skill track.
 - The `self-context` job lints this repository only. User scaffolds stay covered by the existing `scaffold-lint` job.
 
-The offline synthetic efficiency gate checks byte attribution as a partition of its already observed selected pages, independently of the frozen routing score thresholds. The existing recall test gate also checks loss and restoration of one synthetically declared verified owner while source, other owner and caps stay fixed.
+The offline synthetic efficiency gate checks byte attribution as a partition of its already observed selected pages, independently of the frozen routing score thresholds. The existing recall test gate also checks missing/restored synthetic owners and the user-visible split-task advice when two named owners cannot fit one slot.
 
 ## Value sources
 
