@@ -8,6 +8,8 @@ In reviewed current source containing the explicit symbol-search follow-up, `nod
 
 In reviewed source containing the decision-list follow-up, `node context/ctx.mjs adr list --json` reports observed decision IDs, relative owner paths, lifecycle/default/template labels, literal links and existing-validator counts, not rationale bodies or raw diagnostics. `projectionComplete` refers to returned observed records; `inventoryComplete` is always unknown (`null`). The list caps validation after discovery at 2,048 observed records and returns at most 128 rows of 1,024 serialized row bytes each; these are not bounds on total filesystem traversal. Omitted rows/links or validator findings produce a nonzero exit. Missing project/context or invalid config fails explicitly. Existing `adr split` remains distinct; no new `adr check` command or semantic verification is implied. Older package bytes may not contain list.
 
+For recurring work, use the [BUILD and HANDOFF playbooks](../references/operations.md) and [resume-cursor advisories](../references/ctx-cli.md#resume-cursor-advisories).
+
 Human-facing documentation lives **here**. Agent-facing knowledge lives in `context/`.
 One fact, one home: a doc page explains to a person how to use or operate the thing;
 if it also constrains the agent, the rule belongs in `context/` and this page links to it.
