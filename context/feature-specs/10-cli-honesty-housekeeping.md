@@ -93,3 +93,5 @@ confidence: unverified
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Explicit help performs no log append or project work. Source/impact/Stop classification, deleted/renamed material covers, archive cutoff and replay, local date and log mutation bodies remain unchanged for ordinary invocations. Legacy cleanup was not exercised by the help review. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Lookup counts matching imported rows only, not source/impact inventory. Source classifier, Stop/impact accounting, deleted/renamed paths, archive cutoff/replay/date and ordinary log paths remain unchanged. Scoped ADR list review: ADR recordsSeen and projection counts describe existing parsed decisions, not source/impact inventory; exhaustive inventory remains unknown. Source classification, material covers/Stop accounting, archive cutoff/replay, dates/log and ordinary mutations remain unchanged.
+
+Decision check counts observed validator findings, not a source inventory. Source-impact classification, archive windows and log mutation are outside the changed code.

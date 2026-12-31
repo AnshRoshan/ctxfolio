@@ -100,3 +100,5 @@ updated: 2026-12-30
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Explicit status or brief help displays usage rather than an advisory and does not read or mutate a cursor. Ordinary committed-memory/head/pending observations, scoped Git read, health and Stop paths remain unchanged. No historical liveness evidence is renewed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit lookup does not observe or update a resume cursor. Ordinary status/brief/SessionStart advisories, scoped Git liveness and Stop remain unchanged; matching delegated metadata is not freshness evidence. Scoped ADR list review: The decision projection uses existing page parsing and does not observe or mutate the cursor, HEAD/pending advisory or Git liveness. Ordinary status/brief/SessionStart/Stop behavior remains unchanged; a list is not freshness proof.
+
+The decision check has no resume action: it reads records without refreshing project or agent memory. Status/brief/SessionStart cursor observations are unchanged.

@@ -37,7 +37,8 @@ scripts/ctx.mjs       the entire CLI: args → root/config (skipped for help/err
   resumeCursor observation             advisory committed-memory/HEAD/pending claims for status, brief and SessionStart; no hidden recording
   ├ detect() + DEP_MARKERS + INTEL_TOOLS  profile detection and delegation-tool probing (setup/init read it)
   facts/quarantine/ingest/pageProvenance   derived owner metrics, explicit raw acknowledgements, temporal/actor trust
-  briefData/eval/evalpack/query/adr/capture Unicode routing, frozen evidence, lifecycle and draft inbox
+  adrRecords/adrFindings/adrCheck    canonical records → shared lifecycle/link findings → bounded read-only check; adrErrors renders local lint/split diagnostics
+  briefData/eval/evalpack/query/capture Unicode routing, frozen evidence and draft inbox
   scaffoldTier/hosts/check/symbols/search/storage/mcp/team/cursor/federation  tiers, discovery, bounded derived stores and scoped member reads
   └ commands.*                            each subcommand; emit() wraps human/JSON output ({command, ok})
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)

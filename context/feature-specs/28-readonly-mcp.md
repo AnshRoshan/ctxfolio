@@ -74,3 +74,5 @@ A server explicitly started with `--packets` adds the version-1 local pointer pa
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 MCP help returns human usage and exits before stdio server initialization; JSON-only stdout remains the contract of actual MCP sessions, not usage. Default/optional tool definitions, negotiation, argument/local-read bounds and subprocess paths remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranked native `symbols search` is not an MCP tool or new field in ordinary brief/packet payloads. The old briefData symbolQuery and negotiation, guards, schemas and transport remain unchanged; synthetic parity does not certify a live host. Scoped ADR list review: Native ADR list is not an MCP tool or a packet/brief payload field. Existing tool catalog, negotiation, guards and local RPC paths unchanged; metadata and diagnostic count establish neither decision authority nor live-host verification.
+
+The new projection is CLI-only. MCP discovery, tool allowlists and authorization paths are unchanged; no decision-check or mutation tool was added.
