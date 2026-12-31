@@ -3,7 +3,7 @@ title: Single-Source Agent Resources and File Ownership
 type: feature
 status: complete
 summary: Canonical agent resources with portable host adapters and explicit non-overlapping markdown ownership
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**, SKILL.md]
 confidence: unverified
 ---
@@ -53,3 +53,7 @@ Verification outcome: [Testing evidence](../testing.md#verification-evidence). S
 - 2026-12-27 brownfield preflight scoped source review: Preflight identifies likely existing instruction/architecture/decision owners by fixed path metadata only, labels competing candidates for human review, and offers pointers rather than copying/merging bodies. The `.agents` canonical resource layout, migration authority and ordinary adapter generation remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The generated block remains a replaceable projection, not a new canonical owner or store. When full flat display is omitted, existing canonical search/brief remains available; native ownership is unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help does not invoke canonical authoring, setup or adapter refresh. The guarded fictional snapshot retains independently authored AGENTS/CLAUDE, settings and custom rules; ordinary resource inventory, adapter reporting and ownership health remain unchanged. This is not live loader or semantic uniqueness proof. Historical verification/confidence records are unchanged.

@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Unicode and IDF routing with code-history discount and capped one-hop relation expansion
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -71,3 +71,7 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: `setupInventory` does not invoke `briefData`, ranking, tokenization, tie-breaks or related-page expansion. Existing compact/guided/standard suggestions are later task choices, not a route decision or model capability inference. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Bounded index changes the generated orientation estimate after an index refresh, not Unicode/IDF/covers scoring, tie-breaks or one-hop expansion. Explicit selection work in the separate slice preserves its own caps and trust. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help returns usage, not route evidence. Ordinary Unicode tokenization, IDF, covers/history priority, one-hop relation/trust and ranking limits remain unchanged; no retrieval reranking or precision claim is introduced. Historical verification/confidence records are unchanged.

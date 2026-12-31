@@ -3,7 +3,7 @@ title: Delegated symbol routing
 type: feature
 status: complete
 summary: Route symbol names to owner pages using imported tool output
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -65,3 +65,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 brownfield preflight scoped source review: The optional `graphify-out/` and `tags` candidates are observation-only metadata. No tool probe, invocation, symbol import or map parsing is performed; existing delegated import/schema/path/routing behavior remains unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: No symbol producer/import/lookup or delegated path changes. Optional derived preflight and retained artifacts are not evicted to force a catalog view. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Pre-dispatch help cannot import/search or parse delegated symbol output. Ordinary local validation/index/query, explicit import and optional brief symbol expansion remain unchanged. No external graph tool or new capability has been exercised. Historical verification/confidence records are unchanged.

@@ -6,7 +6,7 @@ summary: Share sanitized issue summaries while retaining private diagnostics in 
 tags: [issues, ownership, safety]
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**]
 related: [./13-derived-facts.md, ../ownership.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Issue Queue Split
@@ -74,3 +74,7 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: Preflight may list the known issue page destinations from `INIT_MAP`, but does not read private diagnostic bodies, promote them, create queues or rewrite ignore files. Existing explicit shared/local issue setup and sanitation remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The generated block uses the same active-page inventory and exclusions; shared/private queue and ignore contract are unchanged, no private diagnostic promotion. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help stops before project/scaffold inspection, not issue handling. Ordinary shared/private/legacy queue ownership, preservation and Doctor ignore checks remain unchanged. No private diagnostic was read or history-erasure claim made. Historical verification/confidence records are unchanged.

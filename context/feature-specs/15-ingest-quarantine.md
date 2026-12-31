@@ -6,7 +6,7 @@ summary: Scan raw data for instruction-shaped content and gate propagation on ha
 tags: [ingest, quarantine, safety]
 covers: [scripts/ctx.mjs, tests/run.mjs, references/**]
 related: [./14-issue-queue-split.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # INGEST Quarantine
@@ -77,3 +77,7 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: No raw body is read or source claim imported by the fixed scaffold target inventory. Raw instruction quarantine, hash-bound acknowledgment and guarded ingest/promotion are unchanged; owner candidates are path metadata, not evidence authority. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Catalog compaction does not introduce raw-body ingestion, acknowledgement, quarantine or source-propagation behavior. Existing derived-write bounds and canonical owners remain. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Explicit help is a non-operation, not raw evidence review or permission. The ordinary raw metadata observation, hash-bound acknowledgment, ingestion, stamp and propagation checks remain unchanged. No new trust or historical validation is asserted. Historical verification/confidence records are unchanged.

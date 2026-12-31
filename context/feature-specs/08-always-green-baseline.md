@@ -127,3 +127,7 @@ A system whose job is "the docs stay true" cannot ship a red badge and an unrele
 - 2026-12-30 efficiency-gate scope: The existing context-efficiency job now rejects changed or missing original fixture paths before reporting fixed-source ratios. Its negative cases use synthetic in-memory records. CI workflow, strict gates and historical verification records are unchanged.
 
 - 2026-12-30 installation-source scope: INSTALL now distinguishes structural/version checks from identical runtime bytes. The existing version mapping and all fenced commands, CLI behavior, platform matrix, strict self-context and version/tag gates remain unchanged. This is scoped source and documentation review, not proof of a live upgrade or release.
+
+## Scoped command-help change review (2026-12-30)
+
+The existing six OS/Node jobs still invoke tests/run.mjs with two additive help cases; matrix, failure/skip policies, strict lint/stale/facts, Doctor, version/tag and release workflows are unchanged. Local checks do not substitute for exact hosted main verification. Historical verification/confidence records are unchanged.

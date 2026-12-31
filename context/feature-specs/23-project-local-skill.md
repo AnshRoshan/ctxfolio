@@ -3,7 +3,7 @@ title: Project-local discovery skill
 type: feature
 status: complete
 summary: Route skill-loading hosts into the wiki without a global install
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -64,3 +64,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 - 2026-12-27 brownfield preflight scoped source review: Preflight lists the existing project-local skill destination and known native directory aliases by metadata, with child pointer work deferred; it does not install, run, copy or read skill bodies. Existing canonical project skill template and loader targets remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The portable runtime stays self-contained; bounded generated catalog is not a shared-runtime migration. Installed runtime byte overhead remains distinct from scoped fixture reductions. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Init/setup/install help exits before project-skill publication. Ordinary canonical skill template, tier-independent destinations, adapterTargets, native layout and preservation remain unchanged. No live host discovery is established by help. Historical verification/confidence records are unchanged.

@@ -141,3 +141,7 @@ unverified for the broad historical feature.
 - 2026-12-27 brownfield preflight scoped source review: The installer/skill/CLI reference and walkthrough now describe the new checkout-only metadata preflight before actual setup, label profile-dependent destinations as conditional and avoid claiming content reconciliation or an apply guarantee. Historical fictional tour measurements, website and release facts remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-30 scoped beginner report review: The brownfield walkthrough now explains reading the existing human or JSON inventory, the completion/no-write fields versus mandatory review, independently authored owner candidates versus content conflicts, and nonzero diagnostic/error output. These explanations match the current setup inventory renderer and synthetic fixtures; no command example, runtime, permission, release or gate behavior changed. This is a documentation source review, not a new tutorial, CLI-suite or deployment result. Historical confidence and verification records are unchanged.
+
+## Scoped help documentation review (2026-12-30)
+
+- [Human docs entry](../../docs/README.md) now qualifies command help to reviewed source containing the change, explains human overview versus an actual operation, and does not infer older package compatibility. No website, install command, historical verification or release assertion changed.

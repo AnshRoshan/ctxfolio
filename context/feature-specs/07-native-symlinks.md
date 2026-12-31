@@ -3,7 +3,7 @@ title: Native Git-Compatible Symlink Layout
 type: feature
 status: complete
 summary: Real relative symbolic links for shared agent files and resource folders, with local Git configuration and preservation-first migration
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**, SKILL.md]
 confidence: unverified
 ---
@@ -54,3 +54,7 @@ Outcome: [Testing evidence](../testing.md#verification-evidence). Native fs.syml
 - 2026-12-27 brownfield preflight scoped source review: Preflight recognizes only existing native aliases from `SYMLINK_LAYOUT` by exact relative literal target and safe canonical metadata; a child beneath a recognized directory alias is deferred, not traversed. Unrecognized/unsafe links are reported without target output. No native creation probe or Git configuration write occurs in dry-run; ordinary link setup/migration is unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: No native link creation, migration, adapter or physical path contract changes in bounded catalog generation; the existing optional derived-write preflight and index writer still apply. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Init/setup help, including root/layout and dry-run flags, exits before config or native capability probing and link writes. Ordinary native layout, symlink reporting, install links, local Git configuration and rollback remain unchanged. The synthetic help fixture is not native privilege or migration proof. Historical verification/confidence records are unchanged.

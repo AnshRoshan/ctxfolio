@@ -71,17 +71,19 @@ const argv = process.argv.slice(2);
 const cmd = argv[0];
 const flags = {};
 const pos = [];
-let argError = '';
+let argError = cmd?.startsWith('--help=') ? 'use --help without a value' : '';
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
   if (a === '-m' || a.startsWith('--')) {
     const k = a === '-m' ? 'm' : a.slice(2);
+    if (k.startsWith('help=')) { argError ||= 'use --help without a value'; continue; }
     if (VALUE_FLAGS.has(k)) {
       if (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-m') argError ||= `${a} requires a value`;
       else flags[k] = argv[++i];
     } else flags[k] = true;
   } else pos.push(a);
 }
+const helpRequested = flags.help === true || cmd === 'help' || cmd === '--help';
 
 /* ------------------------------------------------------------------ utils */
 const posix = (p) => p.split(path.sep).join('/');
@@ -113,7 +115,7 @@ function findRoot() {
 // Treat ambiguous equals-form dry-run spellings as planning attempts too,
 // then refuse them at dispatch rather than accidentally applying setup.
 const setupPlanning = ['init', 'setup'].includes(cmd) && Object.keys(flags).some(k=>k === 'dry-run' || k.startsWith('dry-run='));
-const ROOT = ['init', 'setup'].includes(cmd) ? path.resolve(String(flags.root || process.cwd())) : findRoot();
+const ROOT = helpRequested || argError ? process.cwd() : ['init', 'setup'].includes(cmd) ? path.resolve(String(flags.root || process.cwd())) : findRoot();
 const CTX = path.join(ROOT, 'context');
 const rel = (abs) => posix(path.relative(ROOT, abs));
 
@@ -245,7 +247,7 @@ let CONFIG_ERROR = '';
 let federationMemberSnapshot = null;
 // Restricted member config is loaded only through the bounded canonical
 // audit at dispatch, never via the ordinary local configuration reader.
-if (!setupPlanning && !flags['federation-member'] && !(cmd === 'federation' && pos[0] === 'brief')) try {
+if (!helpRequested && !argError && !setupPlanning && !flags['federation-member'] && !(cmd === 'federation' && pos[0] === 'brief')) try {
   const cfgPath = path.join(CTX, '.ctx.json');
   if (cmd === 'storage') storagePathStat('context/.ctx.json');
   if (fs.existsSync(cfgPath)) {
@@ -5199,7 +5201,20 @@ function die(msg) {
   else console.error(msg);
   process.exit(1);
 }
+function printHelp() {
+  const doc = fs.readFileSync(SELF, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*\*/, '').replace(/^ \* ?/gm, '');
+  console.log(doc.trim());
+}
 if (argError) die(argError);
+if (helpRequested) {
+  if (cmd === '--version') {
+    if (pos.length || Object.keys(flags).some(k => !['help', 'json', 'root'].includes(k))) die('version with help accepts only --help, --json and --root');
+    console.log(`ctx ${VERSION}`);
+    process.exit(0);
+  }
+  printHelp();
+  process.exit(cmd === 'help' || cmd === '--help' || Object.hasOwn(commands, cmd) ? 0 : 1);
+}
 if (setupPlanning) {
   if (cmd === 'init') die('ctx init --dry-run does not apply changes; use ctx setup --dry-run for the read-only inventory');
   const allowed = new Set(['root','json','dry-run','lite','standard','full','portable-pointers','symlinks','ui','no-ui','pointers','no-full','no-detect']);
@@ -5232,8 +5247,7 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '--version' || !comman
     console.log(`ctx ${VERSION}`);
     process.exit(0);
   }
-  const doc = fs.readFileSync(SELF, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*\*/, '').replace(/^ \* ?/gm, '');
-  console.log(doc.trim());
+  printHelp();
   process.exit(cmd && cmd !== 'help' && cmd !== '--help' ? 1 : 0);
 }
 const LOCKED_COMMANDS = new Set(['index', 'log', 'task', 'archive', 'stamp', 'new', 'adr', 'query', 'capture']);

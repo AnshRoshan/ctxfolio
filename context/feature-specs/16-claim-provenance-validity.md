@@ -6,7 +6,7 @@ summary: Diagnose declared verification identity, main-reachable evidence and va
 tags: [provenance, validity, trust]
 covers: [scripts/ctx.mjs, tests/run.mjs, references/**]
 related: [./15-ingest-quarantine.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Claim Provenance and Temporal Validity
@@ -80,3 +80,7 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: The first-run plan cannot label any document content verified or adjudicate decisions. `reviewRequired` and `applyReady:false` are advisory scope states; provenance actors, validity intervals, evidence reachability and stamp semantics are unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Smaller generated orientation has no provenance or freshness authority; existing verification warnings remain on selected source pointers and no confidence is promoted. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Early help/version exits cannot invoke stamp or declare verification. Ordinary actor/date/validity rules, main reachability, dirty/anonymous snapshot handling and brief/lint provenance remain unchanged; help does not establish authority. Historical verification/confidence records are unchanged.

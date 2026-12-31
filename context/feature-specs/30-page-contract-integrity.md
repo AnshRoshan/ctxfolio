@@ -6,7 +6,7 @@ summary: Make frontmatter parsing and covers matching fail closed instead of sil
 tags: [frontmatter, glob, parsing, reliability]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../decisions.md, ./08-always-green-baseline.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -92,3 +92,7 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-12-27 brownfield preflight scoped source review: Owner suggestions use path metadata only; do not parse Markdown/frontmatter or validate decisions against contents. Page schema, glob compiler, covers/related and malformed contract handling remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing parser/glob and generated marker replacement scope remain; no new repair claim for malformed marker layouts. The bounded generated block leaves authored surrounding routes intact in the valid-layout contract. Historical confidence and verification records remain unchanged.
+
+## Scoped command-help change review (2026-12-30)
+
+Help exits before configuration and page inspection; it neither parses frontmatter nor attests lint. Ordinary parser, glob validation, pages, lint and brief implementations remain unchanged; malformed help is a structural error path. Historical verification/confidence records are unchanged.
