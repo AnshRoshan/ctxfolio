@@ -104,3 +104,5 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Installer/setup/init help exits before project discovery, inventory or mutation and is neither dry-run validation nor setup approval. Normal install, backup, stage, SHIP, schema migration and rollback paths remain unchanged without help. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The explicit search output belongs to the existing portable CLI. SHIP, installer/upgrade/dry-run/backup/stage/schema and rollback paths remain unchanged; no installer, package or migration verification is inferred from lookup. Scoped ADR list review: Local decision metadata appears inside existing portable CLI; SHIP, install dry-run/stage/backup/rollback, setup replacement and migration unchanged. Root/config inspection is not installer validation or release evidence.
+
+The portable CLI and project mirror contain identical changes. This adds no shipped path and does not change install staging, publication or recovery logic.

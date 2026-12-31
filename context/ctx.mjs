@@ -23,7 +23,7 @@
  *   eval        deterministic frozen-question routing metrics; no model calls
  *   evalpack    pending cold-start experiment template; never claims measured scores
  *   query       file an explicit answer with named evidence into a draft query page
- *   adr         list observed decision metadata; split a large log preserving stable IDs and links
+ *   adr         list decision metadata, check lifecycle links, or split a large log preserving stable IDs
  *   capture     git metadata digest -> inbox -> explicit human approval -> draft promotion
  *   impact      which pages must be updated for the code that changed
  *   stale       pages whose covered code changed after the page was last touched
@@ -3324,35 +3324,47 @@ function neutralPage(type, title, slug, covers = '') {
 function adrRecords() {
   return pages().filter((p) => p.rel === 'context/decisions.md' || p.data.type === 'decision').flatMap((p) => p.text.split(/\n(?=##\s)/).filter((b) => /^##\s+D-\d+/.test(b) && !b.includes('<!-- ctx:adr-pointer -->')).map((body) => ({ id: body.match(/^##\s+(D-\d+)/)[1], body, page: p })));
 }
-function adrErrors() {
-  const records = adrRecords();
-  const errors = [];
-  const ids = new Set(records.map((r) => r.id));
-  if (ids.size !== records.length) errors.push('ADR duplicate stable decision IDs across log and decisions/');
+// Keep one set of predicates. Lint/split retain their existing local messages;
+// read-only check projects finite codes and short decision IDs, never raw values.
+function* adrFindings(records) {
+  const first = new Map(), inverseIds = new Map();
+  for (const r of records) if (!first.has(r.id)) first.set(r.id,r); // Original records.find semantics on duplicates.
+  if (first.size !== records.length) yield {code:'duplicate-ids'};
+  const field = (r,name) => (r.body.match(new RegExp(`^${name}:\\s*(.*)$`, 'm')) || [])[1] || '';
   for (const r of records) {
     if (/\{\{/.test(r.body)) continue;
-    const lifecycle = (r.body.match(/^Lifecycle:\s*(\S+)/m) || [])[1] || 'accepted'; // Legacy chosen records keep their established meaning.
-    if (!['proposed', 'accepted', 'deprecated', 'superseded'].includes(lifecycle)) errors.push(`${r.page.rel}: ${r.id} invalid ADR lifecycle`);
-    const field = (name) => (r.body.match(new RegExp(`^${name}:\\s*(.*)$`, 'm')) || [])[1] || '';
-    if (lifecycle === 'superseded' && !field('Superseded by')) errors.push(`${r.page.rel}: ${r.id} superseded ADR requires Superseded by`);
-    for (const name of ['Supersedes', 'Superseded by']) {
-      const value = field(name);
+    const lifecycle = (r.body.match(/^Lifecycle:\s*(\S+)/m) || [])[1] || 'accepted';
+    if (!['proposed', 'accepted', 'deprecated', 'superseded'].includes(lifecycle)) yield {code:'invalid-lifecycle',r};
+    if (lifecycle === 'superseded' && !field(r,'Superseded by')) yield {code:'missing-replacement',r};
+    for (const name of ['Supersedes','Superseded by']) {
+      const value = field(r,name);
       if (!value) continue;
-      const targets = value.split(',').map((s) => s.trim());
-      for (const target of targets) {
-        if (!/^D-\d+$/.test(target) || !ids.has(target) || target === r.id) { errors.push(`${r.page.rel}: ${r.id} invalid ${name} link ${target}`); continue; }
-        const peer = records.find((p) => p.id === target);
+      for (const raw of value.split(',')) {
+        const target = raw.trim();
+        const code = !/^D-\d+$/.test(target) ? 'malformed-link' : !first.has(target) ? 'unknown-target' : target === r.id ? 'self-link' : null;
+        if (code) { yield {code,r,name,target}; continue; }
         const inverse = name === 'Supersedes' ? 'Superseded by' : 'Supersedes';
-        const reverse = (peer.body.match(new RegExp(`^${inverse}:\\s*(.*)$`, 'm')) || [])[1] || '';
-        if (!reverse.split(',').map((s) => s.trim()).includes(r.id)) errors.push(`${r.page.rel}: ${r.id} ${name} ${target} lacks reciprocal ${inverse} link`);
+        let cached = inverseIds.get(target);
+        if (!cached) { cached = new Map(); inverseIds.set(target,cached); }
+        if (!cached.has(inverse)) cached.set(inverse,new Set(field(first.get(target),inverse).split(',').map(s=>s.trim())));
+        if (!cached.get(inverse).has(r.id)) yield {code:'nonreciprocal-link',r,name,target,inverse};
       }
     }
   }
-  return errors;
 }
-function adrList() {
+function adrErrors(records = adrRecords()) {
+  return Array.from(adrFindings(records), ({code,r,name,target,inverse}) => {
+    if (code === 'duplicate-ids') return 'ADR duplicate stable decision IDs across log and decisions/';
+    const at = `${r.page.rel}: ${r.id}`;
+    if (code === 'invalid-lifecycle') return `${at} invalid ADR lifecycle`;
+    if (code === 'missing-replacement') return `${at} superseded ADR requires Superseded by`;
+    if (code === 'nonreciprocal-link') return `${at} ${name} ${target} lacks reciprocal ${inverse} link`;
+    return `${at} invalid ${name} link ${target}`;
+  });
+}
+function adrReadPreflight(operation) {
   if (pos.length !== 1 || Object.keys(flags).some(k => !['root','json'].includes(k)))
-    return die('usage: ctx adr list [--root project] [--json]');
+    return die(`usage: ctx adr ${operation} [--root project] [--json]`);
   if (CONFIG_ERROR) return die('project context configuration is invalid; inspect local configuration');
   try {
     if (!fs.statSync(ROOT).isDirectory()) throw new Error('root not directory');
@@ -3360,6 +3372,41 @@ function adrList() {
     if (!fs.statSync(contextDir).isDirectory()) throw new Error('context not directory');
     fs.readdirSync(contextDir, {withFileTypes:true});
   } catch { return die('cannot inspect the project context directory'); }
+}
+function adrCheck() {
+  adrReadPreflight('check');
+  let records;
+  try { records = adrRecords(); } catch { return die('cannot read canonical ADR records; inspect local lint'); }
+  // Limits apply to observed records after existing page discovery, not to the workspace.
+  const limits = {records:2048,recordBytes:2*1024*1024,sampleIdsPerCode:8,sampleIdBytes:24};
+  const reason = records.length > limits.records ? 'record-limit' :
+    records.reduce((n,r)=>n+Buffer.byteLength(r.body),0) > limits.recordBytes ? 'record-byte-limit' : null;
+  const groups = new Map();
+  let validationIssueCount = null, templateRecords = null;
+  if (!reason) {
+    templateRecords = records.filter(r=>/\{\{/.test(r.body)).length;
+    validationIssueCount = 0;
+    for (const {code,r} of adrFindings(records)) {
+      if (!groups.has(code)) groups.set(code,{count:0,ids:new Set()});
+      const group = groups.get(code); group.count++; validationIssueCount++;
+      if (r) group.ids.add(r.id);
+    }
+  }
+  const diagnostics = [...groups.keys()].sort().map(code=>{
+    const {count,ids} = groups.get(code);
+    const sampleIds = [...ids].filter(id=>id.length<=limits.sampleIdBytes).sort().slice(0,limits.sampleIdsPerCode);
+    return {code,count,sampleIds,otherIds:ids.size-sampleIds.length};
+  });
+  const ok = !reason && validationIssueCount === 0;
+  const result = {command:'adr',operation:'check',ok,inventoryComplete:null,validationRan:!reason,recordsSeen:records.length,templateRecords,validationIssueCount,diagnostics,limits,...(reason?{reason}:{}),exitCode:ok?0:1};
+  emit(result,()=>{
+    for (const d of diagnostics) console.log(`${d.code}: ${d.count}${d.sampleIds.length?' ('+d.sampleIds.join(', ')+')':''}${d.otherIds?' — '+d.otherIds+' other ID(s)':''}`);
+    console.log(`ADR check: ${reason?'not run; '+reason:validationIssueCount+' validator finding(s); '+templateRecords+' template record(s) skipped for lifecycle checks'}; ${records.length} observed records; exhaustive inventory not established`);
+  });
+  if (!ok) process.exit(1);
+}
+function adrList() {
+  adrReadPreflight('list');
   const limit = 128, recordLimit = 2048, rowBytes = 1024;
   const finish = (rows, seen, omittedLinksInConsideredRows, validationIssueCount, reason = null) => {
     const omittedRecords = seen - rows.length;
@@ -3376,7 +3423,7 @@ function adrList() {
   try { records = adrRecords(); } catch { return die('cannot read canonical ADR records; inspect local lint'); }
   if (records.length > recordLimit) return finish([],records.length,0,null,'record-limit');
   let validationIssueCount;
-  try { validationIssueCount = adrErrors().length; } catch { return die('cannot validate canonical ADR records; inspect local lint'); }
+  try { validationIssueCount = adrErrors(records).length; } catch { return die('cannot validate canonical ADR records; inspect local lint'); }
   // Reuse the existing validator without exposing its raw diagnostics or body.
   const rowOrder = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.page.rel < b.page.rel ? -1 : a.page.rel > b.page.rel ? 1 : 0;
   let omittedLinks = 0; const rows = [];
@@ -3401,7 +3448,8 @@ function adrList() {
 }
 commands.adr = () => {
   if (pos[0] === 'list') return adrList();
-  if (pos[0] !== 'split') die('usage: ctx adr list [--json] | ctx adr split [--threshold LINES] [--json]');
+  if (pos[0] === 'check') return adrCheck();
+  if (pos[0] !== 'split') die('usage: ctx adr list [--json] | ctx adr check [--json] | ctx adr split [--threshold LINES] [--json]');
   const threshold = flags.threshold === undefined ? CONFIG.maxPageLines : Number(flags.threshold);
   if (!Number.isSafeInteger(threshold) || threshold < 1) die('--threshold must be a positive integer');
   const file = checkedFile('context/decisions.md');

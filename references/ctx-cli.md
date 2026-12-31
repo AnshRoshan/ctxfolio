@@ -41,6 +41,14 @@ Commands with `[--json]` emit one object: `{ command, ok, … }`; misuse emits `
 
 Additional commands: [scaffold/hosts/check/symbols/search/MCP/teams](scale-and-hosts.md), [actual cold-start evidence](cold-start-evidence.md). `eval` runs the frozen routing fixture; `evalpack` prepares but does not perform an experiment. `capture digest` is read-only unless `--write`; approval and promotion are separate explicit operations.
 
+## Decision records
+
+- `ctx adr list --json` locates observed IDs and their canonical owners. It does not expose rationale or validate whether a decision is correct.
+- `ctx adr check --json` reports **existing lifecycle and explicit-link rules**. Missing lifecycle on legacy decisions still means accepted; template bodies skip lifecycle checks. Duplicate IDs are one collection-level finding. No relationships are inferred from prose.
+- A finding or refusal exits 1. Findings have stable codes, counts and up to eight short affected IDs per code. `otherIds` counts distinct affected IDs not shown; duplicate-ID detection has no per-record subject. Raw fields, rationale and filenames are not returned. For a local diagnostic with the original text, inspect `ctx lint` privately.
+- The check refuses validation above 2,048 observed records or 2 MiB of observed record bodies. On refusal, `validationRan:false` and a null issue count mean **unknown**, not zero. The caps apply after ordinary page discovery. Even on success, `inventoryComplete:null` does not claim exhaustive filesystem coverage or approve a decision.
+- List and check do not modify records. Only explicit `ctx adr split` moves records into canonical files and retains the original heading anchors.
+
 ## Resume-cursor advisories
 
 `status`, `brief` and SessionStart expose a read-only `resumeCursor` observation. It compares repository HEAD with the last committed memory.md update and reliable project-scoped Git status; it never rewrites memory or changes Stop/health/exit semantics. HEAD is repository-global, so unrelated sibling commits can produce a qualified lag warning.
