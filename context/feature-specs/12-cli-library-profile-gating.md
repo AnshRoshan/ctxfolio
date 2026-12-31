@@ -81,3 +81,5 @@ updated: 2026-12-30
 Init/setup help exits before detector/scaffold or template writes. Literal help text in an ordinary parsed detect value remains data; normal CLI/library profile eligibility, scaffold flags and upgrade preservation remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking previously imported rows does not affect detection, CLI/library eligibility, full/no-full, no-ui/no-detect, template selection or upgrade preservation; the ordinary brief profile path remains unchanged. Scoped ADR list review: List reads existing project decision pages and refuses missing/invalid project context, not profile detection or scaffold creation. CLI/library eligibility, flag precedence, templates and upgrade preservation unchanged.
 
 Checking existing decision records does not detect a project profile or add templates. CLI/library scaffold selection and missing-configuration behavior at setup are unchanged.
+
+No profile detection, template choice or added scaffold entry depends on the explanation. Advisory text asks for confirmed paths, not setup.

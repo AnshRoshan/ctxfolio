@@ -78,3 +78,5 @@ Help exits before ordinary authoring/writer locks. Optional template types, stab
 ## Scoped decision-validation review
 
 `adr check` consumes the same findings as lint and split; only its projection is new. Duplicate, missing, invalid and nonreciprocal links keep their established decisions/diagnostics. The read-only result groups codes and bounded stable IDs; counts are unknown on refusal. A clean result does not verify rationale or approve a record. See the [command contract](../../references/ctx-cli.md#decision-records) and [fixture results](../testing.md).
+
+The new flag is rejected outside standalone symbol search. ADR, query and typed authoring paths and validation remain unchanged.

@@ -156,6 +156,65 @@ test('26 explicit delegated search ranks exact hits and reports cap without chan
   assert.deepEqual(lookup('FetchResult').lookup,empty());
   assert.deepEqual(lookup('FetchResult').symbols,[]);
 });
+test('26 opt-in routing explanation distinguishes hidden exact ambiguity without selecting owners',root=>{
+  init(root,'--lite');
+  function snap(dir=root){
+    return fs.readdirSync(dir).sort().flatMap(name=>{
+      const file=path.join(dir,name), info=fs.lstatSync(file), row=[path.relative(root,file),info.mode,info.mtimeMs];
+      return info.isDirectory()?[row,...snap(file)]:[[...row,info.isSymbolicLink()?fs.readlinkSync(file):fs.readFileSync(file).toString('base64')]];
+    });
+  }
+  const explain=(query)=>{
+    const before=snap(), ordinary=json(root,['symbols','search',query]), opt=json(root,['symbols','search',query,'--explain-routing']);
+    assert.equal(ordinary.code,0);assert.equal(opt.code,0,opt.out);
+    const {routingExplanation,...rest}=opt.data;
+    assert.deepEqual(rest,ordinary.data,'default search result changed');
+    assert.equal(routingExplanation.ownerResolution,'not-assessed');assert.equal(routingExplanation.sourceFreshness,'not-assessed');
+    assert.deepEqual(snap(),before,'explicit search explanation changed project');
+    return opt;
+  };
+  assert.equal(explain('FetchResult').data.routingExplanation.state,'index-missing');
+  fs.mkdirSync(path.join(root,'src'));
+  fs.writeFileSync(path.join(root,'src/a.js'),'// Fictional declaration');
+  fs.writeFileSync(path.join(root,'src/z-hidden.js'),'// Fictional competing declaration');
+  page(root,'candidate-a','First candidate.','src/a.js');page(root,'candidate-z','Different candidate.','src/z-hidden.js');
+  const source=path.join(root,'tags.jsonl');
+  const rows=Array.from({length:20},(_,i)=>({_type:'tag',name:'FetchResult',path:'src/a.js',line:i+1,kind:'function'}));
+  function load(records){
+    fs.writeFileSync(source,records.map(row=>JSON.stringify(row)).join('\n')+'\n');
+    const r=json(root,['symbols','import','--from','tags.jsonl','--format','ctags']);assert.equal(r.code,0,r.out);
+  }
+  load([...rows,{...rows[0],path:'src/z-hidden.js'}]);
+  const before=explain('FETCHRESULT'), ambiguous=before.data.routingExplanation;
+  assert.equal(ambiguous.state,'multiple-imported-candidate-paths');
+  assert.equal(ambiguous.exactRows,21);assert.equal(ambiguous.exactCandidatePaths,2);assert.equal(ambiguous.omittedExactRows,1);
+  assert(before.data.symbols.every(row=>row.file==='src/a.js'));
+  assert(!before.out.includes('z-hidden'),'explanation disclosed an omitted location');
+  const human=call(root,['symbols','search','FetchResult','--explain-routing']);
+  assert.equal(human.code,0);assert(human.out.includes('2 imported candidate path(s)')&&human.out.includes('owner and source freshness not assessed'));
+  assert(!human.out.includes('z-hidden'));
+  assert.equal(explain('FetchResult Other').data.routingExplanation.state,'single-term-required');
+  assert.equal(explain('Fetch').data.routingExplanation.state,'no-exact-match');
+  assert.equal(explain('Other').data.routingExplanation.exactRows,0);
+  const selected=json(root,['brief','src/z-hidden.js','--limit','1']).data;
+  assert.deepEqual(selected.pages.map(p=>p.page),['context/candidate-z.md'],'user-confirmed explicit path cannot route to owner');
+  assert(selected.pages[0].verificationRequired,'owner verification was silently upgraded');
+  load(rows);
+  const unique=explain('FetchResult').data.routingExplanation;
+  assert.equal(unique.state,'one-imported-candidate-path');assert.equal(unique.exactRows,20);assert.equal(unique.exactCandidatePaths,1);assert.equal(unique.omittedExactRows,0);
+  assert(unique.action.includes('Confirm the candidate file')&&unique.action.includes('ctx brief'));
+  // A changed import input alone cannot update the evidence. Only an
+  // explicit future import can do so; no hidden writes or runtime discovery.
+  fs.writeFileSync(source,'');
+  assert.deepEqual(explain('FetchResult').data.routingExplanation,unique);
+  const unchanged=snap();
+  for(const args of [
+    ['symbols','search','FetchResult','--explain-routing=1'],['symbols','search','FetchResult','--explain-routing','--write'],
+    ['brief','FetchResult','--symbols','--explain-routing'],
+    ['symbols','import','--from','tags.jsonl','--format','ctags','--explain-routing']
+  ]) assert.equal(json(root,args).code,1,args.join(' '));
+  assert.deepEqual(snap(),unchanged,'invalid opt-in touched project');
+});
 test('27 deterministic explicit rebuild and readonly stale fallback',root=>{init(root);page(root,'auth','Authentication sessions.');let r=json(root,['search','rebuild']);assert.equal(r.code,0,r.out);const f=path.join(root,'context/.search-index.json');const bytes=fs.readFileSync(f,'utf8');const before=fs.statSync(f).mtimeMs;assert.equal(json(root,['search','Authentication']).data.source,'derived');assert.equal(fs.statSync(f).mtimeMs,before);assert.equal(json(root,['search','rebuild']).data.fingerprint,r.data.fingerprint);assert.equal(fs.readFileSync(f,'utf8'),bytes);page(root,'auth','Authentication changed.');r=json(root,['search','changed']);assert(r.data.source.includes('stale'));assert.equal(fs.readFileSync(f,'utf8'),bytes);});
 test('27 incomplete or damaged search cache never hides canonical knowledge', root => {
   init(root, '--lite');
