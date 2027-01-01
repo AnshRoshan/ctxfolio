@@ -99,3 +99,5 @@ The decision-log boundary separates the validator (`adrFindings`) from its consu
 ## Package-documentation scope (2026-12-31)
 
 The development-only [entry-document checker](../tests/package-doc-links.mjs) runs against local unpacked npm candidates and checks supported relative file destinations. Explicit source-tag staging only writes two reviewable README/INSTALL documents to a new external directory. Neither mode installs or publishes a package; the package and SHIP file lists, copied CLI, scaffolds, stores and workflow are unchanged. Public source availability is an operator prerequisite, not locally detected.
+
+The opt-in local symbol routing explanation reads the same ranked import only; distinct exact path strings and omitted-row counts remain candidate evidence, never a new ownership, source or trust lookup.

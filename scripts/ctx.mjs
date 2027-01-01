@@ -4557,7 +4557,7 @@ function symbolQuery(query, limit = 20) {
   const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return symbolIndex().symbols.filter((s) => terms.some((t) => s.name.toLocaleLowerCase().includes(t))).slice(0, limit);
 }
-function rankedLocalSymbols(query, limit = 20) {
+function rankedLocalSymbols(query, limit = 20, explain = false) {
   // Retain the existing query locale folding, but compare tied results by
   // code units rather than inheriting the imported row order.
   const terms = [...new Set(query.toLocaleLowerCase().split(/\s+/).filter(Boolean))];
@@ -4579,10 +4579,26 @@ function rankedLocalSymbols(query, limit = 20) {
   matches.sort((a,b) => a.rank - b.rank || compare(a.name,b.name) ||
     compare(a.symbol.name,b.symbol.name) || compare(a.symbol.file,b.symbol.file) ||
     (a.symbol.line ?? 0) - (b.symbol.line ?? 0) || compare(a.symbol.kind,b.symbol.kind));
-  return {
-    symbols: matches.slice(0,limit).map(({symbol})=>symbol),
-    lookup: {indexState:index.schema === 1 ? 'present' : 'missing',matchCount:matches.length,limit,truncated:matches.length>limit},
-  };
+  const lookup = {indexState:index.schema === 1 ? 'present' : 'missing',matchCount:matches.length,limit,truncated:matches.length>limit};
+  const result = {symbols:matches.slice(0,limit).map(({symbol})=>symbol),lookup};
+  if (explain) {
+    // Count exact-name evidence over the validated imported rows, not the
+    // clipped display. Never emit a newly discovered file or claim an owner.
+    const exact = terms.length===1 && lookup.indexState==='present' ? matches.filter(row=>row.rank===0) : null;
+    const exactRows = exact?.length ?? null, exactCandidatePaths = exact ? new Set(exact.map(row=>row.symbol.file)).size : null;
+    const state = lookup.indexState==='missing' ? 'index-missing' : terms.length!==1 ? 'single-term-required' :
+      !exactRows ? 'no-exact-match' : exactCandidatePaths===1 ? 'one-imported-candidate-path' : 'multiple-imported-candidate-paths';
+    const action = {
+      'index-missing':'Explicitly import current delegated evidence or ask for the source path.',
+      'single-term-required':'Search one exact symbol name at a time before considering an explicit source path.',
+      'no-exact-match':'Do not choose an owner from partial matches; confirm the name or ask for the source path.',
+      'one-imported-candidate-path':'Confirm the candidate file against current sources, then pass its path explicitly to ctx brief; retain its trust and budget warnings.',
+      'multiple-imported-candidate-paths':'Inspect the competing declarations locally; ask for the intended file if unclear, then pass only confirmed paths to ctx brief.',
+    }[state];
+    result.routingExplanation = {state,exactRows,exactCandidatePaths,omittedExactRows:exact ? Math.max(0,exact.length-limit) : null,
+      ownerResolution:'not-assessed',sourceFreshness:'not-assessed',action};
+  }
+  return result;
 }
 function symbolLookupText(lookup) {
   const result = lookup.indexState === 'missing' ? 'no imported index' :
@@ -4639,10 +4655,15 @@ commands.symbols = () => {
       });
       emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source, storage: written }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
     } else if (pos[0] === 'search' && pos.length > 1) {
-      const { symbols, lookup } = rankedLocalSymbols(pos.slice(1).join(' '));
-      emit({ command: 'symbols', ok: true, symbols, lookup }, () => {
+      const { symbols, lookup, routingExplanation } = rankedLocalSymbols(pos.slice(1).join(' '),20,flags['explain-routing']===true);
+      emit({ command: 'symbols', ok: true, symbols, lookup, ...(routingExplanation?{routingExplanation}:{}) }, () => {
         for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : ''));
         console.log(symbolLookupText(lookup));
+        if (routingExplanation) {
+          const r = routingExplanation;
+          console.log('Routing explanation: '+r.state+(r.exactRows===null?'':'; '+r.exactRows+' exact row(s), '+r.exactCandidatePaths+' imported candidate path(s), '+r.omittedExactRows+' exact row(s) outside display')+'; owner and source freshness not assessed.');
+          console.log(r.action);
+        }
       });
     } else throw new Error('usage: ctx symbols import|search (ctx tools lists optional delegated generators)');
   } catch (e) { die(e.message); }
@@ -5355,6 +5376,9 @@ if (setupPlanning) {
   if (pos.length || Object.keys(flags).some(k=>!allowed.has(k))) die('use the exact --dry-run flag with only root, JSON, tier, layout and explicit scaffold selection flags; no changes applied');
 }
 try {
+  if (Object.keys(flags).some(k=>k==='explain-routing'||k.startsWith('explain-routing=')) &&
+      !(cmd==='symbols'&&pos[0]==='search'&&pos.length>1&&flags['explain-routing']===true&&Object.keys(flags).every(k=>['root','json','explain-routing'].includes(k))))
+    die('--explain-routing is only supported as an exact flag on local ctx symbols search');
   if (flags.profile !== undefined && !['brief','packet'].includes(cmd)) die('--profile is only supported by ctx brief or packet');
   if (flags.selection !== undefined && cmd !== 'brief') die('--selection is only supported by local ctx brief');
   if ((flags['packet-version'] !== undefined || flags['packet-bytes'] !== undefined) && cmd !== 'packet') die('packet options require ctx packet');
