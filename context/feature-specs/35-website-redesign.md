@@ -66,7 +66,7 @@ The newer website preference calls for a purposeful glossy original 3D illustrat
 
 ## Prior source review (2026-12-27)
 
-Current checkpoint `4939e19fa97b` is the **editorial context atelier**,
+Prior checkpoint `4939e19fa97b` is the **editorial context atelier**,
 not the neutral/cobalt direction in the historical brief. The source
 uses an asymmetrical editorial heading, Cormorant display type,
 Geist/Geist Mono, a synthetic compilation instrument, paper light and
@@ -90,3 +90,6 @@ The clean declared agent checkpoint references that scoped current source
 review; the historical feature retains unverified confidence. No source design,
 package release or remote deployment changed in this review.
 .
+## Open-canvas design follow-up (2026-12-27)
+
+The user-reviewed frameless design uses actual local WebGL geometry and native-rendered stills directly on the pure-black page. It retains the synthetic workbench and existing CLI/guide controls, including static fallbacks and all original anchors. The source-only follow-up does not claim a new publication or semantic verification. [Current design record](../../web/DESIGN.md) owns the scoped visual decisions and exact local checks; the previous main stamp is historical.

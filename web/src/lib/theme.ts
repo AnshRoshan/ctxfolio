@@ -17,7 +17,7 @@ export function getChoice(): ThemeChoice {
   } catch {
     /* storage blocked */
   }
-  return "system";
+  return "dark";
 }
 
 export function systemPrefers(): Resolved {
@@ -49,8 +49,7 @@ export function applyTheme(choice: ThemeChoice, animate = true): void {
   root.style.colorScheme = next;
 
   try {
-    if (choice === "system") localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, choice);
+    localStorage.setItem(THEME_KEY, choice);
   } catch {
     /* storage blocked */
   }

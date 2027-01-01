@@ -6,7 +6,7 @@ summary: Make every core wiki write atomic, serialize concurrent agents with an 
 tags: [crash-safety, concurrency, archive, reliability]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../decisions.md, ./30-page-contract-integrity.md, ./32-install-transaction.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -80,3 +80,23 @@ The 2026-10-21 audit found 29 direct `writeFileSync`/`appendFileSync` calls in `
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Atomic write, advisory locking, archive recovery and locked command contracts remain. Derived rebuild/import use existing cooperative locks and per-file atomic writes. Budget/unsafe inventory rejects before generated writes; there is no new multi-file crash transaction or guarantee against noncooperating editors. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Atomic write/withLock/archive recovery remain. New packet/member/shared reads do not mutate optional indexes; synthetic tutorial writes only explicit scratch install/setup and race test changes a disposable fixture. No new multi-file transaction or same-user concurrent-writer safety guarantee. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Atomic writes, append, lock, archive replay and locked commands remain unchanged. New shared scope metadata and packet validation are read-only; fixture mutations do not establish production atomicity or concurrent-writer guarantees. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: No atomic write, append, lock, archive replay or concurrent-writer code changes. The selected revision and initialization reset are held only in the local server process; no persistent write guarantee is added. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Only read-only brief/diagnostic logic changes; the collector and reservation do not call atomic writers, lock helpers or archive replay. Fixture hashes/mtimes are checked, not a new crash-atomicity claim. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Dry-run does not enter `withLock`, atomic writes, index or any cleanup/migration; two concurrent read-only fixtures produced equal reports without modifying project or isolated HOME/TMP. Existing locked commands, archive replay and normal explicit setup write/recovery contracts are unchanged; this is not a new crash-atomic apply claim. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Existing advisory locking and per-file atomic writes own the bounded block update. No new transaction, retained artifact eviction or concurrency guarantee. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Help for writers exits before locks, command bodies and post-write autoindex; it does not publish ledger, archive or temporary files. Ordinary writer locking, atomic publication, release and archive replay logic remain unchanged. This is not renewed crash-durability proof. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking reads the existing bounded derived index and does not rebuild it. Explicit import retains its lock, capacity and atomic publication checks; the fixture verifies unchanged index bytes and mtime across reads. No crash-durability or archive change. Scoped ADR list review: Existing readVariant already marks ADR list read-only; no writer lock, atomic publication, rebuild or autoindex. Existing split, lock release and archive replay unchanged. Synthetic snapshot proof is not renewed crash/concurrency proof.
+
+The pre-existing lock-free `adr check` dispatch now has a read-only implementation. The explicit split writer still uses the same mutation lock and atomic writes; project snapshots are checked before/after.
+
+The explanation is read-only and reaches no mutation lock. Tests snapshot the fictional tree; existing atomic publication and crash recovery paths remain unchanged.

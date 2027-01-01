@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Frozen real-wiki question fixtures and fail-closed routing metrics without model calls
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs, context/evals/questions.json]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -56,3 +56,23 @@ confidence: inferred
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: The existing frozen eval still calls briefData directly, without selecting a presentation profile. The fixture and routing gate are unchanged. The separate synthetic efficiency harness does not grade answers or measure actual model usage. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Frozen eval directly invokes ordinary brief without either packet path; questions, metrics and gate unchanged. The tutorial, observed packet sizes and audited bytes are synthetic structural evidence, not answer quality or actual token/billing measurements. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: The frozen evaluator still invokes ordinary briefData; fixture questions, definitions, thresholds and legacy gates remain unchanged. Guarded packet tests give structural boundary evidence, not a new evaluation score. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: Frozen `ctx eval` questions, route metrics, blind spots, thresholds and `briefData` invocation remain unchanged; the focused MCP fixture measures protocol behavior, not evaluation scores or model quality. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The frozen evaluator still calls ordinary briefData without the private reservation switch; fixture, thresholds, metrics and source paths are unchanged. The separate explicit selection test measures declared owner selection under fixed caps, not a new evaluator score. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: Frozen evaluation questions/metrics and ordinary `briefData` are unchanged. First-run metadata and no-write fixtures provide deterministic scope evidence, not retrieval score, model quality or efficiency improvements. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Frozen evaluator fixture, gates and default ranking are unchanged by the index optimization; actual generated-page sizes can influence estimated read cost, not answer-quality evidence. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing eval fixture, thresholds, briefData, metrics, read estimates and exit gates are unchanged. The 21-row imported-index lookup fixture is not a frozen evaluation score, answer-quality result or cost observation. Scoped ADR list review: ADR projection/count and exit status are independent of frozen question fixture, briefData, evaluation metrics/thresholds/read estimates and CI gates. Row/record caps are not routing evaluation observations or a new check gate.
+
+No decision finding enters evaluation scoring or expected-owner labels; frozen routing fixtures and `commands.eval` were not changed. Validation samples are not a quality metric.
+
+Search explanation counts are not added to frozen evaluator scoring or expected-owner criteria; deterministic eval code is unchanged.

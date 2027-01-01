@@ -13,10 +13,15 @@ const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }); });
 let id = 0;
 const pending = new Map();
-const errors = [];
+const errors = [], externalRequests = [];
+const localOrigin = new URL(site).origin;
 ws.addEventListener('message', ({ data }) => {
   const msg = JSON.parse(data);
   if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.text);
+  if (msg.method === 'Network.requestWillBeSent') {
+    const url = msg.params.request.url;
+    if (/^https?:/.test(url) && new URL(url).origin !== localOrigin) externalRequests.push(url);
+  }
   if (msg.id) { const p = pending.get(msg.id); pending.delete(msg.id); msg.error ? p.reject(Error(msg.error.message)) : p.resolve(msg.result); }
 });
 function send(method, params = {}) {
@@ -24,18 +29,30 @@ function send(method, params = {}) {
 }
 async function evaluate(expression) {
   const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-  if (r.exceptionDetails) throw Error(r.exceptionDetails.text + ' ' + expression.slice(0,100));
+  if (r.exceptionDetails) throw Error((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text) + ' ' + expression.slice(0,100));
   if (expression.includes('.click()')) await send('Runtime.evaluate', { expression: 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))', awaitPromise: true });
   return r.result.value;
+}
+async function waitReady(js = true) {
+  const start = Date.now();
+  while (Date.now() - start < 15000) {
+    try {
+      const ready = await evaluate(`document.readyState === "complete" && Boolean(document.querySelector(".hero-actions .button")) && [...document.querySelectorAll(".studio-poster")].every(img=>img.complete && img.naturalWidth===900) && ${js ? 'Boolean(document.querySelector(".theme-control button"))' : 'true'}`);
+      if (ready) {
+        if (js) await evaluate('document.fonts.ready.then(() => true)');
+        return;
+      }
+    } catch { /* A CDP navigation can replace the execution context. */ }
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error('Built page did not reach navigation/font/image readiness');
 }
 async function load(width, js = true, dark = false) {
   await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
   await send('Emulation.setScriptExecutionDisabled', { value: !js });
   await send('Page.navigate', { url: `${site}/?check=${width}-${js}-${dark}` });
-  // One bounded document/font readiness wait, not a job poll.
-  await new Promise(resolve => setTimeout(resolve, 700));
-  if (js) await evaluate('document.fonts.ready.then(() => true)');
+  await waitReady(js);
 }
 async function capture(name, clip) {
   const dimensions = await send('Page.getLayoutMetrics');
@@ -51,9 +68,19 @@ async function inspect(width) {
       font: getComputedStyle(document.body).fontFamily, theme: document.documentElement.dataset.theme,
       consoleBg: getComputedStyle(document.querySelector('[data-island="cost"] > div')).backgroundColor,
       headingColor: getComputedStyle(document.querySelector('#thesis h2')).color,
+      stages: [...document.querySelectorAll('[data-studio]')].map(el => ({
+        background: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopWidth,
+        shadow: getComputedStyle(el).boxShadow, caption: getComputedStyle(el.querySelector('figcaption')).backgroundColor,
+        poster: el.querySelector('img').complete && el.querySelector('img').naturalWidth === 900,
+      })),
+      framedElements: document.querySelectorAll('.studio-top,.studio-grid,.stage-coord').length,
+      chapters: [...document.querySelectorAll('.reference-chapter')].map(el => el.open),
       deadAnchors: [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.hash) };
   })()`);
   assert(values.artReady, 'Local brand sculpture did not decode');
+  assert.equal(values.stages.length, 3, 'Expected three native-render stills');
+  assert.equal(values.framedElements, 0, 'Decorative stage frame reintroduced');
+  assert(values.stages.every(s=>s.poster && s.background==='rgba(0, 0, 0, 0)' && s.border==='0px' && s.shadow==='none' && s.caption==='rgba(0, 0, 0, 0)'), 'Unboxed sculpture contract failed');
   assert(values.scrollWidth <= width, `Page overflow at ${width}: ${JSON.stringify(values)}`);
   assert(values.ctaBottom < 850, `Hero CTA not immediately visible at ${width}`);
   assert.equal(values.deadAnchors.length, 0, 'Broken fragment navigation');
@@ -62,19 +89,25 @@ async function inspect(width) {
 }
 await send('Page.enable');
 await send('Runtime.enable');
+await send('Network.enable');
 const checks = {};
 await load(1440);
 await evaluate('localStorage.removeItem("pcs-theme"); document.querySelectorAll(".theme-control button")[0].click(); window.scrollTo(0,0)');
 checks.desktop = await inspect(1440);
+assert(checks.desktop.chapters.every(open => !open), 'Reference chapters were not initially collapsed');
 await capture('desktop.png');
 await capture('desktop-hero.png', { x: 0, y: 0, width: 1440, height: 1000, scale: 1 });
-const costY = await evaluate('document.getElementById("cost").offsetTop');
+await evaluate('document.querySelector(".exhibit-route a").click()');
+assert.equal(await evaluate('document.getElementById("layers").closest("details").open'), true, 'Nested fragment failed to open its chapter');
+await evaluate('document.getElementById("cost").scrollIntoView({block:"start",behavior:"instant"}); true');
+const costY = await evaluate('document.getElementById("cost").getBoundingClientRect().top + scrollY');
 await capture('desktop-cost.png', { x: 0, y: costY, width: 1440, height: 850, scale: 1 });
 // Drive actual keyboard controls and state cycles.
 await evaluate('document.getElementById("cost-session").focus()');
 await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
 await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
 assert.equal(await evaluate('document.getElementById("cost-session").value'), '40');
+await evaluate('document.getElementById("cost-session").scrollIntoView({block:"center",behavior:"instant"}); true');
 const chart = await evaluate('(() => { const r = document.querySelector("[data-island=cost] svg").getBoundingClientRect(); const px = 56 + (19 / 39) * (720 - 56 - 96); return { x: r.left + (px / 720) * r.width, y: r.top + r.height / 2 }; })()');
 await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...chart, button: 'left', clickCount: 1 });
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...chart, button: 'left', buttons: 1 });
@@ -84,11 +117,15 @@ await evaluate('document.querySelectorAll("[data-island=page] .phase-rail button
 assert.equal(await evaluate('document.querySelector("[data-island=page] [aria-current=step]").textContent'), 'commit');
 await evaluate('document.querySelectorAll("[data-island=cli] button")[1].click()');
 assert.equal(await evaluate('document.querySelectorAll("[data-island=cli] button")[1].getAttribute("aria-pressed")'), 'true');
+await evaluate('document.querySelector(".exhibit-team a").click()');
+assert.equal(await evaluate('document.getElementById("teams").closest("details").open'), true);
 await evaluate('document.querySelector("[data-island=ledger] button").click()');
 assert.match(await evaluate('document.querySelector("[data-island=ledger] [role=status]").textContent'), /2 errors/);
 await evaluate('document.querySelectorAll("[data-island=ledger] button")[1].click()');
 assert.match(await evaluate('document.querySelector("[data-island=ledger] [role=status]").textContent'), /clean/);
 await evaluate('document.querySelectorAll("[data-island=ledger] button")[2].click()');
+await evaluate('location.hash = "#enforcement"; true');
+assert.equal(await evaluate('new Promise(resolve=>setTimeout(()=>resolve(document.getElementById("enforcement").closest("details").open),200))'), true);
 await evaluate('document.querySelector("[data-island=hook] [tabindex]").focus()');
 await send('Input.dispatchKeyEvent', { type: 'keyDown', key: '3', code: 'Digit3', windowsVirtualKeyCode: 51 });
 await send('Input.dispatchKeyEvent', { type: 'keyUp', key: '3', code: 'Digit3', windowsVirtualKeyCode: 51 });
@@ -101,9 +138,9 @@ await new Promise(resolve => setTimeout(resolve, 150));
 assert.match(await evaluate('document.querySelector("[data-island=copybtn] button").textContent'), /copied/);
 assert.equal(await evaluate('navigator.clipboard.readText()'), 'npx ctxfolio@3.8.0 setup');
 checks.interactions = ['chart keyboard and direct pointer drag', 'compiled phase rail', 'CLI switch', 'ledger collision/repair/reset', 'Stop keyboard block', 'clipboard copy'];
-await evaluate('document.querySelectorAll(".theme-control button")[2].click(); window.scrollTo(0,0)');
+await evaluate('document.querySelectorAll(".theme-control button")[2].click(); history.replaceState(null,"",location.pathname+location.search); window.scrollTo({top:0,behavior:"instant"})');
 await send('Page.reload');
-await new Promise(resolve => setTimeout(resolve, 400));
+await waitReady();
 checks.dark = await inspect(1440);
 assert.equal(checks.dark.theme, 'dark', 'Theme choice did not survive reload');
 assert.equal(checks.dark.background, 'rgb(0, 0, 0)', 'Dark website canvas is not pure black');
@@ -126,15 +163,22 @@ assert(checks.noJs.islands, 'A no-JS island fallback is empty');
 assert.equal(checks.noJs.scrollWidth, 390, 'No-JS mobile overflow');
 await capture('mobile-nojs.png', { x: 0, y: 0, width: 390, height: 1000, scale: 1 });
 await load(1440);
+await send('Emulation.setTouchEmulationEnabled', { enabled: false });
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'light' }] });
 await send('Page.reload');
-await new Promise(resolve => setTimeout(resolve, 700));
-await evaluate('document.querySelector(".workbench").scrollIntoView({block:"center",behavior:"instant"}); true');
-const bench = await evaluate('(() => { const r = document.querySelector(".workbench").getBoundingClientRect(); return { x: r.left + r.width * .82, y: r.top + r.height / 2 }; })()');
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...bench });
-const depth = await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry")');
-assert.notEqual(depth, '0deg', 'Pointer depth did not respond');
-checks.depth = 'pointer tilt with CSS 3D perspective';
+await waitReady();
+await evaluate('document.querySelector(".workbench").scrollIntoView({block:"center",behavior:"instant"}); new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+const bench = await evaluate('(() => { const r = document.querySelector(".workbench").getBoundingClientRect(); const x = r.left + r.width * .82, y = Math.min(innerHeight - 30, Math.max(90,r.top + r.height / 2)); return { x, y, fine: matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches, target: !!document.elementFromPoint(x,y)?.closest(".workbench") }; })()');
+if (bench.fine) {
+  assert(bench.target, 'The pointer test did not hit the visible workbench');
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bench.x, y: bench.y, pointerType: 'mouse' });
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  const depth = await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry")');
+  assert.notEqual(depth, '0deg', 'Fine-pointer depth did not respond');
+  checks.depth = 'pointer tilt with CSS 3D perspective';
+} else {
+  checks.depth = 'Direct pointer tilt not exercised: local browser does not advertise fine-pointer media; unit lifecycle check is separate';
+}
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
 await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
 assert.equal(await evaluate('getComputedStyle(document.querySelector(".workbench")).getPropertyValue("--depth-ry").trim()'), '0deg', 'Live reduced-motion did not reset pointer angle');
@@ -145,6 +189,7 @@ checks.liveReducedMotion = 'listener removed, variable reset, static perspective
 await capture('desktop-motion.png', { x: 0, y: 0, width: 1440, height: 1000, scale: 1 });
 await evaluate('window.scrollTo(0,0)');
 assert.equal(errors.length, 0, `Uncaught browser errors: ${errors.join('; ')}`);
-await fs.writeFile(new URL('checks.json', out), JSON.stringify({ checks, errors }, null, 2));
-console.log(JSON.stringify({ ok: true, checks, errors }, null, 2));
+assert.equal(externalRequests.length, 0, 'Unexpected external browser requests: '+externalRequests.join(', '));
+await fs.writeFile(new URL('checks.json', out), JSON.stringify({ checks, errors, externalRequests }, null, 2));
+console.log(JSON.stringify({ ok: true, checks, errors, externalRequests }, null, 2));
 ws.close();

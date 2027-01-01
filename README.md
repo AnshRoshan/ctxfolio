@@ -18,7 +18,7 @@ A project-local context wiki lets a fresh coding agent recover decisions, contra
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![agents](https://img.shields.io/badge/Claude·Code-Codex·Cursor·Copilot·Gemini·Qoder-lightgrey)](references/multi-agent-interop.md)
 
-Every session, your coding agent re-derives the same facts about the same repo — tokens spent rediscovering what it did last time. **Context is compiled, not retrieved**: this system has the agent *write down* what it learns, once, at change time, into an interlinked markdown wiki (`context/`); future sessions — any tool, any teammate's machine — orient from those files in ~2–5k tokens instead of re-exploring.
+Coding agents often rediscover the same facts about a repository. **Context is compiled, not retrieved**: this system has the agent *write down* what it learns at change time into an interlinked markdown wiki (`context/`). Future sessions can orient through those files and budgeted source pointers, then verify the source when needed. Page-read estimates are not measured model usage or guaranteed token savings.
 
 ```
 raw (code + context/raw/)  ──►  wiki (context/** pages)  ◄──  schema (AGENTS.md + context/index.md)
@@ -29,9 +29,13 @@ Hooks and lint check context bookkeeping alongside the code diff. In configured 
 
 ## 60-second start
 
+**Adopting an existing project?** Start with the [read-only brownfield preflight](references/scale-and-hosts.md#read-only-brownfield-preflight) using a reviewed CLI that supports it. Review the existing owner candidates, configuration and resource layout before approving setup. The inventory is not approval to apply. The [offline brownfield walkthrough](docs/brownfield-first-run.md) demonstrates explicit setup, declared handoffs, managed storage and a second-session stale-source check on a fictional repository.
+
+**Using a coding agent?** Try the [versioned local packet and optional MCP setup](docs/packet-host-adoption.md) or the [shared-budget linked-repository brief](references/scale-and-hosts.md#shared-budget-workspace-brief-explicit-packet). These examples require a reviewed current source-checkout CLI: the tagged `v2.8.0` source (mapped to package/plugin `3.8.0`) lacks native and opt-in MCP packets, federation status and the shared-budget brief. Do not infer their availability from the pinned installation version below. Local CLI use remains available if a host cannot negotiate the supported protocol; host-specific configuration is opt-in and has not been live-certified.
+
 **Windows:** enable Developer Mode (or obtain the symbolic-link privilege) before creating/cloning real links. `Start-Process 'ms-settings:developers'` opens the setting; the skill never toggles it automatically. You may turn it off after verified creation, but future clones/checkouts/link repairs can require it again. New setup uses real relative symlinks and local Git `core.symlinks=true`; unsupported permissions fail clearly, not as copied files. `--portable-pointers` is an explicit legacy opt-out.
 
-Recommended from your project root:
+The commands below apply setup using its default tier and resource-layout selection. Use them from the intended project root for a new project, or only when those exact choices have been reviewed and approved for an existing project. For other choices, repeat the preflight with the selected flags and keep those flags when applying (see [installation guide](INSTALL.md)). An older published CLI may not support setup dry-run; don't try an unknown flag on a real project.
 
 ```bash
 npx ctxfolio@3.8.0 setup
@@ -52,15 +56,17 @@ The [npm package](https://www.npmjs.com/package/ctxfolio) installs the `ctx` com
 git -c core.symlinks=true clone https://github.com/AnshRoshan/ctxfolio
 node ctxfolio/scripts/ctx.mjs install
 
-# 2 — set up any repo: greenfield or brownfield, any language (run from its root)
+# 2 — apply setup from its authorized root after reviewing the chosen tier/layout
 cd your-project && node <skill-dir>/scripts/ctx.mjs setup
 
 # 3 — work. The agent orients, routes, records, and hands off through files.
-node context/ctx.mjs brief src/auth/login.ts   # what to read for this task
-node context/ctx.mjs task start 03             # one unit at a time, enforced
+node context/ctx.mjs brief src/auth/login.ts   # illustrative path; use the actual task file
+node context/ctx.mjs task list                # inspect actual task IDs and states
 ```
 
-Or tell your agent: *"Run `npx ctxfolio@3.8.0 setup` from this repository's root."* For a skill-only install, clone `https://github.com/AnshRoshan/ctxfolio` and run its installer. Setup is **idempotent and upgrade-safe** — re-run `setup` any time; filled content is never clobbered, and after updating the skill it upgrades the project in place.
+Choose your project’s actual, approved task ID and read its spec and acceptance checklist before starting it. Follow BUILD and HANDOFF in the [operation playbooks](references/operations.md) to verify, record evidence and leave the exact next step in your project’s `memory.md`; that cursor is not a second task ledger.
+
+Once the default setup choices are explicitly approved, tell your agent: *"Run `npx ctxfolio@3.8.0 setup` from this repository's root."* For a skill-only install, clone `https://github.com/AnshRoshan/ctxfolio` and run its installer. Setup is designed to preserve filled content and upgrade the project in place. It is not an all-or-nothing transaction: if interrupted, inspect the partial files and configuration before retrying with the same reviewed tier and layout; see the [installation guide](INSTALL.md#setup-after-an-interruption).
 
 ## What lands in your repo
 

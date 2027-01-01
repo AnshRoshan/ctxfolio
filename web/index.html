@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ctxfolio: context is compiled, not retrieved</title>
+    <title>Ctxfolio — project context, compiled for agents</title>
     <meta
       name="description"
-      content="An open source skill that turns any repository into a self-maintaining markdown wiki. Coding agents read the wiki instead of re-exploring the codebase. One command: ctx setup. Zero-dependency CLI. MIT."
+      content="Git-native project context for coding agents: source-backed Markdown, explicit review, portable local tooling. Zero-dependency CLI. MIT."
     />
-    <meta name="theme-color" content="#f3f1ea" />
+    <meta name="theme-color" content="#000000" />
     <link rel="canonical" href="https://anshroshan.github.io/ctxfolio/" />
     <meta property="og:title" content="Ctxfolio" />
     <meta
       property="og:description"
-      content="Context is compiled, not retrieved. The model is not your bottleneck. Your repo is."
+      content="Git-native project context for coding agents. Source-backed Markdown, human review, and portable workflows."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://anshroshan.github.io/ctxfolio/" />
@@ -25,16 +25,16 @@
         try {
           var s = localStorage.getItem("pcs-theme");
           var m = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var t = s === "light" || s === "dark" ? s : m ? "dark" : "light";
+          var t = s === "light" || s === "dark" ? s : s === "system" ? (m ? "dark" : "light") : "dark";
           r.dataset.theme = t;
           r.style.colorScheme = t;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", t === "dark" ? "#000000" : "#f3f1ea");
+          if (meta) meta.setAttribute("content", t === "dark" ? "#000000" : "#f7faff");
         } catch (e) {}
       })();
     </script>
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='4' fill='%23b93a25'/%3E%3Ctext x='13' y='46' fill='white' font-family='sans-serif' font-weight='bold' font-size='44'%3Ec:%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='4' fill='%23097bc2'/%3E%3Ctext x='13' y='46' fill='white' font-family='sans-serif' font-weight='bold' font-size='44'%3Ec:%3C/text%3E%3C/svg%3E" />
   </head>
 
   <body>
@@ -53,66 +53,78 @@
       <div class="header-inner">
         <a href="#top" class="wordmark" aria-label="Ctxfolio home"><span class="brand-mark" aria-hidden="true">c<span>:</span></span>ctxfolio</a>
         <nav class="desktop-nav" aria-label="Sections">
-          <a data-spy="thesis" href="#thesis">thesis</a><a data-spy="cost" href="#cost">cost</a><a data-spy="layers" href="#layers">layers</a><a data-spy="loop" href="#loop">loop</a><a data-spy="enforcement" href="#enforcement">enforcement</a><a data-spy="cli" href="#cli">cli</a>
+          <a data-spy="features" href="#features">Why Ctxfolio</a><a data-spy="compile-example" href="#compile-example">Workbench</a><a data-spy="cli" href="#cli">CLI</a><a data-spy="reference-guide" href="#reference-guide">Guide</a>
         </nav>
-        <div class="header-actions"><div data-island="theme"></div><a class="source-link" href="https://github.com/AnshRoshan/ctxfolio">GitHub</a><a class="button button-primary header-cta" href="#install">Install the skill</a></div>
-        <details class="mobile-menu"><summary>Menu</summary><nav aria-label="Sections, compact"><a data-spy="thesis" href="#thesis">thesis</a><a data-spy="cost" href="#cost">cost</a><a data-spy="layers" href="#layers">layers</a><a data-spy="loop" href="#loop">loop</a><a data-spy="enforcement" href="#enforcement">enforcement</a><a data-spy="cli" href="#cli">cli</a><a href="#install">Install the skill</a></nav></details>
+        <div class="header-actions"><div data-island="theme"></div><a class="source-link" href="https://github.com/AnshRoshan/ctxfolio">GitHub</a><a class="button button-primary header-cta" href="#install">Install Ctxfolio</a></div>
+        <details class="mobile-menu"><summary>Menu</summary><nav aria-label="Sections, compact"><a data-spy="features" href="#features">Why Ctxfolio</a><a data-spy="compile-example" href="#compile-example">Workbench</a><a data-spy="cli" href="#cli">CLI</a><a data-spy="reference-guide" href="#reference-guide">Guide</a><a href="#install">Install Ctxfolio</a></nav></details>
       </div>
     </header>
 
     <main id="main">
-      <!-- ================================================================== hero -->
+      <!-- Original product sculpture: local, native WebGL with still fallback. -->
       <section id="top" class="hero-section">
-        <div class="hero-copy" data-depth="1.2">
-          <p class="hero-kicker">Open source context infrastructure</p>
-          <h1>Context is <span>compiled,</span><br />not retrieved.</h1>
-          <p>Give coding agents a source-backed markdown wiki, so each session starts with context instead of starting over.</p>
-          <div class="hero-actions"><a class="button button-primary" href="#install">Install the skill <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="button button-secondary" href="https://github.com/AnshRoshan/ctxfolio">Read the source</a></div>
-          <a class="folio-example-link" href="#compile-example">Explore a compilation example <span aria-hidden="true">↓</span></a>
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="signal-dot"></span> GIT-NATIVE CONTEXT ENGINEERING</p>
+          <h1>Project context,<br /><span>compiled</span><br />for agents.</h1>
+          <p>Give coding agents a shared, source-backed project memory. Turn decisions, contracts and next steps into linked Markdown instead of exploring your repo from scratch every session.</p>
+          <div class="hero-actions"><a class="button button-primary" href="#install">Get started <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M7 5h12v12"/></svg></a><a class="button button-secondary" href="https://github.com/AnshRoshan/ctxfolio">Source on GitHub</a></div>
+          <a class="folio-example-link" href="#compile-example">Try the interactive workbench <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
         </div>
-        <figure class="folio-hero" data-depth="3" aria-labelledby="folio-caption">
-          <div class="folio-hero-meta"><span>THE CONTEXT FOLIO</span><span>01 / FROM SOURCE TO SESSION</span></div>
-          <img class="folio-hero-art" src="./src/art/folio.webp" width="900" height="640"
-               alt="Original 3D illustration: fictional source code connects to layered linked Markdown pages and guides the next session." />
-          <figcaption id="folio-caption" class="folio-caption">
-            <span><i class="folio-source"></i> Source</span>
-            <span><i class="folio-wiki"></i> Compiled wiki</span>
-            <span><i class="folio-session"></i> Next session</span>
-            <small>Fictional illustration</small>
+        <figure class="folio-hero studio-panel hero-studio" data-studio="hero" data-live="false" aria-labelledby="folio-caption">
+
+          <div class="studio-stage">
+
+            <img class="folio-hero-art studio-poster" src="./src/art/scene-hero.webp" width="900" height="640" alt="Original 3D sculpture: a blue source-code card connects to a mint linked Markdown folio and a violet terminal for the next session." />
+            <canvas aria-hidden="true"></canvas>
+
+          </div>
+          <figcaption id="folio-caption" class="studio-caption">
+            <div class="stage-labels"><span><i class="folio-source"></i> Source</span><span><i class="folio-wiki"></i> Wiki</span><span><i class="folio-session"></i> Next session</span></div>
+            <button class="studio-turn" data-turn type="button" aria-pressed="false" hidden>Pause motion</button>
           </figcaption>
         </figure>
       </section>
       <section class="project-facts" aria-label="Project facts">
-        <div class="facts-inner"><dl class="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-7 sm:grid-cols-4">
-                <div>
-                  <dt class="running text-fg-3">release</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest">latest release</a></dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">tests</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg"><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">run evidence</a></dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">CLI dependencies</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">0</dd>
-                </div>
-                <div>
-                  <dt class="running text-fg-3">license</dt>
-                  <dd class="mt-1.5 font-mono text-[15px] font-medium text-fg">MIT</dd>
-                </div>
-              </dl>
-              <p class="mt-4 font-mono text-[11.5px] text-fg-3">
-                Node 22/24, per <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/package.json">runtime declarations</a>. Supported-platform results: <a href="#proof">published baseline</a>.
-              </p><a href="https://github.com/AnshRoshan/ctxfolio/releases/latest" class="release-link">Release <span id="release-chip">v2.8.0</span></a></div>
+        <div class="facts-inner">
+          <dl>
+            <div><dt>Skill / CLI</dt><dd><a id="release-chip" href="https://github.com/AnshRoshan/ctxfolio/releases/latest">v2.8.0</a></dd></div>
+            <div><dt>Runtime</dt><dd><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/package.json">Node 22 / 24</a></dd></div>
+            <div><dt>CLI dependencies</dt><dd>0</dd></div>
+            <div><dt>License</dt><dd><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/LICENSE">MIT</a></dd></div>
+          </dl>
+          <p><a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">Published verification evidence</a> · npm package v3.8.0</p>
+        </div>
       </section>
+      <section id="features" class="exhibits" aria-labelledby="features-title">
+        <div class="exhibits-inner">
+          <div class="section-intro"><div><p class="hero-kicker">01 / THE METHOD</p><h2 id="features-title">One source of truth.<br>Different ways to work.</h2></div><p>Keep the knowledge in your repository, not a new database. The agent reads only what it needs, verifies uncertain claims, and leaves durable notes for the next session.</p></div>
+          <div class="exhibits-grid">
+            <article class="exhibit exhibit-route">
+              <figure class="studio-panel exhibit-studio" data-studio="route" data-live="false">
 
+                <div class="studio-stage"><img class="studio-poster" src="./src/art/scene-route.webp" width="900" height="640" alt="A glossy gold inspection lens over the source and its linked wiki page; illustrates selective reading and evidence review."><canvas aria-hidden="true"></canvas></div>
+                <figcaption class="studio-caption"><div class="stage-labels"><span><i class="folio-source"></i> Source</span><span><i class="folio-wiki"></i> Evidence</span></div><button class="studio-turn" data-turn type="button" aria-pressed="false" hidden>Pause motion</button></figcaption>
+              </figure>
+              <div class="exhibit-copy"><p class="hero-kicker exhibit-cyan">01 / CONTEXT ROUTING</p><h3>Read the right pages first.</h3><p>Route a task to its owning pages. Follow summaries into the precise code only when needed. Review flags and source checks keep inferred facts from masquerading as verified behavior.</p><a href="#layers">Explore the context layers <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M7 5h12v12"/></svg></a></div>
+            </article>
+            <article class="exhibit exhibit-team">
+              <figure class="studio-panel exhibit-studio" data-studio="team" data-live="false">
+
+                <div class="studio-stage"><img class="studio-poster" src="./src/art/scene-team.webp" width="900" height="640" alt="Three distinct terminal sculptures linked to a central Markdown folio, illustrating multiple agents sharing one project knowledge owner."><canvas aria-hidden="true"></canvas></div>
+                <figcaption class="studio-caption"><div class="stage-labels"><span><i class="folio-session"></i> Agents</span><span><i class="folio-wiki"></i> Shared wiki</span></div><button class="studio-turn" data-turn type="button" aria-pressed="false" hidden>Pause motion</button></figcaption>
+              </figure>
+              <div class="exhibit-copy"><p class="hero-kicker exhibit-violet">02 / TEAM CONTINUITY</p><h3>One project memory, many agents.</h3><p>Share human-reviewed decisions through Git. Keep agent cursors and host configurations separate; use explicit local federation only for declared repositories.</p><a href="#teams">Explore team workflows <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M7 5h12v12"/></svg></a></div>
+            </article>
+          </div>
+        </div>
+      </section>
       <section id="compile-example" class="compile-example">
         <div class="compile-example-inner">
           <div class="compile-example-copy">
             <p class="hero-kicker">02 / Interactive example</p>
             <h2>See a wiki page take shape.</h2>
             <p>Follow a fictional source change through read, review, update, and stamp. Explore the actual example controls. No CLI command or repository access runs here.</p>
-            <a class="button button-secondary" href="#install">Install the skill <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+            <a class="button button-secondary" href="#install">Install Ctxfolio <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
           </div>
           <div class="workbench" data-depth="3">
           <div class="workbench-title"><span class="workbench-name">The context workspace</span><span class="demo-label">Interactive, synthetic example</span></div>
@@ -162,6 +174,108 @@ updated: 2026-10-02
 
       <!-- ================================================================ thesis
            A quiet reading passage. It earns the density that follows. -->
+      <section id="cli" class="scroll-mt-20 border-b border-line bg-surface">
+        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
+          <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+            <div class="lg:col-span-4">
+              <h2 class="text-[clamp(2rem,4vw,3rem)] text-fg">One file, project-local commands.</h2>
+              <p class="mt-7 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
+                <code class="font-mono text-fg">setup</code> copies
+                <code class="font-mono text-fg">scripts/ctx.mjs</code> to
+                <code class="font-mono text-fg">context/ctx.mjs</code>. Your project carries the tool
+                with it. The copied CLI has zero package dependencies; the website uses a separate
+                frontend toolchain. <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/references/ctx-cli.md">Current CLI contract</a>.
+              </p>
+              <p class="mt-5 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
+                Commands documented with <code class="font-mono text-fg">--json</code> emit JSON. Every
+                payload carries <code class="font-mono text-fg">command</code> and
+                <code class="font-mono text-fg">ok</code>. Continuous integration reads
+                <code class="font-mono text-fg">ok</code> as a health signal, not correctness proof.
+              </p>
+            </div>
+
+            <div class="lg:col-span-8">
+              <div data-island="cli" data-depth="2" aria-label="Illustrative legacy v2.4.x CLI examples, not current output or measurements">
+                <div class="console overflow-hidden">
+                  <pre class="overflow-x-auto px-5 py-4 font-mono text-[12px] leading-[1.9] text-con-fg"><code>setup · init · detect · tools        one-command scaffold, profile, delegation targets
+brief · rules · coverage · status    route a task to pages; what applies to THIS file
+task add|start|block|done|list       the ledger, one unit at a time
+impact · stale · stamp · lint --fix  git-based freshness and page-update signals
+index · log · new · archive          catalog, timeline, scaffolds, growth rotation
+doctor · install · hook              structural checks, installer, Claude hooks</code></pre>
+                  <p class="border-t border-con-line px-5 py-3 text-[12.5px] leading-snug text-con-fg-2">
+                    Illustrative legacy v2.4.x examples, not current CLI output or measurements. With
+                    JavaScript, pick brief, impact, stale, lint, doctor, task list, coverage, status,
+                    rules, tools, archive or index. See the current CLI contract alongside.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="install" class="scroll-mt-20 border-b border-line">
+        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
+          <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+            <div class="lg:col-span-5">
+              <h2 class="text-[clamp(2.2rem,5vw,4rem)] text-fg">
+                Give your agent the repo, not the rerun.
+              </h2>
+              <p class="mt-8 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
+                Ctxfolio scaffolds a populated standard wiki; explicit full setup adds profile extras
+                and a codebase draft. Doctor checks structural wiring, not live host loading
+                or permissions. <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/INSTALL.md">Install prerequisites and recovery limits</a>.
+              </p>
+              <div class="mt-8 border-l border-line-strong pl-5">
+                <p class="text-[0.9375rem] leading-[1.65] text-fg-2">
+                  Or tell your agent: &ldquo;Run
+                  <code class="font-mono text-accent">npx ctxfolio@3.8.0 setup</code>
+                  from this repository&rsquo;s root.&rdquo; Package: <a href="https://www.npmjs.com/package/ctxfolio">ctxfolio on npm</a>.
+                </p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <ol class="console divide-y divide-con-line" data-depth="2">
+                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
+                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">1</span>
+                  <div class="min-w-0">
+                    <p class="text-[13px] leading-snug text-con-fg-2">Set up Ctxfolio from your project root. Windows needs Developer Mode or symlink privilege for native links.</p>
+                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>npx ctxfolio@3.8.0 setup</code></pre>
+                  </div>
+                  <div data-island="copybtn" data-copy="npx ctxfolio@3.8.0 setup">
+                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
+                  </div>
+                </li>
+                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
+                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">2</span>
+                  <div class="min-w-0">
+                    <p class="text-[13px] leading-snug text-con-fg-2">Optional: install the global ctx command, then set up any project from its root.</p>
+                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>npm install -g ctxfolio@3.8.0 &amp;&amp; ctx setup</code></pre>
+                  </div>
+                  <div data-island="copybtn" data-copy="npm install -g ctxfolio@3.8.0 &amp;&amp; ctx setup">
+                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
+                  </div>
+                </li>
+                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
+                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">3</span>
+                  <div class="min-w-0">
+                    <p class="text-[13px] leading-snug text-con-fg-2">Work with your own paths and unit number. The commands below are illustrative.</p>
+                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>node context/ctx.mjs brief src/auth/login.ts
+node context/ctx.mjs task start &lt;your-unit&gt;</code></pre>
+                  </div>
+                  <div data-island="copybtn" data-copy="node context/ctx.mjs brief src/auth/login.ts">
+                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="reference-guide" class="reference-guide" aria-labelledby="guide-heading">
+        <div class="reference-guide-inner"><p class="hero-kicker">04 / TECHNICAL REFERENCE</p><div class="guide-header"><h2 id="guide-heading">Go deeper when you need to.</h2><p>All the original technical guides and interactive examples, grouped into chapters so the overview stays focused.</p></div>
+          <details class="reference-chapter"><summary><span class="chapter-num">01</span><span><strong>The underlying method</strong><small>How the wiki compiles and routes context.</small></span><span class="chapter-plus" aria-hidden="true">+</span></summary><div class="reference-content">
       <section id="thesis" class="scroll-mt-20 border-b border-line">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="mx-auto max-w-[46rem]">
@@ -249,9 +363,6 @@ updated: 2026-10-02
           </div>
         </div>
       </section>
-
-      <!-- ================================================================== cost
-           Dense: a chart the reader drives. -->
       <section id="cost" class="scroll-mt-20 border-b border-line bg-surface">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -309,9 +420,6 @@ updated: 2026-10-02
           </div>
         </div>
       </section>
-
-      <!-- ================================================================ layers
-           The three layers set as one compilation, not three cards. -->
       <section id="layers" class="scroll-mt-20 border-b border-line">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -422,9 +530,6 @@ schema   human and agent co-evolve</pre>
           </div>
         </div>
       </section>
-
-      <!-- ================================================================== loop
-           The sequence carries meaning, so it is numbered. -->
       <section id="loop" class="scroll-mt-20 border-b border-line bg-surface">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -516,9 +621,8 @@ schema   human and agent co-evolve</pre>
           </div>
         </div>
       </section>
-
-      <!-- ========================================================== enforcement
-           Full-bleed dark. The signature interactive moment. -->
+</div></details>
+          <details class="reference-chapter"><summary><span class="chapter-num">02</span><span><strong>Review and reliability</strong><small>Hooks, verification signals and measured evidence.</small></span><span class="chapter-plus" aria-hidden="true">+</span></summary><div class="reference-content">
       <section id="enforcement" class="scroll-mt-20 border-b border-line">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -597,51 +701,40 @@ hook stop: pass. illustrative bookkeeping result, not semantic verification.</co
           </div>
         </div>
       </section>
+      <section id="proof" class="scroll-mt-20 border-b border-line bg-surface">
+        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-24">
+          <div class="mx-auto max-w-[46rem]">
+            <h2 class="text-[clamp(2rem,4vw,3rem)] text-fg">Tested on itself.</h2>
+            <p class="mt-7 text-[1.0625rem] leading-[1.65] text-fg-2">
+              This repository runs its own context system. The 2026-10-21 published <a href="https://github.com/AnshRoshan/ctxfolio/actions/runs/39553397681">main baseline run</a>
+              passed all six Ubuntu/macOS/Windows Node 22/24 test jobs. Each reported 132 passed,
+              0 failed, 0 skipped; strict self-context checks also passed.
+              <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">Testing evidence</a> owns the dated results, not the demo fixtures.
+            </p>
+            <p class="mt-5 text-[1.0625rem] leading-[1.65] text-fg-2">
+              Development history stays here: the changelog, the tests, this README.
+              <code class="font-mono text-fg">ctx install</code> ships only the skill.
+              <code class="font-mono text-fg">ctx setup</code> writes only pages about your project.
+              Both boundaries are test-guarded.
+            </p>
 
-      <!-- =================================================================== cli
-           A reference. Read mode: structure for comprehension. -->
-      <section id="cli" class="scroll-mt-20 border-b border-line bg-surface">
-        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
-          <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-            <div class="lg:col-span-4">
-              <h2 class="text-[clamp(2rem,4vw,3rem)] text-fg">One file, project-local commands.</h2>
-              <p class="mt-7 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
-                <code class="font-mono text-fg">setup</code> copies
-                <code class="font-mono text-fg">scripts/ctx.mjs</code> to
-                <code class="font-mono text-fg">context/ctx.mjs</code>. Your project carries the tool
-                with it. The copied CLI has zero package dependencies; the website uses a separate
-                frontend toolchain. <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/references/ctx-cli.md">Current CLI contract</a>.
-              </p>
-              <p class="mt-5 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
-                Commands documented with <code class="font-mono text-fg">--json</code> emit JSON. Every
-                payload carries <code class="font-mono text-fg">command</code> and
-                <code class="font-mono text-fg">ok</code>. Continuous integration reads
-                <code class="font-mono text-fg">ok</code> as a health signal, not correctness proof.
-              </p>
-            </div>
-
-            <div class="lg:col-span-8">
-              <div data-island="cli" data-depth="2" aria-label="Illustrative legacy v2.4.x CLI examples, not current output or measurements">
-                <div class="console overflow-hidden">
-                  <pre class="overflow-x-auto px-5 py-4 font-mono text-[12px] leading-[1.9] text-con-fg"><code>setup · init · detect · tools        one-command scaffold, profile, delegation targets
-brief · rules · coverage · status    route a task to pages; what applies to THIS file
-task add|start|block|done|list       the ledger, one unit at a time
-impact · stale · stamp · lint --fix  git-based freshness and page-update signals
-index · log · new · archive          catalog, timeline, scaffolds, growth rotation
-doctor · install · hook              structural checks, installer, Claude hooks</code></pre>
-                  <p class="border-t border-con-line px-5 py-3 text-[12.5px] leading-snug text-con-fg-2">
-                    Illustrative legacy v2.4.x examples, not current CLI output or measurements. With
-                    JavaScript, pick brief, impact, stale, lint, doctor, task list, coverage, status,
-                    rules, tools, archive or index. See the current CLI contract alongside.
-                  </p>
-                </div>
-              </div>
+            <div class="mt-10 flex flex-wrap items-center gap-2">
+              <a href="https://github.com/AnshRoshan/ctxfolio/actions/workflows/ci.yml" class="inline-flex items-center gap-2 rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">
+                <span class="h-1.5 w-1.5 rounded-full bg-accent-line" aria-hidden="true"></span>
+                <span id="ci-chip">ci live workflow</span>
+              </a>
+              <a href="https://github.com/AnshRoshan/ctxfolio/releases/latest" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">latest release</a>
+              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">CLI dependencies 0</span>
+              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">Node 22/24</span>
+              <a href="https://github.com/AnshRoshan/ctxfolio/actions/runs/39553402796" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">published tag checks passed</a>
+              <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/LICENSE" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">MIT</a>
+              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">claude code, codex, cursor, copilot, gemini, qoder</span>
             </div>
           </div>
         </div>
       </section>
-
-      <!-- ================================================================= files -->
+</div></details>
+          <details class="reference-chapter"><summary><span class="chapter-num">03</span><span><strong>Working together</strong><small>File ownership, team scoping and the five laws.</small></span><span class="chapter-plus" aria-hidden="true">+</span></summary><div class="reference-content">
       <section id="files" class="scroll-mt-20 border-b border-line">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -714,8 +807,6 @@ doctor · install · hook              structural checks, installer, Claude hook
           </div>
         </div>
       </section>
-
-      <!-- ================================================================ teams -->
       <section id="teams" class="scroll-mt-20 border-b border-line bg-surface">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -799,8 +890,6 @@ doctor · install · hook              structural checks, installer, Claude hook
           </div>
         </div>
       </section>
-
-      <!-- ================================================================= laws -->
       <section id="laws" class="scroll-mt-20 border-b border-line">
         <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
           <div class="mx-auto max-w-[68ch]">
@@ -902,99 +991,7 @@ doctor · install · hook              structural checks, installer, Claude hook
           </div>
         </div>
       </section>
-
-      <!-- =============================================================== proof -->
-      <section id="proof" class="scroll-mt-20 border-b border-line bg-surface">
-        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-24">
-          <div class="mx-auto max-w-[46rem]">
-            <h2 class="text-[clamp(2rem,4vw,3rem)] text-fg">Tested on itself.</h2>
-            <p class="mt-7 text-[1.0625rem] leading-[1.65] text-fg-2">
-              This repository runs its own context system. The 2026-10-21 published <a href="https://github.com/AnshRoshan/ctxfolio/actions/runs/39553397681">main baseline run</a>
-              passed all six Ubuntu/macOS/Windows Node 22/24 test jobs. Each reported 132 passed,
-              0 failed, 0 skipped; strict self-context checks also passed.
-              <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/context/testing.md#verification-evidence">Testing evidence</a> owns the dated results, not the demo fixtures.
-            </p>
-            <p class="mt-5 text-[1.0625rem] leading-[1.65] text-fg-2">
-              Development history stays here: the changelog, the tests, this README.
-              <code class="font-mono text-fg">ctx install</code> ships only the skill.
-              <code class="font-mono text-fg">ctx setup</code> writes only pages about your project.
-              Both boundaries are test-guarded.
-            </p>
-
-            <div class="mt-10 flex flex-wrap items-center gap-2">
-              <a href="https://github.com/AnshRoshan/ctxfolio/actions/workflows/ci.yml" class="inline-flex items-center gap-2 rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">
-                <span class="h-1.5 w-1.5 rounded-full bg-accent-line" aria-hidden="true"></span>
-                <span id="ci-chip">ci live workflow</span>
-              </a>
-              <a href="https://github.com/AnshRoshan/ctxfolio/releases/latest" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">latest release</a>
-              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">CLI dependencies 0</span>
-              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">Node 22/24</span>
-              <a href="https://github.com/AnshRoshan/ctxfolio/actions/runs/39553402796" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">published tag checks passed</a>
-              <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/LICENSE" class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2 no-underline hover:border-line-strong hover:text-fg">MIT</a>
-              <span class="inline-flex items-center rounded-[3px] border border-line px-3 py-1.5 font-mono text-[11.5px] text-fg-2">claude code, codex, cursor, copilot, gemini, qoder</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============================================================== install -->
-      <section id="install" class="scroll-mt-20 border-b border-line">
-        <div class="mx-auto max-w-[1280px] px-5 py-20 lg:px-8 lg:py-28">
-          <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-            <div class="lg:col-span-5">
-              <h2 class="text-[clamp(2.2rem,5vw,4rem)] text-fg">
-                Give your agent the repo, not the rerun.
-              </h2>
-              <p class="mt-8 max-w-[42ch] text-[1.0625rem] leading-[1.65] text-fg-2">
-                Ctxfolio scaffolds a populated standard wiki; explicit full setup adds profile extras
-                and a codebase draft. Doctor checks structural wiring, not live host loading
-                or permissions. <a href="https://github.com/AnshRoshan/ctxfolio/blob/main/INSTALL.md">Install prerequisites and recovery limits</a>.
-              </p>
-              <div class="mt-8 border-l border-line-strong pl-5">
-                <p class="text-[0.9375rem] leading-[1.65] text-fg-2">
-                  Or tell your agent: &ldquo;Run
-                  <code class="font-mono text-accent">npx ctxfolio@3.8.0 setup</code>
-                  from this repository&rsquo;s root.&rdquo; Package: <a href="https://www.npmjs.com/package/ctxfolio">ctxfolio on npm</a>.
-                </p>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7">
-              <ol class="console divide-y divide-con-line" data-depth="2">
-                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
-                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">1</span>
-                  <div class="min-w-0">
-                    <p class="text-[13px] leading-snug text-con-fg-2">Set up Ctxfolio from your project root. Windows needs Developer Mode or symlink privilege for native links.</p>
-                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>npx ctxfolio@3.8.0 setup</code></pre>
-                  </div>
-                  <div data-island="copybtn" data-copy="npx ctxfolio@3.8.0 setup">
-                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
-                  </div>
-                </li>
-                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
-                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">2</span>
-                  <div class="min-w-0">
-                    <p class="text-[13px] leading-snug text-con-fg-2">Optional: install the global ctx command, then set up any project from its root.</p>
-                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>npm install -g ctxfolio@3.8.0 &amp;&amp; ctx setup</code></pre>
-                  </div>
-                  <div data-island="copybtn" data-copy="npm install -g ctxfolio@3.8.0 &amp;&amp; ctx setup">
-                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
-                  </div>
-                </li>
-                <li class="grid grid-cols-[2rem_1fr_auto] items-start gap-4 p-5">
-                  <span class="font-mono text-[13px] text-con-accent" aria-hidden="true">3</span>
-                  <div class="min-w-0">
-                    <p class="text-[13px] leading-snug text-con-fg-2">Work with your own paths and unit number. The commands below are illustrative.</p>
-                    <pre class="mt-2 overflow-x-auto whitespace-pre font-mono text-[12.5px] leading-relaxed text-con-fg"><code>node context/ctx.mjs brief src/auth/login.ts
-node context/ctx.mjs task start &lt;your-unit&gt;</code></pre>
-                  </div>
-                  <div data-island="copybtn" data-copy="node context/ctx.mjs brief src/auth/login.ts">
-                    <button type="button" class="rounded-[3px] border border-con-line px-2 py-1 font-mono text-[10.5px] text-con-fg-2">copy</button>
-                  </div>
-                </li>
-              </ol>
-            </div>
-          </div>
+</div></details>
         </div>
       </section>
     </main>

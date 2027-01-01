@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Deterministic metadata-only git digest with isolated inbox and hash-bound declared-human approval before draft promotion
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -58,3 +58,23 @@ confidence: inferred
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Local metadata-only capture, inbox, full-hash approval and guarded promotion are unchanged. Foreign queries exclude private capture/quarantine content; explicit inventory counts metadata only. Optional derived failure does not waive approval or trigger capture. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Digest/inbox, declared approval/full-hash and governed promotion remain unchanged. Private capture/quarantine pointers refused. Local packet may inspect ordinary own provenance but projects no raw body; bounded shared member mode skips raw/source/history checks. Neither records or approves a capture. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Capture digest, approve/promote, raw exclusion, hash linkage and declared-human approval are unchanged. Shared physical preflight is metadata boundary checking, not captured prose or new approval; implicit cursor validation does not modify capture. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The supported legacy date is selected entirely within the local transport. Governed capture digest/approve/promote, raw exclusion and declared-human acknowledgment remain unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: The collector references loaded page declaration metadata, not changed-source content or new captured dossiers; capture digest/approval/promotion and its raw/secret boundaries are untouched. It provides no automatic approval or verification. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: The metadata-only setup preview is independent of `capture` digest/approve/promote. It collects no transcript/prose, persists no inbox, creates no approval and does not change governed maintenance or raw exclusions. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: No capture, approval, promotion or authored-page truncation. A bounded catalog projection does not replace the explicit governed evidence lifecycle. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Early help cannot invoke capture writer/lock or establish approval. Ordinary metadata digest, explicit inbox, declared human hash-bound review, fresh nonoverwriting promotion and prior guards remain unchanged. No new authentication claim is made. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Capture digest, inbox, explicit human hash-bound approval, fresh promotion and guards remain unchanged. Imported-match metadata is not a capture record, claim, or approval; lookup writes no cache or promotion. Scoped ADR list review: The metadata list does not invoke digest/inbox/hash-bound declared-human approval or fresh promotion. Declared or legacy ADR acceptance is not capture attestation; list emits no rationale or raw validator text and changes no capture guards.
+
+Decision validation does not create an inbox entry or promote a captured record. Existing capture approval, hash checks and destination restrictions are unchanged.
+
+No session digest, capture approval or promotion can be created by the explanation; capture routes and their authorization are unchanged.

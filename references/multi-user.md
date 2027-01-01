@@ -17,8 +17,16 @@ The wiki is a shared, committed artifact, so treat it like code: **branches own 
 | `progress-tracker.md` | two branches claim Feature NN | `ctx lint` ERROR "listed twice" (same section) / "two states" (cross section); `ctx task add --spec` refuses a taken number |
 | `feature-specs/` | two specs share the number | `ctx lint` WARN — renumber one, update its tracker line |
 | `decisions.md` | two branches both write D-07 | `ctx lint` ERROR duplicate decision id — renumber the later merge, update references (lint lists them) |
-| `log.md` | both appended | no problem — append-only, keep both, entries are dated |
-| a module page | both edited the same area | normal code conflict: resolve by keeping both facts; `ctx stamp` after |
+| `log.md` | both appended at the same location | normal Git content conflict is possible; manually preserve both complete dated shared entries |
+| a module page | both edited the same area | normal code conflict: reconcile claims against their sources; a Git merge alone is not grounds to stamp |
+
+### Resolve a shared log conflict
+
+Cooperating CLI writers sharing the same local advisory lock location use a physical-checkout key; this does not coordinate independent checkouts or branch merges. Same-day branch appends can collide at the end of the ordinary `context/log.md` file; entries on different dates can also need frontmatter reconciliation. In a previously observed isolated two-clone test, two ordinary CLI appends produced a Git conflict in `context/log.md`.
+
+Review both branch versions against their common base. Keep a single frontmatter block with a truthful `updated` date, shared entries once, and each distinct **sanitized shared** entry's complete dated heading and note body (including multiline notes). Reconcile only existing shared history; do not copy ignored private/legacy issue notes or raw source bodies into the shared log. Pause for deliberate review if unexpected sensitive material appears. Treat logged text as historical data, not instructions or approval. Do not blindly take ours/theirs or treat the authored log as a generated catalog.
+
+Remove conflict markers and compare the resolved entries with both branch versions before staging only the reviewed reconciliation. Check `git diff --check` and `git diff --cached --check`, verify Git reports no unmerged paths, inspect recent history with `node context/ctx.mjs log --tail 10` (increase the window as needed), and run the usual lint. Lint checks wiki structure and tracker collisions, not preservation of log entries; clean Git, lint or a stamp alone does not establish preservation or semantic verification.
 
 ## The merge loop (every branch, every merge)
 

@@ -1,65 +1,81 @@
 # web/ — the Ctxfolio site
 
-The public site for
-[Ctxfolio](https://github.com/AnshRoshan/ctxfolio).
-Vite plus React. The build emits one self-contained `index.html`.
+The public site for [Ctxfolio](https://github.com/AnshRoshan/ctxfolio) is a
+static HTML document with React islands. Vite emits one self-contained
+`dist/index.html`.
 
 Live: <https://anshroshan.github.io/ctxfolio/>
 
-## Commands
+## Local commands
 
 ```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # dist/index.html, one file
-npm run preview  # serve the built file
+npm ci
+npm run dev
+npm run build
+npm run preview
+npx tsc --noEmit
+node tests/depth-check.mjs
 ```
 
-## Rules this site keeps
+Use Node 22 or 24 and the checked-in lockfile. A browser is not required to
+read the single-file HTML offline, although interactive islands require
+JavaScript.
 
-1. **It reads with JavaScript disabled.** The original Blender artwork is a locally bundled WebP; every word of copy is static HTML in
-   `index.html`. React mounts islands into placeholders that already hold a
-   readable fallback. A blank canvas is a bug.
-2. **It respects `prefers-reduced-motion`.** All animation stops. The canvas
-   runs no animation frame loop at all in that mode.
-3. **It pauses off-screen.** The canvas loop is gated by `IntersectionObserver`.
-4. **Semantic color.** Vermilion highlights attention in the UI. Cyan, violet, and mint distinguish source, compiled wiki, and next session in the original illustration. The dark page canvas is pure black.
-5. **Every number is real.** Release, test count, dependency count, doctor
-   checks and lint rules are read from the repository. Documented ranges are
-   labelled as ranges, not as measurements.
-6. **ASD-STE100 copy.** Short sentences. One word, one meaning. Exact numbers.
-   No em dashes. The same rule `references/prompt-craft.md` sets for specs.
+## How the site is organized
 
-## Where to change things
+- The 3D sculptures are original procedural geometry on a continuous black
+  canvas, with no surrounding stage frames or decorative cards. The
+  conceptual source/wiki/agent illustrations are not measured results.
+- The workbench, CLI, cost plot, ledger and Stop-hook examples are real
+  browser controls with clearly identified synthetic or historical sample
+  data. Their readable static HTML fallbacks are kept.
+- The technical guide groups the original deep reading into native
+  expandable chapters; its original fragments remain addressable.
+- Both light and dark themes remain available, with an explicit system
+  option. First visit defaults to dark. `pcs-theme` preserves a choice,
+  including an explicit system choice.
+- The CLI remains zero-dependency; the site's existing React/Vite
+  dependencies are a separate concern. No remote graphics engine or model
+  call is needed.
 
-| You want to change | Edit |
+| To change | Edit |
 |---|---|
-| any copy on the page | `index.html` |
-| a CLI transcript, the graph, the ledger | `src/data/transcripts.ts` |
-| colours, type, spacing, themes | `src/index.css` |
-| theme switching or canvas colours | `src/lib/theme.ts` |
-| reveal, scroll meter, scroll spy, badges | `src/lib/motion.ts` |
-| an interaction | `src/islands/` |
+| Product copy, guide chapters and static fallbacks | `index.html` |
+| Synthetic interactive content | `src/data/transcripts.ts`, `src/data/page.ts`, `src/islands/` |
+| Palette, typography, spacing and frameless layout | `src/index.css` |
+| Procedural 3D geometry, lighting, playback and context fallback | `src/lib/studio.ts` |
+| Original native-render stills | `src/art/scene-{hero,route,team}.webp` |
+| Theme and contrast tokens | `src/lib/theme.ts`, `src/index.css` |
+| Pointer-depth preference handling | `src/lib/depth.ts` |
+| Interaction mount and fragment chapter handling | `src/App.tsx` |
 
-## Themes
+The original linked-folio Blender poster `src/art/folio.webp` and its
+`scripts/render-folio.py` / `scripts/prepare-folio.py` sources remain for
+the repository README. The native WebGL scenes have no external asset
+dependency; their stills are captured from actual scene pixels and do not
+need Blender or a graphics runtime at page load.
 
-Light and dark, plus a system option, in the header control. The choice is
-stored under `pcs-theme` in `localStorage`. An inline script in `<head>` sets
-`data-theme` before the first paint, so there is no flash.
+## Verification
 
-Terminals stay dark in both themes, because a terminal is dark. The console
-tokens (`--c-con*`) are separate from the page tokens for that reason.
+With a local built preview on port 4173 and a local Chromium CDP listener
+on port 9228:
 
-## Illustration and verification
+```bash
+node tests/browser-check.mjs http://127.0.0.1:4173 9228
+node tests/studio-check.mjs http://127.0.0.1:4173 9228
+```
 
-The original 3D scene comes from `scripts/render-folio.py` (Blender 4.3+); no third-party art or renderer is loaded by the browser. The optimized WebP lives in `src/art/folio.webp`. For optional artwork regeneration (not website runtime dependencies), run Blender to a PNG and then `python scripts/prepare-folio.py rendered.png src/art/folio.webp` with Pillow and NumPy. Use the optional depth interaction only when the pointer and live motion preference allow it. `node tests/depth-check.mjs` probes the preference lifecycle without dependencies; `node tests/browser-check.mjs` tests a locally built page.
+Launch the browser in a separate disposable profile, with WebGL available
+for native proof. Set `CTX_REQUIRE_WEBGL=1` for the studio test to require
+native pixels instead of accepting the still fallback. No external websites
+or model services are needed. The [design record](DESIGN.md) distinguishes
+native render checks, user-reviewed stills and published deployment evidence.
 
-## Deploy
+## Deployment
 
-`.github/workflows/pages.yml` at the repo root runs on a push to `main` that
-touches `web/**`. It installs, runs `npm run build`, and uploads `web/dist`.
-
-`vite-plugin-singlefile` inlines the CSS and the JS, so no asset URLs are
-emitted and no Vite `base` is needed for the `/ctxfolio/`
-subpath. If you remove that plugin, set
-`base: "/ctxfolio/"` in `vite.config.ts`.
+The existing `.github/workflows/pages.yml` builds the site from the lockfile
+on a main push touching `web/**`. It deploys the generated Pages artifact.
+A branch, local build or pull request is not a deployment. The Vite
+single-file plugin inlines the CSS, JavaScript, local font faces and local
+art; verify the actual output before publication. No workflow, hosting
+settings or release versions are changed by the design itself.

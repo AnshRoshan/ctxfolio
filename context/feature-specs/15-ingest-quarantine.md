@@ -6,7 +6,7 @@ summary: Scan raw data for instruction-shaped content and gate propagation on ha
 tags: [ingest, quarantine, safety]
 covers: [scripts/ctx.mjs, tests/run.mjs, references/**]
 related: [./14-issue-queue-split.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # INGEST Quarantine
@@ -65,3 +65,23 @@ updated: 2026-10-21
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: Local raw acknowledgement, quarantine, ingest and propagation checks remain unchanged. Restricted foreign queries do not inspect raw bytes or verify foreign provenance and refuse eligible private/quarantine paths; all projected evidence is untrusted and must be verified locally. This is not a general security sandbox. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Local scanner, acknowledgements, provenance and capture/stamp mutation contracts are unchanged. Ordinary local packet reuses local brief provenance checks and may inspect declared local raw evidence, projecting categories/pointers only. Shared snapshot skips foreign raw/source/Git provenance and rejects exposed private/quarantine paths; all member evidence requires owning-project verification. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: The shared preflight prevents foreign context/raw paths from being traversed through nested or aliased scope boundaries, before wiki body reads. Existing local raw quarantine and provenance acknowledgement behavior is unchanged. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: The bounded MCP read guard and existing raw-evidence quarantine are unchanged. An initialize revision never authorizes raw ingress, hash acknowledgment, source promotion or command execution. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: New reservation only references existing collected declaration metadata; it does not ingest raw text, copy embedded instructions, acknowledge sources or change quarantine/propagation guards. Existing trust warnings remain on the original rows. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: No raw body is read or source claim imported by the fixed scaffold target inventory. Raw instruction quarantine, hash-bound acknowledgment and guarded ingest/promotion are unchanged; owner candidates are path metadata, not evidence authority. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Catalog compaction does not introduce raw-body ingestion, acknowledgement, quarantine or source-propagation behavior. Existing derived-write bounds and canonical owners remain. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Explicit help is a non-operation, not raw evidence review or permission. The ordinary raw metadata observation, hash-bound acknowledgment, ingestion, stamp and propagation checks remain unchanged. No new trust or historical validation is asserted. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Direct search ranks previously imported metadata without reopening delegated or raw source bytes, acknowledging, ingesting or promoting a claim. The ordinary quarantine, hash-bound acknowledgment and propagation gates are unchanged; a matching symbol does not grant trust. Scoped ADR list review: List reuses configured canonical-page parsing internally and emits only decision metadata and a count of existing validation diagnostics. Existing quarantine/hash acknowledgment, ingest, stamps and propagation are unchanged; no body/diagnostic output, inventory or trust proof. Scoped shared-log guidance review (2026-12-31): Manual shared-note resolution and tail display preserve historical data, not instructions or approval. No raw-body copying, acknowledgment/ingest, promotion or propagation gate change. Historical verification metadata remains unchanged.
+
+Decision checking reuses the existing page inventory, never ingesting, acknowledging or promoting a raw source. The quarantine scanner and its acknowledgement gates are unchanged.
+
+No raw snapshot inspection or trust propagation is added. Delegated rows remain untrusted evidence and import/ingest/quarantine paths are unchanged.

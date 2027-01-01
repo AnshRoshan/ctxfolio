@@ -37,6 +37,184 @@ test('25 check one JSON host neutral and read only',root=>{init(root,'--lite');p
 test('25 check reports failures and rejects repair flags',root=>{init(root);page(root,'bad');fs.writeFileSync(path.join(root,'context/bad.md'),'bad metadata');const r=json(root,['check','--gates','lint']);assert.notEqual(r.code,0);assert.equal(r.data.summary.failed,1);assert.equal(r.data.errors[0].gate,'lint');assert.notEqual(call(root,['check','--fix']).code,0);assert.notEqual(call(root,['check','--gates','shell']).code,0);});
 test('26 ctags import expands brief without source parser',root=>{fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({name:'fixture'}));init(root);fs.mkdirSync(path.join(root,'src'));fs.writeFileSync(path.join(root,'src/auth.ts'),'function unrelatedSource() {}');page(root,'authentication','Session contract.','src/auth.ts');fs.writeFileSync(path.join(root,'tags.jsonl'),JSON.stringify({_type:'tag',name:'LoginHandler',path:'src/auth.ts',line:3,kind:'function'})+'\n');let r=json(root,['symbols','import','--from','tags.jsonl','--format','ctags','--project-files']);assert.equal(r.code,0,r.out);r=json(root,['brief','LoginHandler','--symbols']);assert.equal(r.data.symbols[0].file,'src/auth.ts');assert(r.data.pages.some(p=>p.page==='context/authentication.md'));});
 test('26 graphify import and unsafe paths refused',root=>{init(root);fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'Charge',source_file:'src/charge.ts',line:7,type:'function'}]}));assert.equal(json(root,['symbols','import','--from','graph.json','--format','graphify']).data.imported,1);assert.equal(json(root,['symbols','search','Charge']).data.symbols[0].line,7);const before=fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8');fs.writeFileSync(path.join(root,'graph.json'),JSON.stringify({nodes:[{label:'bad',source_file:'../outside.ts'}]}));assert.notEqual(call(root,['symbols','import','--from','graph.json','--format','graphify']).code,0);assert.equal(fs.readFileSync(path.join(root,'context/.symbols.json'),'utf8'),before);assert.notEqual(call(root,['symbols','import','--from','.env','--format','ctags']).code,0);});
+test('26 explicit delegated search ranks exact hits and reports cap without changing shared routing',root=>{
+  init(root,'--lite');
+  const empty=()=>({indexState:'present',matchCount:0,limit:20,truncated:false});
+  const lookup=(name)=>json(root,['symbols','search',name]).data;
+  const missing=lookup('FetchResult');
+  assert.deepEqual(missing.lookup,{...empty(),indexState:'missing'});
+  assert.deepEqual(missing.symbols,[]);
+  assert(call(root,['symbols','search','FetchResult']).out.includes('no imported index'));
+  fs.mkdirSync(path.join(root,'src'));
+  fs.writeFileSync(path.join(root,'src/canonical.js'),'function FetchResult() {}');
+  fs.writeFileSync(path.join(root,'src/alternate.js'),'// fictional alternate declarations');
+  page(root,'canonical-owner','Owns canonical response body.','src/canonical.js');
+  page(root,'alternate-owner','Owns auxiliary response body.','src/alternate.js');
+  const record=(name,file,line,kind='function')=>({_type:'tag',name,path:file,line,kind});
+  const source=path.join(root,'tags.jsonl'), cache=path.join(root,'context/.symbols.json');
+  const importRows=(rows)=>{
+    fs.writeFileSync(source,rows.map(row=>JSON.stringify(row)).join('\n')+(rows.length?'\n':''));
+    const result=json(root,['symbols','import','--format','ctags','--from','tags.jsonl']);
+    assert.equal(result.code,0,result.out);
+    return result.data.imported;
+  };
+  const exact=record('FetchResult','src/canonical.js',1);
+  const alternate=Array.from({length:20},(_,i)=>record('A'+String(i).padStart(2,'0')+'FetchResult','src/alternate.js',i+1));
+  assert.equal(importRows([...alternate,exact]),21);
+  const search=lookup('FETCHRESULT');
+  assert.deepEqual(search.lookup,{indexState:'present',matchCount:21,limit:20,truncated:true});
+  assert.equal(search.symbols.length,20);
+  assert.deepEqual(search.symbols[0],{name:'FetchResult',file:'src/canonical.js',line:1,kind:'function'});
+  assert.equal(search.symbols.at(-1).name,'A18FetchResult');
+  assert(call(root,['symbols','search','FetchResult']).out.includes('truncated at 20'));
+  const before=fs.readFileSync(cache,'utf8'), stamp=fs.statSync(cache).mtimeMs;
+  // Search ranking must not change the existing route, versioned packet,
+  // or MCP brief payload contracts. The old match cap intentionally remains
+  // here until a separate owner-ranking review changes routing.
+  const brief=json(root,['brief','FetchResult','--symbols','--limit','1']).data;
+  assert.equal(brief.symbols.length,20);
+  assert.equal(brief.symbols[0].name,'A00FetchResult');
+  assert(!brief.symbols.some(row=>row.name==='FetchResult'));
+  assert(!('symbolLookup' in brief));
+  assert.deepEqual(brief.pages.map(row=>row.page),['context/alternate-owner.md']);
+  const compact=json(root,['brief','FetchResult','--symbols','--profile','compact','--limit','1']).data;
+  assert.deepEqual(compact.symbols,brief.symbols);assert(!('symbolLookup' in compact));
+  assert(!compact.handoff.text.includes('Delegated symbol lookup:'));
+  const direct=json(root,['brief','src/canonical.js','--limit','1']).data;
+  assert.deepEqual(direct.pages.map(r=>r.page),['context/canonical-owner.md']);
+  assert(!('symbolLookup' in direct));
+  const packet=json(root,['packet','FetchResult','--packet-version','1','--profile','compact','--symbols','--limit','1']).data;
+  assert.equal(packet.schemaVersion,1);
+  assert.deepEqual(packet.owners.map(row=>row.path),['context/alternate-owner.md']);
+  assert(!('symbolLookup' in packet)&&!('symbolLookup' in packet.route));
+  const standard=json(root,['brief','FetchResult','--symbols','--profile','standard','--limit','1','--budget','6000']).data;
+  delete standard.profile;
+  const requests=[
+    {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'test',version:'1'}}},
+    {jsonrpc:'2.0',method:'notifications/initialized'},
+    {jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'brief',arguments:{query:'FetchResult',symbols:true,limit:1}}},
+    {jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'packet',arguments:{query:'FetchResult',symbols:true,profile:'compact',version:1,limit:1}}},
+  ];
+  const exchange=call(root,['mcp','--packets'],requests.map(r=>JSON.stringify(r)).join('\n')+'\n');
+  assert.equal(exchange.code,0,exchange.out);
+  const replies=exchange.out.trim().split('\n').map(JSON.parse);
+  const result=id=>{
+    const reply=replies.find(row=>row.id===id);
+    assert.equal(reply.result.isError,false);
+    return JSON.parse(reply.result.content[0].text);
+  };
+  assert.deepEqual(result(2),standard);
+  assert.deepEqual(result(3),packet);
+  assert.equal(fs.readFileSync(cache,'utf8'),before);assert.equal(fs.statSync(cache).mtimeMs,stamp);
+  // The separately imported source does not become a freshness check or a
+  // source of automatic updates simply because a query matches a row.
+  fs.writeFileSync(source,'');
+  assert.deepEqual(lookup('FETCHRESULT'),search);
+  assert.equal(fs.readFileSync(cache,'utf8'),before);
+  assert.deepEqual(lookup('Unmatched').lookup,empty());
+  // Preserve the pre-existing legacy combined federation caller hit set.
+  federationRepo(path.join(root,'member'),'Fictional member evidence.');
+  federationMembers(root,[['member','member']]);
+  const legacy=json(root,['brief','FetchResult','--federate','--symbols','--limit','1']);
+  assert.equal(legacy.code,0,legacy.out);
+  assert.equal(legacy.data.symbols.length,20);
+  assert.equal(legacy.data.symbols[0].name,'A00FetchResult');
+  assert(!legacy.data.symbols.some(row=>row.name==='FetchResult'));
+  assert(!('symbolLookup' in legacy.data));
+  const tied=[
+    record('FetchResult','src/canonical.js',2,'function'),
+    record('FetchResult','src/canonical.js',2,'class'),
+    record('FetchResult','src/alternate.js',1),
+    record('fetchresult','src/canonical.js',1),
+    record('FetchResultTail','src/alternate.js',2),
+    record('EarlierFetchResult','src/alternate.js',3),
+  ];
+  assert.equal(importRows(tied),tied.length);
+  const ranked=lookup('fetchresult');
+  assert.deepEqual(ranked.symbols.map(r=>[r.name,r.file,r.line,r.kind]),[
+    ['FetchResult','src/alternate.js',1,'function'],
+    ['FetchResult','src/canonical.js',2,'class'],
+    ['FetchResult','src/canonical.js',2,'function'],
+    ['fetchresult','src/canonical.js',1,'function'],
+    ['FetchResultTail','src/alternate.js',2,'function'],
+    ['EarlierFetchResult','src/alternate.js',3,'function'],
+  ]);
+  assert.deepEqual(ranked.lookup,{indexState:'present',matchCount:6,limit:20,truncated:false});
+  assert.equal(importRows(tied.slice().reverse()),tied.length);
+  assert.deepEqual(lookup('fetchresult'),ranked,'input order changed deterministic tied results');
+  // Keep the established locale-dependent lowercasing rather than
+  // promising full Unicode case folding or cross-locale equivalence.
+  const localeRows=['I','İ','i','ı'].map((name,i)=>record(name,'src/alternate.js',i+1));
+  assert.equal(importRows(localeRows),4);
+  const folded='I'.toLocaleLowerCase(), matches=localeRows.filter(row=>row.name.toLocaleLowerCase().includes(folded));
+  const local=lookup('I');
+  assert.deepEqual(local.symbols.map(row=>row.name).sort(),matches.map(row=>row.name).sort());
+  assert.equal(local.lookup.matchCount,matches.length);
+  const firstExact=local.symbols.findIndex(row=>row.name.toLocaleLowerCase()===folded);
+  assert.equal(firstExact,0);
+  assert.equal(importRows([]),0);
+  assert.deepEqual(lookup('FetchResult').lookup,empty());
+  assert.deepEqual(lookup('FetchResult').symbols,[]);
+});
+test('26 opt-in routing explanation distinguishes hidden exact ambiguity without selecting owners',root=>{
+  init(root,'--lite');
+  function snap(dir=root){
+    return fs.readdirSync(dir).sort().flatMap(name=>{
+      const file=path.join(dir,name), info=fs.lstatSync(file), row=[path.relative(root,file),info.mode,info.mtimeMs];
+      return info.isDirectory()?[row,...snap(file)]:[[...row,info.isSymbolicLink()?fs.readlinkSync(file):fs.readFileSync(file).toString('base64')]];
+    });
+  }
+  const explain=(query)=>{
+    const before=snap(), ordinary=json(root,['symbols','search',query]), opt=json(root,['symbols','search',query,'--explain-routing']);
+    assert.equal(ordinary.code,0);assert.equal(opt.code,0,opt.out);
+    const {routingExplanation,...rest}=opt.data;
+    assert.deepEqual(rest,ordinary.data,'default search result changed');
+    assert.equal(routingExplanation.ownerResolution,'not-assessed');assert.equal(routingExplanation.sourceFreshness,'not-assessed');
+    assert.deepEqual(snap(),before,'explicit search explanation changed project');
+    return opt;
+  };
+  assert.equal(explain('FetchResult').data.routingExplanation.state,'index-missing');
+  fs.mkdirSync(path.join(root,'src'));
+  fs.writeFileSync(path.join(root,'src/a.js'),'// Fictional declaration');
+  fs.writeFileSync(path.join(root,'src/z-hidden.js'),'// Fictional competing declaration');
+  page(root,'candidate-a','First candidate.','src/a.js');page(root,'candidate-z','Different candidate.','src/z-hidden.js');
+  const source=path.join(root,'tags.jsonl');
+  const rows=Array.from({length:20},(_,i)=>({_type:'tag',name:'FetchResult',path:'src/a.js',line:i+1,kind:'function'}));
+  function load(records){
+    fs.writeFileSync(source,records.map(row=>JSON.stringify(row)).join('\n')+'\n');
+    const r=json(root,['symbols','import','--from','tags.jsonl','--format','ctags']);assert.equal(r.code,0,r.out);
+  }
+  load([...rows,{...rows[0],path:'src/z-hidden.js'}]);
+  const before=explain('FETCHRESULT'), ambiguous=before.data.routingExplanation;
+  assert.equal(ambiguous.state,'multiple-imported-candidate-paths');
+  assert.equal(ambiguous.exactRows,21);assert.equal(ambiguous.exactCandidatePaths,2);assert.equal(ambiguous.omittedExactRows,1);
+  assert(before.data.symbols.every(row=>row.file==='src/a.js'));
+  assert(!before.out.includes('z-hidden'),'explanation disclosed an omitted location');
+  const human=call(root,['symbols','search','FetchResult','--explain-routing']);
+  assert.equal(human.code,0);assert(human.out.includes('2 imported candidate path(s)')&&human.out.includes('owner and source freshness not assessed'));
+  assert(!human.out.includes('z-hidden'));
+  assert.equal(explain('FetchResult Other').data.routingExplanation.state,'single-term-required');
+  assert.equal(explain('Fetch').data.routingExplanation.state,'no-exact-match');
+  assert.equal(explain('Other').data.routingExplanation.exactRows,0);
+  const selected=json(root,['brief','src/z-hidden.js','--limit','1']).data;
+  assert.deepEqual(selected.pages.map(p=>p.page),['context/candidate-z.md'],'user-confirmed explicit path cannot route to owner');
+  assert(selected.pages[0].verificationRequired,'owner verification was silently upgraded');
+  load(rows);
+  const unique=explain('FetchResult').data.routingExplanation;
+  assert.equal(unique.state,'one-imported-candidate-path');assert.equal(unique.exactRows,20);assert.equal(unique.exactCandidatePaths,1);assert.equal(unique.omittedExactRows,0);
+  assert(unique.action.includes('Confirm the candidate file')&&unique.action.includes('ctx brief'));
+  // A changed import input alone cannot update the evidence. Only an
+  // explicit future import can do so; no hidden writes or runtime discovery.
+  fs.writeFileSync(source,'');
+  assert.deepEqual(explain('FetchResult').data.routingExplanation,unique);
+  const unchanged=snap();
+  for(const args of [
+    ['symbols','search','FetchResult','--explain-routing=1'],['symbols','search','FetchResult','--explain-routing','--write'],
+    ['brief','FetchResult','--symbols','--explain-routing'],
+    ['symbols','import','--from','tags.jsonl','--format','ctags','--explain-routing']
+  ]) assert.equal(json(root,args).code,1,args.join(' '));
+  assert.deepEqual(snap(),unchanged,'invalid opt-in touched project');
+});
 test('27 deterministic explicit rebuild and readonly stale fallback',root=>{init(root);page(root,'auth','Authentication sessions.');let r=json(root,['search','rebuild']);assert.equal(r.code,0,r.out);const f=path.join(root,'context/.search-index.json');const bytes=fs.readFileSync(f,'utf8');const before=fs.statSync(f).mtimeMs;assert.equal(json(root,['search','Authentication']).data.source,'derived');assert.equal(fs.statSync(f).mtimeMs,before);assert.equal(json(root,['search','rebuild']).data.fingerprint,r.data.fingerprint);assert.equal(fs.readFileSync(f,'utf8'),bytes);page(root,'auth','Authentication changed.');r=json(root,['search','changed']);assert(r.data.source.includes('stale'));assert.equal(fs.readFileSync(f,'utf8'),bytes);});
 test('27 incomplete or damaged search cache never hides canonical knowledge', root => {
   init(root, '--lite');
@@ -197,7 +375,8 @@ const old=cp.execFileSync;cp.execFileSync=function(bin,args,opts){if(bin==='git'
     assert.equal(brief.data.federation[0].state,'ready',brief.out);assert.equal(brief.data.federation[0].freshness,'declared-stale');assert.equal(brief.data.federation[0].result.authority,'untrusted-member-wiki');
     const row=brief.data.federation[0].result.pages.find(p=>p.page==='context/shared-contract.md');assert(row);assert(row.verificationRequired&&row.declaredStale);assert(row.truncated&&row.title.length===240&&row.summary.length===512);assert(!('tldr'in row)&&!('changedSources'in row)&&!('provenance'in row));assert(!('resumeCursor'in brief.data.federation[0].result)&&!('alwaysRead'in brief.data.federation[0].result)&&!('profile'in brief.data.federation[0].result)&&!('handoff'in brief.data.federation[0].result));
     const search=json(root,['search','MemberEvidence','--federate']);assert.equal(search.code,0,search.out);assert.equal(search.data.federation[0].result.authority,'untrusted-member-wiki');assert(search.data.federation[0].result.results.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));
-    for(const output of [stat.out,brief.out,search.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
+    const shared=json(root,['federation','brief','MemberEvidence','--budget','100000']);assert.equal(shared.code,0,shared.out);assert(shared.data.selection.rows.some(p=>p.scope==='m'&&p.selected&&p.evidence.verificationRequired));
+    for(const output of [stat.out,brief.out,search.out,shared.out])for(const sentinel of ['ForeignBodySentinel','ForeignCursorSentinel','ForeignCacheSentinel','ForeignSourceSentinel','ForeignExecutableSentinel','context/raw/synthetic.txt'])assert(!output.includes(sentinel),sentinel);
     const direct=json(member,['brief','MemberEvidence','--federation-member','--limit','5'],src);
     assert.equal(direct.code,0,direct.out);assert(!('profile' in direct.data)&&!('handoff' in direct.data));
     fs.unlinkSync(cfg);fs.linkSync(raw,cfg);
@@ -419,27 +598,76 @@ test('storage over-budget legacy cache is not read or removed; invalid config re
   assert.notEqual(call(root, ['search', 'rebuild']).code, 0);
   assert.equal(fs.statSync(file).size, before.size);
 });
-test('storage disabled derived budget keeps automatic writes and flat catalog usable', root => {
+test('storage disabled derived budget keeps automatic writes and bounded catalog usable', root => {
   init(root, '--lite');
   const config = path.join(root, 'context/.ctx.json');
   const data = JSON.parse(fs.readFileSync(config, 'utf8'));
   data.maxDerivedBytes = 0;
   fs.writeFileSync(config, JSON.stringify(data));
-  for (let n = 0; n < 151; n++) page(root, 'budget-module-' + n, 'Owned budget module ' + n + '.');
+  for (let n = 0; n < 151; n++) page(root, 'budget-module-' + n, 'Owned budget module ' + n + '. ' + 'Fictional evidence. '.repeat(10), 'src/budget-module-' + n + '.js');
   const index = path.join(root, 'context/index.md');
   fs.appendFileSync(index, '\nManual storage routing remains.\n');
   const result = call(root, ['index']);
   assert.equal(result.code, 0, result.out);
   const text = fs.readFileSync(index, 'utf8');
-  assert(text.includes('Manual storage routing remains.') && text.includes('budget-module-150.md'));
+  assert(text.includes('Manual storage routing remains.') && text.includes('Full flat catalog omitted'));
+  assert(!text.includes('budget-module-150.md') && text.includes('ctx search <query>') && text.includes('ctx brief <task>'));
+  const block = text.match(/<!-- ctx:index:start -->[\s\S]*?<!-- ctx:index:end -->/)[0];
+  assert(Buffer.byteLength(block) <= 24000);
+  const route = json(root, ['brief', 'src/budget-module-150.js', '--profile', 'compact', '--limit', '1', '--budget', '6000']);
+  assert.equal(route.data.budgetExceeded, false);
+  assert(route.data.pages.some(p => p.page === 'context/budget-module-150.md'));
   assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
   assert(!fs.existsSync(path.join(root, 'context/.indexes')));
   assert.equal(call(root, ['log', 'fix', 'An authored log with disabled derived storage', '-m', 'synthetic note']).code, 0);
   assert(!fs.existsSync(path.join(root, 'context/.search-index.json')));
-  assert(json(root, ['search', 'Owned budget module 150']).data.results.length > 0);
+  assert(json(root, ['search', 'Owned budget module 150']).data.results.some(r => r.page === 'context/budget-module-150.md'));
   assert.equal(json(root, ['storage']).data.derived.status, 'within');
 });
 
+test('storage ordinary small generated catalog keeps exact flat bytes', root => {
+  const ctx = path.join(root, 'context'); fs.mkdirSync(ctx);
+  const index = path.join(ctx, 'index.md'), start = '<!-- ctx:index:start -->', end = '<!-- ctx:index:end -->';
+  const date = new Date(), day = `${String(date.getFullYear()).padStart(4,'0')}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  const header = '---\ntitle: Synthetic router\ntype: overview\nstatus: active\nsummary: Fictional router\nupdated: '+day+'\n---\n# Router\nManual before.\n';
+  const trailing = '\nManual after.\n';
+  fs.writeFileSync(index, header+start+'\n'+end+trailing);
+  fs.writeFileSync(path.join(root,'memory.md'),'# Synthetic memory\n');
+  fs.writeFileSync(path.join(ctx,'.ctx.json'),JSON.stringify({alwaysRead:['context/index.md','memory.md']}));
+  page(root,'fixture-owner','Fictional owner.','src/example.js');
+  assert.equal(call(root,['index']).code,0);
+  const expected = `${start}\n_Generated by \`ctx index\` on ${day} — 1 pages. Do not hand-edit between the markers._\n\n### module\n- [fixture-owner](fixture-owner.md) — Fictional owner.\n${end}`;
+  // Only the routine updated date may cross midnight between caller and CLI.
+  const actual = fs.readFileSync(index,'utf8');
+  assert.equal(actual.replace(/\d{4}-\d{2}-\d{2}/g,'[date]'),(header+expected+trailing).replace(/\d{4}-\d{2}-\d{2}/g,'[date]'));
+  assert(!fs.existsSync(path.join(ctx,'.search-index.json')) && !fs.existsSync(path.join(ctx,'.indexes')));
+});
+test('storage prospective generated catalog stays bounded before first orientation overflow', root => {
+  const ctx = path.join(root, 'context'); fs.mkdirSync(ctx);
+  const index = path.join(ctx, 'index.md'), start = '<!-- ctx:index:start -->', end = '<!-- ctx:index:end -->';
+  const authored = 'Manual route preserved. ' + 'Fictional authored routing thought. '.repeat(175);
+  const trailing = '\nHand-written trailing policy.\n';
+  fs.writeFileSync(index, `---\ntitle: Synthetic router\ntype: overview\nstatus: active\nsummary: Fictional router\nupdated: 2026-12-27\n---\n# Router\n${authored}\n${start}\n${end}${trailing}`);
+  fs.writeFileSync(path.join(root, 'memory.md'), '# Synthetic memory\n');
+  fs.writeFileSync(path.join(ctx, '.ctx.json'), JSON.stringify({alwaysRead:['context/index.md','memory.md'],maxDerivedBytes:1024}));
+  const retained = path.join(ctx, '.indexes', 'retained.bin'); fs.mkdirSync(path.dirname(retained)); fs.writeFileSync(retained, Buffer.alloc(900,7));
+  for(let n=0;n<90;n++) page(root,'owner-'+n,(n===89?'NeedleLast ':'Fictional owner ')+'Synthetic storage note. '.repeat(8),'src/owner-'+n+'.js');
+  const last = path.join(ctx,'owner-89.md'), lastBytes = fs.readFileSync(last);
+  assert(Buffer.byteLength(fs.readFileSync(index)) < 24000,'existing orientation starts small');
+  const result = call(root,['index']); assert.equal(result.code,0,result.out);
+  const text = fs.readFileSync(index,'utf8'), block = text.match(/<!-- ctx:index:start -->[\s\S]*?<!-- ctx:index:end -->/)[0];
+  assert(text.includes(authored) && text.endsWith(trailing));
+  assert(text.includes('Full flat catalog omitted') && text.includes('ctx search <query>'));
+  assert(Buffer.byteLength(block) <= 24000 && !text.includes('owner-89.md'));
+  assert.deepEqual(fs.readFileSync(last),lastBytes);
+  assert.deepEqual(fs.readFileSync(retained),Buffer.alloc(900,7));
+  assert.deepEqual(fs.readdirSync(path.dirname(retained)),['retained.bin']);
+  assert(!fs.existsSync(path.join(ctx,'.search-index.json')));
+  const storage = json(root,['storage']); assert.equal(storage.data.categories.derived.bytes,900);
+  const route = json(root,['brief','src/owner-89.js','--profile','compact','--limit','1','--budget','6000']);
+  assert.equal(route.data.budgetExceeded,false); assert(route.data.pages.some(p=>p.page==='context/owner-89.md'));
+  assert(json(root,['search','NeedleLast']).data.results.some(p=>p.page==='context/owner-89.md'));
+});
 test('storage generated target and derived subtree symlink refusal preserves every target', root => {
   init(root, '--lite');
   page(root, 'symlink-budget', 'Canonical independent text.');
@@ -500,6 +728,263 @@ test('29 federation status: total wiki bytes are bounded across members, depth i
   assert(total.data.members.slice(0,4).reduce((n,m)=>n+m.snapshotBytes,0)<=total.data.limits.totalBytes);
   const member=path.join(root,'member-0');let deep=path.join(member,'context');for(let i=0;i<17;i++){deep=path.join(deep,'nested');fs.mkdirSync(deep);}
   federationMembers(root,[['deep','member-0']]);const depth=json(root,['federation','status']);assert.notEqual(depth.code,0);assert.equal(depth.data.members[0].state,'limit');assert(!depth.out.includes(deep));
+});
+test('29 federation shared-budget: caller policy, round-robin root evidence, exact costs and explicit omissions',root=>{
+  const consumer=path.join(root,'consumer'), api=path.join(root,'api'), sdk=path.join(root,'sdk'), unrelated=path.join(root,'private');
+  federationRepo(consumer,'SharedNeedle SharedNeedle SharedNeedle consumer uses API v2.');federationRepo(api,'SharedNeedle SharedNeedle SharedNeedle API owns v1.');federationRepo(sdk,'SharedNeedle SharedNeedle SharedNeedle SDK depends on API.');federationRepo(unrelated,'SharedNeedle UnlistedPrivateSentinel.');
+  const marker='SharedNeedle '+ '界'.repeat(220);
+  for(const member of [consumer,api,sdk]){
+    const file=path.join(member,'context/shared-contract.md');
+    fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/^summary: (.+)$/m,'summary: $1 '+marker));
+  }
+  for(let i=0;i<7;i++)page(api,'z-api-related-'+i,'SharedNeedle extra API fact.');
+  page(consumer,'z-consumer-related','SharedNeedle secondary consumer fact.');page(sdk,'z-sdk-related','SharedNeedle secondary SDK fact.');
+  const sdkWiki=path.join(sdk,'context/shared-contract.md');fs.writeFileSync(sdkWiki,fs.readFileSync(sdkWiki,'utf8').replace('status: active','status: stale'));
+  fs.writeFileSync(path.join(api,'private-source.ts'),'ForeignDirtySentinel');
+  federationMembers(consumer,[['api','../api'],['sdk','../sdk']]);
+  const packet=(opts=[])=>json(consumer,['federation','brief','SharedNeedle',...opts]);
+  const full=packet(['--budget','100000','--limit','6']);assert.equal(full.code,0,full.out);const d=full.data;
+  assert.equal(d.ok,true);assert.equal(d.operation,'brief');assert.equal(d.packetVersion,1);assert.equal(d.output.usedBytes,Buffer.byteLength(full.out,'utf8'));assert(d.output.usedBytes<=d.output.maxBytes);
+  assert.deepEqual(d.scopes.map(s=>s.repository),['@caller','api','sdk']);assert(d.scopes.every(s=>/^sha256:[a-f0-9]{64}$/.test(s.revision)));assert(d.scopes[1].candidateOmissions>=3);assert.equal(d.scopes[2].freshness,'declared-stale');
+  assert.deepEqual(d.mandatory.map(p=>p.page),['AGENTS.md','context/index.md','memory.md']);
+  const expectedTokens=p=>Math.ceil(fs.readFileSync(p,'utf8').length/4);
+  assert.equal(d.readBudget.mandatoryTokens,d.mandatory.reduce((n,p)=>n+expectedTokens(path.join(consumer,p.page)),0));
+  const chosen=d.selection.rows.filter(p=>p.selected);assert.deepEqual(chosen.slice(0,3).map(p=>p.scope),['@caller','api','sdk']);assert.equal(chosen.length,6);assert.equal(d.selection.selected,6);
+  const roots={'@caller':consumer,api,sdk};for(const row of d.selection.rows)assert.equal(row.estimatedPageTokens,expectedTokens(path.join(roots[row.scope],row.page)));
+  assert.equal(d.readBudget.totalEstimatedTokens,d.readBudget.mandatoryTokens+chosen.reduce((n,p)=>n+p.estimatedPageTokens,0));
+  const collisions=chosen.filter(p=>p.page==='context/shared-contract.md');assert.equal(collisions.length,3);assert(collisions.every(p=>p.sameRelativePath&&p.evidence.verificationRequired));assert(collisions.some(p=>p.scope==='api'&&p.evidence.summary.includes('API owns v1')));assert(collisions.some(p=>p.scope==='@caller'&&p.evidence.summary.includes('consumer uses API v2')));
+  assert(!full.out.includes('UnlistedPrivateSentinel')&&!full.out.includes('ForeignDirtySentinel'));assert(!full.out.includes(root));
+  assert.deepEqual(packet(['--budget','100000','--limit','6']).data,d);
+  const minCost=Math.min(...d.selection.rows.map(p=>p.estimatedPageTokens));
+  const read=packet(['--budget',String(d.readBudget.mandatoryTokens+minCost),'--limit','55']);assert.equal(read.code,0,read.out);assert(read.data.readBudget.totalEstimatedTokens<=read.data.readBudget.limitTokens);assert(read.data.selection.rows.some(p=>p.reason==='read-budget'));assert(read.data.selection.rows.some(p=>p.selected));
+  const count=packet(['--budget','100000','--limit','1']);assert.equal(count.data.selection.selected,1);assert(count.data.selection.rows.some(p=>p.reason==='result-limit'));
+  const empty=packet(['--budget',String(d.readBudget.mandatoryTokens),'--limit','55']);assert.equal(empty.data.selection.selected,0);
+  const byteCap=empty.data.output.usedBytes+450;
+  const small=packet(['--budget','100000','--limit','55','--max-bytes',String(byteCap)]);assert.equal(small.code,0,small.out);assert.equal(small.data.output.usedBytes,Buffer.byteLength(small.out,'utf8'));assert(small.data.output.usedBytes<=byteCap);assert(small.data.selection.rows.some(p=>p.reason==='output-budget'));assert.equal(small.data.selection.rows.length,d.selection.rows.length);
+  const tooSmall=packet(['--budget','100000','--max-bytes','1024']);assert.notEqual(tooSmall.code,0);assert(tooSmall.data.error.includes('metadata'));assert(!tooSmall.data.selection);assert.equal(tooSmall.data.output.usedBytes,Buffer.byteLength(tooSmall.out,'utf8'));assert(tooSmall.data.output.usedBytes<=1024);
+  const legacy=json(consumer,['brief','SharedNeedle','--federate']);assert.equal(legacy.code,0,legacy.out);assert(legacy.data.federation[0].result.pages.every(p=>!('estimatedPageTokens'in p)));assert(!('candidateOmissions'in legacy.data.federation[0].result));
+  for(const member of [api,sdk,consumer,unrelated]){assert(!fs.existsSync(path.join(member,'context/.search-index.json')));assert(!fs.existsSync(path.join(member,'context/.indexes')));}
+});
+test('29 federation shared-budget: missing/unverified/overflow caller mandatory STOP and partial unavailable roots',root=>{
+  const caller=path.join(root,'caller'), api=path.join(root,'api');federationRepo(caller,'SharedStop caller fact.');federationRepo(api,'SharedStop API fact.');federationMembers(caller,[['api','../api'],['missing','../missing']]);
+  const run=(budget='100000')=>json(caller,['federation','brief','SharedStop','--budget',budget]);
+  const partial=run();assert.equal(partial.code,0,partial.out);assert.equal(partial.data.ok,false);assert.equal(partial.data.scopes[2].state,'unavailable');assert(partial.data.selection.rows.some(p=>p.scope==='api'&&p.selected));
+  const cfg=path.join(caller,'context/.ctx.json'), orig=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'missing.md']}));let r=run();assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='missing.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.every(s=>s.queryState==='not-run-caller-stop'));
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='context/shared-contract.md'&&p.verificationRequired));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'context/shared-contract.md'],pageExcludes:[...(orig.pageExcludes||['context/raw/','context/designs/','context/screenshots/','context/archive/','context/agents/','context/index.md','context/log.md','context/current-issues.md','context/issues.local.md','context/README.md']),'context/shared-contract.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(cfg,JSON.stringify(orig));r=run('1');assert(r.data.stop.includes('caller-mandatory-over-budget'));assert(r.data.mandatory.some(p=>p.role==='caller-policy'));assert.equal(r.data.selection.selected,0);
+  fs.writeFileSync(path.join(caller,'custom.md'),'A caller-authored knowledge claim.');fs.writeFileSync(cfg,JSON.stringify({...orig,alwaysRead:[...orig.alwaysRead,'custom.md']}));r=run();assert(r.data.stop.includes('caller-mandatory-needs-verification'));assert(r.data.mandatory.some(p=>p.page==='custom.md'&&p.verificationRequired));
+  fs.writeFileSync(cfg,JSON.stringify(orig));fs.unlinkSync(path.join(caller,'context/index.md'));r=run();assert.equal(r.code,0,r.out);assert(r.data.stop.includes('missing-caller-mandatory'));assert(r.data.mandatory.some(p=>p.page==='context/index.md'&&p.missing));assert.equal(r.data.selection.selected,0);assert(r.data.scopes.some(s=>s.repository==='api'&&s.state==='ready'));
+  for(const bad of [['federation','brief','SharedStop'],['federation','brief','SharedStop','--budget','-1'],['federation','brief','SharedStop','--budget','100','--max-bytes','100'],['federation','brief','SharedStop','--budget','100','--profile','guided']])assert.notEqual(json(caller,bad).code,0);
+});
+test('29 federation shared-budget snapshot revision race refuses changed member and keeps stable scope',root=>{
+  const caller=path.join(root,'caller'), changed=path.join(root,'changed'), stable=path.join(root,'stable');
+  federationRepo(caller,'RaceNeedle caller contract.');
+  federationRepo(changed,'RaceNeedle OldMemberOnly contract.');
+  federationRepo(stable,'RaceNeedle StableMemberEvidence contract.');
+  federationMembers(caller,[['changed','../changed'],['stable','../stable']]);
+  const wiki=path.join(changed,'context/shared-contract.md');
+  const replacement=fs.readFileSync(wiki,'utf8').replaceAll('OldMemberOnly','MutatedMemberOnly');
+  assert(replacement.includes('MutatedMemberOnly'));
+  // Synthetic private files must never be opened by the shared member query.
+  const sentinels=['ForeignCursorSentinel','ForeignRawRaceSentinel','ForeignCacheRaceSentinel','ForeignSourceRaceSentinel'];
+  for(const member of [changed,stable]) {
+    fs.writeFileSync(path.join(member,'memory.md'),sentinels[0]);
+    fs.mkdirSync(path.join(member,'context/raw'),{recursive:true});
+    fs.writeFileSync(path.join(member,'context/raw/private.md'),sentinels[1]);
+    fs.writeFileSync(path.join(member,'context/.search-index.json'),sentinels[2]);
+    fs.writeFileSync(path.join(member,'private-source.ts'),sentinels[3]);
+    fs.writeFileSync(path.join(member,'context/ctx.mjs'),"throw new Error('ForeignExecutableRaceSentinel');\n");
+  }
+  const alias=path.join(root,'caller-alias');
+  let invocation=caller;
+  try {fs.symlinkSync(caller,alias,process.platform==='win32'?'junction':'dir');invocation=alias;}
+  catch(e){if(process.platform!=='win32'||!['EPERM','EACCES'].includes(e.code))throw e;console.log('  Windows directory alias unavailable; direct caller exercised');}
+  const hook=path.join(root,'snapshot-race-hook.mjs'), mutation=path.join(root,'mutation-observation.json'), forbidden=path.join(root,'forbidden-read.txt');
+  // A test-only import observes the exact parent spawn after its preflight.
+  // Mutate only the disposable targeted member immediately before the trusted
+  // costed subprocess starts. Observe the actual child revision to establish
+  // that the parent rejected a successful but changed canonical snapshot.
+  fs.writeFileSync(hook,`import fs from 'node:fs';import cp from 'node:child_process';import path from 'node:path';import {fileURLToPath} from 'node:url';import {syncBuiltinESMExports} from 'node:module';
+const changed=${JSON.stringify(fs.realpathSync(changed))}, stable=${JSON.stringify(fs.realpathSync(stable))}, wiki=${JSON.stringify(wiki)}, replacement=${JSON.stringify(replacement)}, mutation=${JSON.stringify(mutation)}, forbidden=${JSON.stringify(forbidden)};
+const append=fs.appendFileSync.bind(fs), oldExec=cp.execFileSync;
+const localPath=(p)=>p instanceof URL&&p.protocol==='file:'?fileURLToPath(p):Buffer.isBuffer(p)?p.toString():typeof p==='string'?p:null;
+const isMember=(p)=>typeof p==='string'&&[changed,stable].some(m=>path.relative(m,path.resolve(p))==='');
+const matches=(input)=>{const p=localPath(input);if(!p)return false;return [changed,stable].some(m=>{const r=path.relative(m,path.resolve(p)).split(path.sep).join('/');return r==='memory.md'||r==='context/.search-index.json'||r==='private-source.ts'||r.startsWith('context/raw/');});};
+for(const key of ['readFileSync','openSync']){const original=fs[key];fs[key]=function(p,...args){if(matches(p)){append(forbidden,key+'\\n');throw new Error('synthetic foreign-read denied');}return original.call(this,p,...args);};}
+cp.execFileSync=function(bin,args,opts){
+  if(bin==='git'&&isMember(opts?.cwd)){append(forbidden,'git\\n');throw new Error('synthetic member Git denied');}
+  const costedChild=bin===process.execPath&&Array.isArray(args)&&args.includes('--federation-member')&&args.includes('--federation-candidates')&&typeof opts?.cwd==='string'&&path.relative(changed,path.resolve(opts.cwd))==='';
+  if(costedChild&&!fs.existsSync(mutation)){
+    fs.writeFileSync(wiki,replacement);fs.writeFileSync(mutation,JSON.stringify({started:true}));
+    const out=oldExec.call(this,bin,args,opts), child=JSON.parse(String(out));
+    fs.writeFileSync(mutation,JSON.stringify({started:true,revision:child.revision,authority:child.authority,newEvidence:child.pages?.some(p=>p.summary.includes('MutatedMemberOnly')&&p.verificationRequired)}));
+    return out;
+  }
+  return oldExec.call(this,bin,args,opts);
+};syncBuiltinESMExports();\n`);
+  const old=process.env.NODE_OPTIONS;process.env.NODE_OPTIONS=[old,`--import=${pathToFileURL(hook).href}`].filter(Boolean).join(' ');
+  try {
+    const before=json(caller,['federation','status']);assert.equal(before.code,0,before.out);
+    assert(before.data.members.every(m=>m.state==='ready'));assert(!fs.existsSync(mutation));
+    const original=before.data.members.find(m=>m.repository==='changed'), healthy=before.data.members.find(m=>m.repository==='stable');
+    const r=json(invocation,['federation','brief','RaceNeedle','--budget','100000','--limit','8']);assert.equal(r.code,0,r.out);
+    const observation=JSON.parse(fs.readFileSync(mutation,'utf8'));assert(observation.started&&observation.newEvidence);assert.equal(observation.authority,'untrusted-member-wiki');
+    assert.match(observation.revision,/^sha256:[a-f0-9]{64}$/);assert.notEqual(observation.revision,original.revision);
+    const changedScope=r.data.scopes.find(s=>s.repository==='changed'), stableScope=r.data.scopes.find(s=>s.repository==='stable');
+    assert.equal(changedScope.state,'unavailable',r.out);assert.equal(changedScope.revision,original.revision);assert.equal(changedScope.queryState,'unavailable');assert.equal(changedScope.candidatesReported,0);assert.equal(changedScope.candidateOmissions,null);
+    assert.equal(stableScope.state,'ready');assert.equal(stableScope.revision,healthy.revision);assert(r.data.selection.rows.some(p=>p.scope==='stable'&&p.selected&&p.evidence.summary.includes('StableMemberEvidence')));
+    assert(!r.data.selection.rows.some(p=>p.scope==='changed'));assert.equal(r.data.ok,false);assert.equal(r.data.output.usedBytes,Buffer.byteLength(r.out,'utf8'));
+    const after=json(caller,['federation','status']);assert.equal(after.code,0,after.out);assert.equal(after.data.members.find(m=>m.repository==='changed').revision,observation.revision);assert.equal(after.data.members.find(m=>m.repository==='stable').revision,healthy.revision);
+    for(const out of [before.out,r.out,after.out])for(const sentinel of [...sentinels,'ForeignExecutableRaceSentinel','OldMemberOnly','MutatedMemberOnly',JSON.stringify(root).slice(1,-1)])assert(!out.includes(sentinel),sentinel);
+    for(const s of r.data.scopes)assert(s.declaredPath&&!path.isAbsolute(s.declaredPath));
+    assert(r.data.selection.rows.every(p=>p.page.startsWith('context/')&&!path.isAbsolute(p.page)));
+    assert(!fs.existsSync(forbidden),'foreign source/cursor/cache/raw/Git access occurred');
+    for(const member of [changed,stable]){assert.equal(fs.readFileSync(path.join(member,'context/.search-index.json'),'utf8'),sentinels[2]);assert.equal(fs.readFileSync(path.join(member,'memory.md'),'utf8'),sentinels[0]);assert(!fs.existsSync(path.join(member,'context/.indexes')));}
+  }finally{if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
+});
+test('29 federation shared scope refuses context-contained member before any wiki-body read',root=>{
+  const caller=path.join(root,'caller'), nested=path.join(caller,'context/nested');
+  fs.mkdirSync(caller,{recursive:true});init(caller,'--lite');page(caller,'caller-owner','BoundaryNeedle caller evidence');
+  fs.mkdirSync(nested,{recursive:true});init(nested,'--lite');page(nested,'foreign-owner','BoundaryNeedle foreign evidence');
+  page(nested,'raw/private','BoundaryNeedle SyntheticPrivateNestedMarker');
+  const denied=path.join(root,'forbidden-body-read.txt'), hook=path.join(root,'nested-read-guard.mjs');
+  // Guard all file-body reads below the member, not directory metadata. This
+  // catches the parent primary scan even when no child CLI ever executes.
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const nested=${JSON.stringify(nested)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) { const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null; if(!local)return false; const rel=path.relative(nested,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep); }
+for(const name of ['readFileSync','openSync']) {const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic nested body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    function refuse(declared) {
+      federationMembers(caller,declared);
+      const r=json(caller,['federation','brief','BoundaryNeedle','--budget','60000']);
+      assert.notEqual(r.code,0,r.out);
+      assert.match(r.data.error,/shared federation member overlaps caller context directory/);
+      assert(!r.out.includes('SyntheticPrivateNestedMarker'));
+      assert(!fs.existsSync(denied),'nested member body read occurred before refusal');
+    }
+    refuse([['nested','context/nested']]);
+    refuse([['nested','./context/nested']]); // invalid lexical alias also refuses pre-scan
+    const alias=path.join(caller,'packages','alias');fs.mkdirSync(path.dirname(alias),{recursive:true});
+    let linked=false;
+    try {fs.symlinkSync(nested,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+    catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+    if(linked){refuse([['alias','packages/alias']]);refuse([['alias','./packages/alias']]);fs.unlinkSync(alias);}
+    // Move the actual project outside the canonical wiki tree. A legitimate
+    // monorepo child remains supported, not merely an unavailable scope.
+    const sdk=path.join(caller,'packages','sdk');fs.renameSync(nested,sdk);
+    federationMembers(caller,[['sdk','packages/sdk']]);
+    const good=json(caller,['federation','brief','BoundaryNeedle','--budget','60000']);
+    assert.equal(good.code,0,good.out);assert.equal(good.data.ok,true);
+    assert(good.data.scopes.some(s=>s.repository==='sdk'&&s.state==='ready'));
+    assert(good.data.selection.rows.some(r=>r.scope==='sdk'&&r.selected));
+    assert(!good.out.includes('SyntheticPrivateNestedMarker'));
+    assert(!fs.existsSync(denied));
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
+});
+test('29 federation shared mandatory cannot import declared child private or cursor bytes',root=>{
+  const caller=path.join(root,'caller'), sdk=path.join(caller,'packages/sdk');
+  fs.mkdirSync(caller,{recursive:true});init(caller,'--lite');page(caller,'owner','MandatoryBoundaryNeedle caller evidence');
+  fs.mkdirSync(sdk,{recursive:true});init(sdk,'--lite');page(sdk,'owner','MandatoryBoundaryNeedle member evidence');
+  page(sdk,'raw/private','SyntheticMandatoryForeignRawMarker');
+  fs.writeFileSync(path.join(sdk,'memory.md'),'SyntheticMandatoryForeignCursorMarker');
+  const cfg=path.join(caller,'context/.ctx.json'), original=JSON.parse(fs.readFileSync(cfg,'utf8'));
+  const denied=path.join(root,'mandatory-denied.txt'), hook=path.join(root,'mandatory-guard.mjs');
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const sdk=${JSON.stringify(sdk)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) {const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null;if(!local)return false;const rel=path.relative(sdk,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);}
+for(const name of ['readFileSync','openSync']){const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic child body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  function assertRefusal(declarations, file) {
+    federationMembers(caller,declarations);
+    fs.writeFileSync(cfg,JSON.stringify({...original,alwaysRead:[...original.alwaysRead,file]}));
+    const r=json(caller,['federation','brief','MandatoryBoundaryNeedle','--budget','60000']);
+    assert.notEqual(r.code,0,r.out);assert.match(r.data.error,/caller mandatory orientation overlaps a declared child member root/);
+    assert(!r.out.includes('SyntheticMandatoryForeignRawMarker')&&!r.out.includes('SyntheticMandatoryForeignCursorMarker'));
+    assert(!fs.existsSync(denied),'declared child body read occurred before mandatory refusal');
+  }
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    assertRefusal([['sdk','packages/sdk']],'packages/sdk/memory.md');
+    assertRefusal([['sdk','packages/sdk']],'packages/sdk/context/raw/private.md');
+    assertRefusal([['sdk','./packages/sdk']],'packages/sdk/memory.md');
+    assertRefusal([['sdk','packages/sdk'],['sdk2','packages/sdk']],'packages/sdk/memory.md');
+    const alias=path.join(caller,'packages/alias');let linked=false;
+    try {fs.symlinkSync(sdk,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+    catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+    if(linked){assertRefusal([['alias','./packages/alias']],'packages/sdk/context/raw/private.md');fs.unlinkSync(alias);}
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;fs.writeFileSync(cfg,JSON.stringify(original));}
+  federationMembers(caller,[['sdk','packages/sdk']]);
+  const good=json(caller,['federation','brief','MandatoryBoundaryNeedle','--budget','60000']);assert.equal(good.code,0,good.out);
+  assert(good.data.ok&&good.data.selection.rows.some(p=>p.scope==='sdk'&&p.selected));
+  assert(!good.out.includes('SyntheticMandatoryForeignRawMarker')&&!good.out.includes('SyntheticMandatoryForeignCursorMarker'));
+});
+test('29 federation shared scope refuses physical context overlap between declared members',root=>{
+  const caller=path.join(root,'caller'), lib=path.join(root,'lib'), nested=path.join(lib,'context','nested');
+  for(const project of [caller,lib,nested]){fs.mkdirSync(project,{recursive:true});init(project,'--lite');page(project,'owner','MemberAliasNeedle current evidence');}
+  page(nested,'raw/private','SyntheticInterMemberPrivateMarker');
+  const denied=path.join(root,'overlap-denied.txt'), hook=path.join(root,'overlap-guard.mjs');
+  fs.writeFileSync(hook,`
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const nested=${JSON.stringify(nested)}, denied=${JSON.stringify(denied)};
+const append=fs.appendFileSync.bind(fs);
+function inside(value) {const local=value instanceof URL&&value.protocol==='file:'?fileURLToPath(value):typeof value==='string'?value:null;if(!local)return false;const rel=path.relative(nested,path.resolve(local));return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep);}
+for(const name of ['readFileSync','openSync']){const original=fs[name];fs[name]=function(value,...args){if(inside(value)){append(denied,'body-read\\n');throw new Error('synthetic nested body read denied');}return original.call(this,value,...args);};}
+`);
+  const old=process.env.NODE_OPTIONS;
+  const alias=path.join(caller,'packages/alias');fs.mkdirSync(path.dirname(alias),{recursive:true});
+  let linked=false;
+  try {fs.symlinkSync(nested,alias,process.platform==='win32'?'junction':'dir');linked=true;}
+  catch(e){if(!['EPERM','EACCES','ENOSYS','ENOTSUP'].includes(e.code))throw e;}
+  try {
+    process.env.NODE_OPTIONS=(old?old+' ':'')+'--import='+pathToFileURL(hook).href;
+    function refuse(declarations,expected) {
+      federationMembers(caller,declarations);
+      const r=json(caller,['federation','brief','MemberAliasNeedle','--budget','60000']);
+      assert.notEqual(r.code,0,r.out);assert.match(r.data.error,expected);
+      assert(!r.out.includes('SyntheticInterMemberPrivateMarker'));
+      assert(!fs.existsSync(denied),'nested member wiki body was read before scope preflight');
+    }
+    refuse([['lib','../lib'],['nested','../lib/context/nested']],/another declared scope context directory/);
+    if(linked){
+      refuse([['lib','../lib'],['alias','packages/alias']],/another declared scope context directory/);
+      refuse([['alias','./packages//alias'],['lib','../lib']],/another declared scope context directory/);
+    }
+    // Never normalize/resolve an unbounded or secret/absolute/malformed member
+    // declaration whose independence cannot be established safely.
+    refuse([['lib','../lib'],['oversize','./'.repeat(520)+'packages/alias']],/cannot establish disjoint canonical scopes/);
+    refuse([['lib','../lib'],['invalid','packages/.env/../alias']],/cannot establish disjoint canonical scopes/);
+    refuse([['lib','../lib'],['invalid','packages/alias/../nested']],/cannot establish disjoint canonical scopes/);
+    if(linked)fs.unlinkSync(alias);
+    // The nested project is now an independent ordinary sibling. A normally
+    // missing declared root remains partial, while valid member ranks survive.
+    const moved=path.join(root,'moved');fs.renameSync(nested,moved);
+    federationMembers(caller,[['lib','../lib'],['moved','../moved'],['missing','../not-here']]);
+    const partial=json(caller,['federation','brief','MemberAliasNeedle','--budget','60000']);
+    assert.equal(partial.code,0,partial.out);assert.equal(partial.data.ok,false);
+    assert(partial.data.scopes.some(s=>s.repository==='missing'&&s.state==='unavailable'));
+    assert(partial.data.scopes.some(s=>s.repository==='lib'&&s.state==='ready'));
+    assert(partial.data.scopes.some(s=>s.repository==='moved'&&s.state==='ready'));
+    assert(partial.data.selection.rows.some(r=>r.scope==='lib'&&r.selected));
+    assert(partial.data.selection.rows.some(r=>r.scope==='moved'&&r.selected));
+    assert(!partial.out.includes('SyntheticInterMemberPrivateMarker'));assert(!fs.existsSync(denied));
+  } finally {if(old===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=old;}
 });
 // Additional feature checks inserted here.
 console.log(count+' passed / '+failures.length+' failed / '+(count+failures.length)+' total functional checks');

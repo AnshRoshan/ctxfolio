@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Actual fresh-reader and independent-grader evidence, 8 correct and 2 partial of 10, with unknown usage and explicit limits
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs, context/evals/questions.json]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -66,3 +66,23 @@ confidence: inferred
 - 2026-12-26 scope check: the [derived-search correction](27-derived-search-index.md) changes cache selection and diagnostics only, not this page’s contract. No new semantic verification claimed.
 
 - 2026-12-27 scoped source review: The retained reader/grader artifacts and evalpack contract are unchanged; the historical answer-quality observations remain that single recorded experiment. Synthetic footprint and routing measurements are separate, not a new model evaluation or savings claim. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 packet/workspace scoped source review: Retained actual reader/grader evidence, null usage and historical limitations remain. New pointer packets and the synthetic first-use tour are not a new evalpack/model experiment or evidence of token/cost savings. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 packet-boundary scoped source review: Evalpack fixture, historical grader evidence and unknown usage are unchanged. Scope refusal and packet readiness parity are not a fresh-reader/grader run or token/billing evidence. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 legacy negotiation scoped source review: No evalpack, cold-start evidence collection, answer grading, measured usage or provider contact changes. The handshake fixtures use synthetic messages and do not renew prior measured evidence. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 literal-owner selection scoped review: Evalpack and retained reader/grader artifacts are unchanged. Synthetic declared-cover hit improvements and larger estimated reads are not fresh-reader correctness, measured usage or billing data; historical unavailable fields remain null. Historical confidence and verification records are unchanged.
+
+- 2026-12-27 brownfield preflight scoped source review: No provider call, evalpack/cold-start collection, answer grading or measured usage is added. The advisory preflight has no agent answer and does not renew earlier evidence. Historical confidence and verification records remain unchanged.
+
+- 2026-12-27 integrated bounded-router scoped review: Paired fictional logical-byte and routing estimates are not a fresh-reader grading trial, physical disk outcome, measured model input or billing evidence; historical experiment artifacts remain unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Evalpack hash/protocol and retained reader/grader artifacts remain unchanged; help executes no experiment. No new model answer, grade, token usage, cold-start result or reclassification of the historical record is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing evalpack hash/protocol and retained reader/grader artifacts, grades and unknown usage remain unchanged. Explicit symbol ranking uses no model and creates no cold-start evidence or grade. Scoped ADR list review: Listing existing decision metadata does not prepare or alter evalpack, fixture hashes, recorded reader/grader data, grades or unknown usage. No model, fresh-reader experiment or measured savings is claimed.
+
+A successful ADR check adds no reader run, grade, usage metric or answer evidence. The evalpack and recorded experiment inputs are untouched.
+
+An exact imported name or single path does not establish answer evidence; evalpack and retained grading inputs are unchanged.
