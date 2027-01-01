@@ -14,7 +14,7 @@ confidence: inferred
 
 ## TL;DR
 
-- The source-checkout [after-task reviewer](../../examples/after-task-review.mjs) composes the canonical capture-digest and impact projections. See the [operator example](../../docs/brownfield-first-run.md#review-the-changed-paths-after-a-task); it is not a packaged command or an additional capture store.
+- The source-checkout [after-task reviewer](../../examples/after-task-review.mjs) composes the canonical capture-digest and impact projections. See the [operator example](../../docs/brownfield-first-run.md#review-the-changed-paths-after-a-task); it is not a packaged command or an additional capture store. The first-run tour additionally rehearses one normal pointer setup interruption and explicitly reviewed retry; the runtime writer and native migration remain unchanged.
 
 - Baseline fixture history repair: `tests/check-baseline.mjs` mirrors the source checkout's main ref into its disposable clone, never candidate HEAD. Existing CLI/module routes are unchanged; [testing](../testing.md#baseline-and-release-gates) owns the guard behavior.
 

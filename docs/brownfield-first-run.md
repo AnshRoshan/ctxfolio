@@ -28,6 +28,12 @@ The tour creates toy ignored files after setup and proves they are not tracked w
 
 Setup provides structure, not verified business knowledge. A human-authored fictional module page records each source path in `covers:` and marks its claim `confidence: inferred`. Running the artificial boundary test is evidence for that test, not proof that every page is correct.
 
+### Recover from an interrupted setup
+
+The tour exercises a separate fictional pointer-based project. It injects a process exit (73) immediately after the ordinary setup writer finishes publishing `context/.ctx.json`: the config and some scaffold files already exist, but the project-local CLI does not. The tour keeps those partial files, adds a fictional owner note, and verifies the next metadata-only preview writes nothing. Only after that simulated review does it separately retry with the same explicit lite/pointer flags. The existing instructions, source, edited owner, configuration and native settings survive; the new portable CLI passes all 13 doctor wiring checks. Another identical apply creates no additional files, and all completed files retain their content bytes and kinds.
+
+This is one controlled interruption point and retry, not a power-loss test, concurrent writer test, claim of automatic rollback or proof that any interrupted native symlink migration is recoverable. Follow [the installation guide's recovery steps](../INSTALL.md#setup-after-an-interruption) for your own project.
+
 ## 2. Route the same task with three handoffs
 
 The task crosses `src/ledger.js` and `src/dispatch.js`. Use the same page budget and selection limit before comparing formats:
