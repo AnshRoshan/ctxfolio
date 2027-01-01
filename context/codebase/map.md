@@ -4,7 +4,7 @@ type: architecture
 status: active
 summary: The CLI, behavior suite, baseline/release probes and markdown layers — where each behavior lives
 tags: [map, structure, entry-points]
-covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs, examples/after-task-review.mjs]
+covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs, examples/after-task-review.mjs, dev/portable-compiler/**]
 related: [../architecture.md]
 updated: 2026-12-31
 confidence: inferred
@@ -13,6 +13,8 @@ confidence: inferred
 # Codebase Map
 
 ## TL;DR
+
+- Developer-only portable compiler pilot: `dev/portable-compiler/` verifies an ordered manifest, small inert MCP fragments, legacy substrate and exact source/mirror bytes. It cannot independently regenerate the full CLI and does not narrow stale ownership. See [pilot design](../../docs/portable-compiler-pilot.md); existing shipped CLI remains unchanged.
 
 - The source-checkout [after-task reviewer](../../examples/after-task-review.mjs) composes the canonical capture-digest and impact projections. See the [operator example](../../docs/brownfield-first-run.md#review-the-changed-paths-after-a-task); it is not a packaged command or an additional capture store. The first-run tour additionally rehearses one normal pointer setup interruption and explicitly reviewed retry; the runtime writer and native migration remain unchanged.
 
