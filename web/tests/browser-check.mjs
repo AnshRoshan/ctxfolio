@@ -87,6 +87,85 @@ async function inspect(width) {
   assert.match(values.font, /Geist/, 'Own-world font not applied');
   return values;
 }
+async function settled() {
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+}
+async function pointerClick(selector, animate = true) {
+  const point = await evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return { x, y, hit: el.contains(document.elementFromPoint(x, y)) };
+  })()`);
+  assert(point.hit, `Pointer cannot reach ${selector}`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+  if (animate) await settled();
+}
+async function pressKey(key, windowsVirtualKeyCode) {
+  // Enter activation includes the native carriage-return character in CDP.
+  // Tab and Escape have no character to insert or dispatch.
+  const text = key === 'Enter' ? '\r' : '';
+  await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code: key, windowsVirtualKeyCode, text, unmodifiedText: text });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode });
+  await settled();
+}
+const compactSummary = '.mobile-menu summary';
+const compactLinks = '.mobile-menu nav a';
+async function openCompactMenuByKeyboard() {
+  await evaluate('document.querySelector(".mobile-menu summary").focus({preventScroll:true})');
+  assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true, 'Menu summary did not receive focus');
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), false, 'Expected the compact menu to start closed');
+  await pressKey('Enter', 13);
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true, 'Enter did not open the native disclosure');
+  assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true, 'Opening the disclosure moved focus unexpectedly');
+}
+async function tabToCompactLink(fragment) {
+  await pressKey('Tab', 9);
+  const actual = await evaluate(`(() => ({
+    hash: document.activeElement.hash ?? null,
+    compactLink: document.activeElement.matches(${JSON.stringify(compactLinks)})
+  }))()`);
+  assert.deepEqual(actual, { hash: fragment, compactLink: true }, 'Tab did not reach the expected compact-menu link');
+}
+async function assertCompactDestination(id, width) {
+  const actual = await evaluate(`(() => {
+    const el = document.getElementById(${JSON.stringify(id)});
+    return { hash: location.hash, open: document.querySelector('.mobile-menu').open,
+      focused: document.activeElement === el, top: el.getBoundingClientRect().top,
+      headerBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
+      height: innerHeight, scrollWidth: document.documentElement.scrollWidth };
+  })()`);
+  assert.equal(actual.hash, '#' + id, 'Native fragment URL did not update');
+  assert.equal(actual.open, false, 'Compact navigation still obscures the selected section');
+  assert(actual.focused, 'Focus did not move to the selected section');
+  assert(actual.top >= actual.headerBottom - 1 && actual.top < actual.height, 'Selected section is not visible below the sticky header');
+  assert(actual.scrollWidth <= width, `Compact selection caused overflow at ${width}`);
+}
+async function checkCompactNavigation(width) {
+  await pointerClick(compactSummary);
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true);
+  await pointerClick(compactLinks + '[href="#features"]');
+  await assertCompactDestination('features', width);
+  // Re-select the current hash from elsewhere on the page using actual keyboard navigation.
+  await evaluate('window.scrollTo({top:0,behavior:"instant"})');
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
+  await pressKey('Enter', 13);
+  await assertCompactDestination('features', width);
+  // Select a different destination by keyboard, then dismiss an open menu with Escape.
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
+  await tabToCompactLink('#compile-example');
+  await pressKey('Enter', 13);
+  await assertCompactDestination('compile-example', width);
+  await openCompactMenuByKeyboard();
+  await tabToCompactLink('#features');
+  await pressKey('Escape', 27);
+  assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), false);
+  assert.equal(await evaluate('document.activeElement === document.querySelector(".mobile-menu summary")'), true);
+  assert.equal(await evaluate('location.hash'), '#compile-example');
+  assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
+}
 await send('Page.enable');
 await send('Runtime.enable');
 await send('Network.enable');
@@ -154,7 +233,13 @@ await capture('mobile-hero.png', { x: 0, y: 0, width: 390, height: 1000, scale: 
 await evaluate('document.querySelector(".mobile-menu summary").click()');
 assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true);
 await evaluate('document.querySelector(".mobile-menu summary").click()');
-for (const width of [320, 768, 1024]) { await load(width); checks[width] = await inspect(width); }
+await checkCompactNavigation(390);
+for (const width of [320, 768, 1024]) {
+  await load(width);
+  checks[width] = await inspect(width);
+  if (width === 320) await checkCompactNavigation(width);
+}
+checks.compactNavigation = '320/390: direct pointer and keyboard selection, repeated fragment, destination focus/scroll, Escape, no overflow';
 await load(390, false);
 // CDP Runtime.evaluate is a debugger probe even with page scripts disabled.
 checks.noJs = await evaluate(`({jsClass: document.documentElement.classList.contains('js'), heading:document.querySelector('h1').textContent, islands: [...document.querySelectorAll('[data-island]')].filter(el => el.dataset.island !== 'theme').every(el => el.textContent.trim()), scrollWidth: document.documentElement.scrollWidth, width: innerWidth})`);
@@ -162,6 +247,15 @@ assert.equal(checks.noJs.jsClass, false, 'Scripts still ran in the no-JS test');
 assert(checks.noJs.islands, 'A no-JS island fallback is empty');
 assert.equal(checks.noJs.scrollWidth, 390, 'No-JS mobile overflow');
 await capture('mobile-nojs.png', { x: 0, y: 0, width: 390, height: 1000, scale: 1 });
+// No scripts: the original native disclosure and fragment links still work.
+await pointerClick(compactSummary, false);
+assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true);
+await pointerClick(compactLinks + '[href="#features"]', false);
+assert.equal(await evaluate('location.hash'), '#features');
+assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), true);
+await pointerClick(compactSummary, false);
+assert.equal(await evaluate('document.querySelector(".mobile-menu").open'), false);
+assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'));
 await load(1440);
 await send('Emulation.setTouchEmulationEnabled', { enabled: false });
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }, { name: 'prefers-color-scheme', value: 'light' }] });

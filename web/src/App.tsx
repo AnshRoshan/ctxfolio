@@ -10,6 +10,7 @@ import { startRevealObserver, startScrollSpy } from "./lib/motion";
 import { startDepthScenes } from "./lib/depth";
 import { startStudios } from "./lib/studio";
 import { watchSystem } from "./lib/theme";
+import { startCompactMenu } from "./lib/compact-menu";
 
 /* --------------------------------------------------------------------------
    This page is a static document. Every word of copy lives in index.html and
@@ -110,6 +111,7 @@ export function mountApp(): void {
   const stopSystem = watchSystem();
   const stopDepth = startDepthScenes();
   const stopStudios = startStudios();
+  const stopCompactMenu = startCompactMenu();
   // A fragment within a collapsed chapter opens that chapter; no article is lost.
   const openChapter = () => {
     const id = location.hash.slice(1);
@@ -148,6 +150,7 @@ export function mountApp(): void {
     stopSystem();
     stopDepth();
     stopStudios();
+    stopCompactMenu();
     window.removeEventListener("hashchange", openChapter);
     for (const r of roots) {
       try {

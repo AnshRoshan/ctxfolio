@@ -6,7 +6,7 @@ summary: Static Vite/React product site with frameless native WebGL illustration
 tags: [website, docs, deploy]
 covers: ["web/**", "tests/website/**", ".github/workflows/website-check.yml"]
 confidence: unverified
-updated: 2026-12-27
+updated: 2026-12-30
 ---
 
 # Website
@@ -42,6 +42,7 @@ updated: 2026-12-27
 | `web/src/data/transcripts.ts`, `web/src/data/page.ts` | Synthetic / legacy examples and cost assumptions |
 | `web/src/islands/` | Real browser controls, not model or repository calls |
 | `web/src/App.tsx` | Mount, motion setup/cleanup and chapter fragment navigation |
+| `web/src/lib/compact-menu.ts` | Native compact disclosure enhancement: close and focus destination on ordinary valid fragment activation; Escape closes and restores summary focus; mount cleanup |
 
 `web/package.json` declares website dependencies separately from the
 zero-dependency CLI. `vite-plugin-singlefile` inlines the local website
@@ -54,6 +55,7 @@ link leads to the evidence owner; it does not imply live CI status.
 
 - No JavaScript: the static document, native chapter disclosures and
   locally embedded images stay readable. Enhanced phase controls require JS.
+- Compact navigation: native disclosure and anchors remain usable without JavaScript. The enhancement handles ordinary valid local links and Escape; desktop navigation, modified/nonlocal links, and native URL/scroll behavior are unchanged.
 - Motion: native geometry has a visible-area/visibility gate, explicit pause
   and reduce-motion/context-failure still fallback. Existing manual demo
   controls remain usable when decorative animation is disabled.
@@ -88,7 +90,7 @@ exact artifact and public URL separately before claiming it is live.
 The dedicated `.github/workflows/website-check.yml` is a read-only, path-filtered
 PR gate, not the existing main Pages publication. It verifies the locked
 website build with dependency install lifecycle scripts disabled, TypeScript,
-the depth lifecycle, one bounded HTML artifact (static asset references),
+the depth and compact-menu lifecycle probes, one bounded HTML artifact (static asset references),
 and local browser controls. `tests/website/check-built-site.py` uses only the
 Python standard library; `tests/website/ci-browser.mjs` serves the built file on
 loopback and runs the existing CDP tests with isolated browser profiles.
@@ -100,4 +102,8 @@ Unsafe software rendering or no-sandbox options are rejected for PR events.
 Local verification and source scope are recorded with the testing owner;
 no site content, release, deploy permissions or hosting changed.
 
+The compact-menu candidate adds mounted browser cases at 320/390 px for pointer and keyboard navigation, repeated fragments, focus/scroll, Escape and script-disabled disclosure. Local focused TypeScript and dependency-free lifecycle probes passed; mounted browser/build and publication remain unverified.
+
 The new QA scripts and [contributor guide](../../../docs/website-verification.md) are outside `web/` so a verification-only merge does not trigger the existing Pages path filter.
+
+The first candidate hosted browser run passed the locked build and lifecycle checks but refused an unexpected focus target in the keyboard fixture. The fixture now emits the native Enter character and verifies the disclosure is open before traversing each actual compact link. The new mounted result is pending; no product logic changed in this correction.
