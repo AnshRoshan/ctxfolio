@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Frozen real-wiki question fixtures and fail-closed routing metrics without model calls
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs, context/evals/questions.json]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -68,3 +68,11 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: Frozen evaluation questions/metrics and ordinary `briefData` are unchanged. First-run metadata and no-write fixtures provide deterministic scope evidence, not retrieval score, model quality or efficiency improvements. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Frozen evaluator fixture, gates and default ranking are unchanged by the index optimization; actual generated-page sizes can influence estimated read cost, not answer-quality evidence. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing eval fixture, thresholds, briefData, metrics, read estimates and exit gates are unchanged. The 21-row imported-index lookup fixture is not a frozen evaluation score, answer-quality result or cost observation. Scoped ADR list review: ADR projection/count and exit status are independent of frozen question fixture, briefData, evaluation metrics/thresholds/read estimates and CI gates. Row/record caps are not routing evaluation observations or a new check gate.
+
+No decision finding enters evaluation scoring or expected-owner labels; frozen routing fixtures and `commands.eval` were not changed. Validation samples are not a quality metric.
+
+Search explanation counts are not added to frozen evaluator scoring or expected-owner criteria; deterministic eval code is unchanged.

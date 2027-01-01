@@ -5,7 +5,7 @@ status: active
 summary: Component roles, compilation flow and system invariants; file policy, runtime declarations and decisions have separate owners
 tags: [architecture,components,boundaries]
 covers: [scripts/**, assets/**, references/**, tests/**, SKILL.md]
-updated: 2026-10-21
+updated: 2026-12-31
 confidence: inferred
 ---
 
@@ -19,7 +19,7 @@ confidence: inferred
 
 - The skill compiles project-local knowledge and shared agent resources into routable markdown and native host adapters.
 - Canonical instruction bodies and native discovery views are separate; configuration formats are not shared across hosts.
-- Tests exercise the installed CLI in disposable projects. Development-only baseline and live-truth probes guard repository claims separately. Results and commands belong in [testing](testing.md), not here.
+- Tests exercise the installed CLI in disposable projects. The offline efficiency probe compares actual routed owner sets across CLI revisions; production routing never consumes those scores. Development-only baseline and live-truth probes guard repository claims separately. Results and commands belong in [testing](testing.md), not here.
 
 ## Components and roles
 
@@ -33,6 +33,7 @@ confidence: inferred
 | .agents/ | Shared authorable resource bodies | [Resource entrypoint](../.agents/README.md) |
 | Native host folders | Loader/discovery adapters and host-owned configuration | The host's native files |
 | tests/run.mjs | CLI behavior checks on copied tooling | [Testing](testing.md) |
+| tests/context-efficiency.mjs | Offline synthetic retrieval, placement/label byte attribution and footprint | [Testing](testing.md) |
 
 Runtime requirements and installed versions are declared in package.json/manifests. Library usage lives in [library docs](library-docs.md). Design rationale lives in [decisions](decisions.md), including D-01, D-06 and D-07; this page does not repeat it.
 
@@ -41,7 +42,7 @@ Runtime requirements and installed versions are declared in package.json/manifes
 1. Project manifests feed profile detection and select applicable scaffold inputs.
 2. Setup creates missing owner pages and canonical resources under lite/standard/full tier selection; existing human content stays at its owner. Only explicit full setup drafts a source census map; standard keeps a populated starter map.
 3. Compatible native entrypoints/resource folders become real relative symlinks to canonical owners. Cursor metadata is generated once in a central view directory and directory-linked; checks compare both physical link targets and generated metadata.
-4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership.
+4. Page frontmatter generates the catalog; task routing selects relevant pages and evidence review needs. Optional compact/guided handoffs normally change presentation; a separate explicit local literal-owner selection can reorder existing pointers within unchanged caps. Neither changes canonical ownership: a shared keyword suggests pages, but only an explicit path can establish a literal cover obligation. A mixed explicit-path route with an uncovered source still requires review even if another current owner is selected.
 5. Git paths and covers globs identify affected owner pages. The main writer updates those owners; the next session resumes through pointers.
 
 ## System invariants
@@ -86,3 +87,17 @@ Source review: scripts/ctx.mjs → profile/scaffold flow, resourceInventory, ada
 - 2026-12-27 literal-owner selection scoped review: The new bounded in-memory declaration collector and explicit reservation reuse the loaded wiki, existing scored/mandatory rows and trust gates. No new store, service, model or source scan; ordinary routes and foreign member projections do not opt in. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 brownfield preflight scoped source review: `setup --dry-run` now branches before config loading or scaffold mutation and returns a finite metadata-only owner/destination inventory; it is not an apply plan. Ordinary init/setup retains one shared pure tier filter and existing mechanics. Owner suggestions do not authorize native settings changes, content consolidation or additional root discovery. [Preflight contract](../references/scale-and-hosts.md#read-only-brownfield-preflight). Historical confidence and verification records remain unchanged.
+
+- 2026-12-30 footprint benchmark scope: Fixed-source ratios require preserved original fixture paths, file kinds, byte counts and content hashes at setup, index and derived rebuild. This test-only check reuses existing snapshots; no runtime, storage, discovery or ownership contract changes.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Exact command help now returns after structural parsing, before project-root discovery, configuration, command dispatch or writer lock. Normal setup, routing, canonical/native layout and storage paths remain unchanged; help still comes from the CLI header. No service, store or dependency was added. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit delegated-symbol search ranks validated imported rows and reports missing/present index, match count and truncation. It does not reopen delegated input, refresh the store, establish freshness, or change canonical ownership or ordinary routes; the legacy symbol-assisted brief path remains separate. Scoped ADR list review: Read-only ADR list projects bounded IDs, owner paths, lifecycle and explicit links from the existing canonical parser and validator without a new store. Only output is metadata; the existing parser reads eligible bodies internally. Projection completeness is about returned observed rows; inventoryComplete remains unknown and no semantic verification is implied. Scoped shared-log guidance review (2026-12-31): Clarified manual ordinary Git log reconciliation versus cooperating local advisory locking and generated catalog; no runtime, shipping, owner or native layout change. Historical verification metadata remains unchanged.
+
+The decision-log boundary separates the validator (`adrFindings`) from its consumers: local lint/split retain detailed diagnostics, while `adr check` reports only finite codes, counts and short ID samples. Checking does not enter the mutation path.
+
+## Package-documentation scope (2026-12-31)
+
+The development-only [entry-document checker](../tests/package-doc-links.mjs) runs against local unpacked npm candidates and checks supported relative file destinations. Explicit source-tag staging only writes two reviewable README/INSTALL documents to a new external directory. Neither mode installs or publishes a package; the package and SHIP file lists, copied CLI, scaffolds, stores and workflow are unchanged. Public source availability is an operator prerequisite, not locally detected.
+
+The opt-in local symbol routing explanation reads the same ranked import only; distinct exact path strings and omitted-row counts remain candidate evidence, never a new ownership, source or trust lookup.

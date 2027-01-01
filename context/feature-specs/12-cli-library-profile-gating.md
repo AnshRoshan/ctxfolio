@@ -6,7 +6,7 @@ summary: Scaffold applicable public-contract, environment and operations owners 
 tags: [profiles, cli, library]
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/api-contracts.md.template, assets/env-vars.md.template, assets/runbook.md.template]
 related: [../testing.md, ./11-resume-cursor-liveness.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # CLI and Library Profile Gating
@@ -75,3 +75,11 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: `scaffoldEntries` reuses exactly the existing tier filter; dry-run applies the existing predicates only to generic explicit flags plus a possible-profile condition, not actual manifest classification. Normal detected CLI/library predicate behavior and templates are unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The bounded index does not change detector/template predicates or setup defaults. Existing setup uses the same explicit index writer; flat small-wiki format is preserved. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Init/setup help exits before detector/scaffold or template writes. Literal help text in an ordinary parsed detect value remains data; normal CLI/library profile eligibility, scaffold flags and upgrade preservation remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking previously imported rows does not affect detection, CLI/library eligibility, full/no-full, no-ui/no-detect, template selection or upgrade preservation; the ordinary brief profile path remains unchanged. Scoped ADR list review: List reads existing project decision pages and refuses missing/invalid project context, not profile detection or scaffold creation. CLI/library eligibility, flag precedence, templates and upgrade preservation unchanged.
+
+Checking existing decision records does not detect a project profile or add templates. CLI/library scaffold selection and missing-configuration behavior at setup are unchanged.
+
+No profile detection, template choice or added scaffold entry depends on the explanation. Advisory text asks for confirmed paths, not setup.

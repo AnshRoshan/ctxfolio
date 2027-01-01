@@ -3,7 +3,7 @@ title: Derived search and hierarchy
 type: feature
 status: complete
 summary: Scale retrieval with deterministic derived indexes without hidden read writes
-updated: 2026-12-27
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -71,3 +71,11 @@ The original completion evidence below remains historical; the storage refinemen
 - 2026-12-27 brownfield preflight scoped source review: Dry-run does not read or rebuild derived caches or measure managed storage. It inventories bounded fixed owner paths; canonical search ranking, cache schema, generated budget and rebuild semantics remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 isolated bounded-router source review (#41): the generated block checks its prospective small-wiki orientation and UTF-8 ceiling, retains the established flat display when it fits, uses complete bounded hierarchical links when available, and otherwise explicitly omits the full flat list with canonical search/brief guidance. No additional persisted view, deletion, authored truncation, search/ranking or cache-schema change. Paired local measurements and focused tests are recorded in [testing](../testing.md#verification-evidence); not hosted/release verification. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Help exits before ordinary root/config/cache access or query/rebuild/index writers. Ordinary schema2, canonical scoring/fallback, explicit rebuild and storage safeguards remain unchanged. No speed or footprint improvement is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit symbol lookup sorts existing validated schema1 rows in memory; no cache write or automatic refresh. Existing canonical search schema2 scores/fallback, generated hierarchy/index thresholds and storage safeguards remain unchanged. No speed or footprint reduction claim. Scoped ADR list review: The existing read-only variant bypasses writers and autoindex, emitting a projection without cache registration or rebuild. Canonical parser may read bodies and omit failed enumeration; list limits are not scan/storage caps. Existing derived schemas, scoring, hierarchy, storage safeguards and speed claims unchanged.
+
+The check reads current decision pages without rebuilding or trusting a derived search cache. The search query/rebuild commands and their storage policy are outside this change.
+
+The explanation uses the currently validated symbol index only. No additional path, page cache or source body is loaded; storage budget and derived rebuild semantics are unchanged.

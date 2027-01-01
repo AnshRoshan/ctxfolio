@@ -6,7 +6,7 @@ summary: Stage, validate, back up and atomically swap skill installs; back up se
 tags: [install, upgrade, transaction, safety]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../decisions.md, ./31-crash-safe-writes.md, ./33-spec-queue-integrity.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -100,3 +100,11 @@ The 2026-10-21 audit found `ctx install` copies directly into the destination, f
 - 2026-12-27 brownfield preflight scoped source review: The install-only `--dry-run` contract and skill publication transaction are unchanged. The new `setup --dry-run` is a separate metadata-only preflight; `init --dry-run` and ambiguous equals-mode flags fail before any mutation, and normal explicit setup retains config/runtime refresh and backup behavior. The plan cannot certify a future apply or infer existing unread layout. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: SHIP/install/setup refresh recovery and migration remain as before; the scope is generated catalog presentation, not shared runtime or new global installation. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Installer/setup/init help exits before project discovery, inventory or mutation and is neither dry-run validation nor setup approval. Normal install, backup, stage, SHIP, schema migration and rollback paths remain unchanged without help. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The explicit search output belongs to the existing portable CLI. SHIP, installer/upgrade/dry-run/backup/stage/schema and rollback paths remain unchanged; no installer, package or migration verification is inferred from lookup. Scoped ADR list review: Local decision metadata appears inside existing portable CLI; SHIP, install dry-run/stage/backup/rollback, setup replacement and migration unchanged. Root/config inspection is not installer validation or release evidence.
+
+The portable CLI and project mirror contain identical changes. This adds no shipped path and does not change install staging, publication or recovery logic.
+
+Both CLI copies remain byte-identical. No payload path is added; install/upgrade transactions and backup/publication logic stay unchanged.

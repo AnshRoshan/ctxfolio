@@ -6,7 +6,7 @@ summary: Diagnose declared verification identity, main-reachable evidence and va
 tags: [provenance, validity, trust]
 covers: [scripts/ctx.mjs, tests/run.mjs, references/**]
 related: [./15-ingest-quarantine.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Claim Provenance and Temporal Validity
@@ -80,3 +80,11 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: The first-run plan cannot label any document content verified or adjudicate decisions. `reviewRequired` and `applyReady:false` are advisory scope states; provenance actors, validity intervals, evidence reachability and stamp semantics are unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Smaller generated orientation has no provenance or freshness authority; existing verification warnings remain on selected source pointers and no confidence is promoted. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Early help/version exits cannot invoke stamp or declare verification. Ordinary actor/date/validity rules, main reachability, dirty/anonymous snapshot handling and brief/lint provenance remain unchanged; help does not establish authority. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Lookup presence/count/truncation are imported-row observations; the fixture edits delegated input while index bytes and search still use the existing import. No refresh of source hash, verifier/actor/validity, confidence, stamp or ordinary brief/lint provenance occurs. Scoped ADR list review: Lifecycle and literal relation metadata plus a validator message count are not verified actors, valid dates, main-reachable provenance, confidence or stamp. Inventory remains unknown and template/legacy labels do not certify semantic authority. Scoped shared-log guidance review (2026-12-31): Git conflict resolution, diff checks and lint are structural/history checks, not semantic verification. No automatic stamp, confidence escalation or actor/date/reachability rule change. Historical verification metadata remains unchanged.
+
+A clean decision report means the existing lifecycle/link predicates emitted no findings for observed records. It is not a verifier identity, evidence stamp or grant of trust; provenance checks were not changed.
+
+Symbol explanation sets both owner resolution and source freshness to not-assessed. It changes no evidence, validity, verifier or routing trust calculation.

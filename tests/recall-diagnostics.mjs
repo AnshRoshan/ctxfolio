@@ -178,6 +178,73 @@ try {
       assert(!r.ok&&r.selectionPolicy.reviewRequired);assert(r.estimatedTokens<=budget&&r.pages.length<=limit);
     }
   });
+  test('deleting a current required owner leaves the actual source uncovered until that owner returns',()=>{
+    const input=['src/ledger.js','src/receipt.js'], missing=owner('receipt'), absolute=path.join(project,missing);
+    const original=fs.readFileSync(absolute,'utf8');
+    const ready=brief(input,'compact',2);
+    assert(ready.ok);assert.deepEqual(ready.pages.map(p=>p.page).sort(),input.map(p=>owner(path.basename(p,'.js'))).sort());
+    assert.equal(ready.routingCoverage.status,'declared-exact-selected');
+    fs.unlinkSync(absolute); // Only the disposable fixture owner is removed, not the source.
+    try {
+      assert(fs.existsSync(path.join(project,input[1])));
+      const ordinary=json(['brief',...input,'--limit','2','--budget','6000']);
+      assert(!ordinary.ok);assert(ordinary.pages.some(p=>p.page===owner('ledger')));
+      assert(!ordinary.pages.some(p=>p.page===missing));assert.deepEqual(ordinary.blindSpots,[input[1]]);
+      for(const profile of ['compact','guided']){
+        const r=brief(input,profile,2), selected=reserve(input,profile,2);
+        assertSameSelection(r,ordinary);assertSameSelection(selected,r);
+        assert(!r.ok&&r.routingCoverage.requiresReview&&r.routingCoverage.status==='incomplete');
+        assert.equal(find(r,input[0]).state,'unique-selected');
+        const gap=find(r,input[1]);assert.equal(gap.state,'uncovered');
+        assert.equal(gap.literalCandidates,0);assert.deepEqual(gap.literalDetails,[]);
+        assert.deepEqual(r.routingCoverage.uniqueLiteralLowerBound.blockers,[]);
+        assert.equal(r.routingCoverage.uniqueLiteralLowerBound.pages,1); // Known subset only.
+        assert(r.handoff.text.includes('Uncovered source')&&r.handoff.text.includes(input[1]));
+        assert(!selected.ok&&selected.selectionPolicy.reviewRequired);
+        assert.equal(selected.selectionPolicy.state,'unresolved-selectors');
+        assert.deepEqual(selected.selectionPolicy.reservedTaskPages,[]);
+        assert.equal(selected.profile.limit,2);assert.equal(selected.budget,6000);
+      }
+    } finally {put(missing,original);}
+    const recovered=brief(input,'compact',2);
+    assertSameSelection(recovered,ready);assert(recovered.ok);assert.deepEqual(recovered.blindSpots,[]);
+    assert.equal(recovered.routingCoverage.status,'declared-exact-selected');
+    assert.equal(reserve(input,'compact',2).selectionPolicy.state,'applied');
+  });
+  test('short shared Japanese tag stays a hint; two explicit paths expose pressure and can be split without raising the cap',()=>{
+    const term='請求', paths=['src/ledger.js','src/dispatch.js'], owners=[owner('ledger'),owner('dispatch')];
+    const file=path.join(project,owners[1]), original=fs.readFileSync(file,'utf8');
+    assert(original.includes('tags: [queue]'));
+    put(owners[1],original.replace('tags: [queue]','tags: [queue, '+term+']'));
+    try {
+      const legacy=brief([term],'standard',1);
+      assert.deepEqual(new Set([...legacy.pages,...legacy.skipped].map(p=>p.page)),new Set(owners));
+      for(const profile of ['compact','guided']){
+        const hint=reserve([term],profile,1);
+        assertSameSelection(hint,legacy);assert.equal(hint.pages.length,1);
+        assert.equal(hint.selectionPolicy.state,'not-applicable');assert.deepEqual(hint.selectionPolicy.reservedTaskPages,[]);
+        assert.equal(hint.routingCoverage.semanticCompleteness,'not-assessed');
+        assert.deepEqual(hint.routingCoverage.selectors,[]);assert.equal(hint.routingCoverage.counts.nonliteralSelectors,1);
+        assert(hint.handoff.text.includes('Not literal obligations: 1 nonliteral input(s)'));
+
+        const args=['brief',...paths,'--profile',profile,'--selection','literal-owners','--limit','1','--budget','6000'];
+        const joint=json(args), visible=raw(args);
+        assert.equal(visible,joint.handoff.text);assert.equal(joint.pages.length,1);
+        assert(!joint.ok);assert.equal(joint.selectionPolicy.requiredTaskSlots,2);
+        assert.deepEqual(joint.selectionPolicy.blockers,['limit']);
+        const gap=joint.routingCoverage.selectors.filter(row=>row.state==='unique-omitted');
+        assert.equal(gap.length,1);assert(owners.includes(gap[0].literalDetails[0].page));
+        assert(visible.includes(JSON.stringify(gap[0].literalDetails[0].page)+' omitted'));
+        assert(visible.includes('Route status: review required')&&/narrow or split the task/i.test(visible));
+        for(const [index,selector] of paths.entries()){
+          const split=reserve([selector],profile,1);
+          assert.equal(split.profile.limit,1);assert.equal(split.budget,6000);
+          assert.equal(split.selectionPolicy.state,'applied');assert.deepEqual(split.pages.map(p=>p.page),[owners[index]]);
+          assert.equal(split.routingCoverage.status,'declared-exact-selected');
+        }
+      }
+    } finally {put(owners[1],original);}
+  });
   test('literal reservation orientation owner is not a task slot and mandatory trust remains separate',()=>{
     put('context/.ctx.json',JSON.stringify({alwaysRead:['context/index.md','memory.md',owner('ledger')]}));
     try {

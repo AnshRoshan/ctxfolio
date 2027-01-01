@@ -23,7 +23,7 @@
  *   eval        deterministic frozen-question routing metrics; no model calls
  *   evalpack    pending cold-start experiment template; never claims measured scores
  *   query       file an explicit answer with named evidence into a draft query page
- *   adr         split a large decision log preserving stable IDs and lifecycle links
+ *   adr         list decision metadata, check lifecycle links, or split a large log preserving stable IDs
  *   capture     git metadata digest -> inbox -> explicit human approval -> draft promotion
  *   impact      which pages must be updated for the code that changed
  *   stale       pages whose covered code changed after the page was last touched
@@ -71,17 +71,19 @@ const argv = process.argv.slice(2);
 const cmd = argv[0];
 const flags = {};
 const pos = [];
-let argError = '';
+let argError = cmd?.startsWith('--help=') ? 'use --help without a value' : '';
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
   if (a === '-m' || a.startsWith('--')) {
     const k = a === '-m' ? 'm' : a.slice(2);
+    if (k.startsWith('help=')) { argError ||= 'use --help without a value'; continue; }
     if (VALUE_FLAGS.has(k)) {
       if (argv[i + 1] === undefined || argv[i + 1].startsWith('--') || argv[i + 1] === '-m') argError ||= `${a} requires a value`;
       else flags[k] = argv[++i];
     } else flags[k] = true;
   } else pos.push(a);
 }
+const helpRequested = flags.help === true || cmd === 'help' || cmd === '--help';
 
 /* ------------------------------------------------------------------ utils */
 const posix = (p) => p.split(path.sep).join('/');
@@ -113,7 +115,7 @@ function findRoot() {
 // Treat ambiguous equals-form dry-run spellings as planning attempts too,
 // then refuse them at dispatch rather than accidentally applying setup.
 const setupPlanning = ['init', 'setup'].includes(cmd) && Object.keys(flags).some(k=>k === 'dry-run' || k.startsWith('dry-run='));
-const ROOT = ['init', 'setup'].includes(cmd) ? path.resolve(String(flags.root || process.cwd())) : findRoot();
+const ROOT = helpRequested || argError ? process.cwd() : ['init', 'setup'].includes(cmd) ? path.resolve(String(flags.root || process.cwd())) : findRoot();
 const CTX = path.join(ROOT, 'context');
 const rel = (abs) => posix(path.relative(ROOT, abs));
 
@@ -245,7 +247,7 @@ let CONFIG_ERROR = '';
 let federationMemberSnapshot = null;
 // Restricted member config is loaded only through the bounded canonical
 // audit at dispatch, never via the ordinary local configuration reader.
-if (!setupPlanning && !flags['federation-member'] && !(cmd === 'federation' && pos[0] === 'brief')) try {
+if (!helpRequested && !argError && !setupPlanning && !flags['federation-member'] && !(cmd === 'federation' && pos[0] === 'brief')) try {
   const cfgPath = path.join(CTX, '.ctx.json');
   if (cmd === 'storage') storagePathStat('context/.ctx.json');
   if (fs.existsSync(cfgPath)) {
@@ -3322,34 +3324,132 @@ function neutralPage(type, title, slug, covers = '') {
 function adrRecords() {
   return pages().filter((p) => p.rel === 'context/decisions.md' || p.data.type === 'decision').flatMap((p) => p.text.split(/\n(?=##\s)/).filter((b) => /^##\s+D-\d+/.test(b) && !b.includes('<!-- ctx:adr-pointer -->')).map((body) => ({ id: body.match(/^##\s+(D-\d+)/)[1], body, page: p })));
 }
-function adrErrors() {
-  const records = adrRecords();
-  const errors = [];
-  const ids = new Set(records.map((r) => r.id));
-  if (ids.size !== records.length) errors.push('ADR duplicate stable decision IDs across log and decisions/');
+// Keep one set of predicates. Lint/split retain their existing local messages;
+// read-only check projects finite codes and short decision IDs, never raw values.
+function* adrFindings(records) {
+  const first = new Map(), inverseIds = new Map();
+  for (const r of records) if (!first.has(r.id)) first.set(r.id,r); // Original records.find semantics on duplicates.
+  if (first.size !== records.length) yield {code:'duplicate-ids'};
+  const field = (r,name) => (r.body.match(new RegExp(`^${name}:\\s*(.*)$`, 'm')) || [])[1] || '';
   for (const r of records) {
     if (/\{\{/.test(r.body)) continue;
-    const lifecycle = (r.body.match(/^Lifecycle:\s*(\S+)/m) || [])[1] || 'accepted'; // Legacy chosen records keep their established meaning.
-    if (!['proposed', 'accepted', 'deprecated', 'superseded'].includes(lifecycle)) errors.push(`${r.page.rel}: ${r.id} invalid ADR lifecycle`);
-    const field = (name) => (r.body.match(new RegExp(`^${name}:\\s*(.*)$`, 'm')) || [])[1] || '';
-    if (lifecycle === 'superseded' && !field('Superseded by')) errors.push(`${r.page.rel}: ${r.id} superseded ADR requires Superseded by`);
-    for (const name of ['Supersedes', 'Superseded by']) {
-      const value = field(name);
+    const lifecycle = (r.body.match(/^Lifecycle:\s*(\S+)/m) || [])[1] || 'accepted';
+    if (!['proposed', 'accepted', 'deprecated', 'superseded'].includes(lifecycle)) yield {code:'invalid-lifecycle',r};
+    if (lifecycle === 'superseded' && !field(r,'Superseded by')) yield {code:'missing-replacement',r};
+    for (const name of ['Supersedes','Superseded by']) {
+      const value = field(r,name);
       if (!value) continue;
-      const targets = value.split(',').map((s) => s.trim());
-      for (const target of targets) {
-        if (!/^D-\d+$/.test(target) || !ids.has(target) || target === r.id) { errors.push(`${r.page.rel}: ${r.id} invalid ${name} link ${target}`); continue; }
-        const peer = records.find((p) => p.id === target);
+      for (const raw of value.split(',')) {
+        const target = raw.trim();
+        const code = !/^D-\d+$/.test(target) ? 'malformed-link' : !first.has(target) ? 'unknown-target' : target === r.id ? 'self-link' : null;
+        if (code) { yield {code,r,name,target}; continue; }
         const inverse = name === 'Supersedes' ? 'Superseded by' : 'Supersedes';
-        const reverse = (peer.body.match(new RegExp(`^${inverse}:\\s*(.*)$`, 'm')) || [])[1] || '';
-        if (!reverse.split(',').map((s) => s.trim()).includes(r.id)) errors.push(`${r.page.rel}: ${r.id} ${name} ${target} lacks reciprocal ${inverse} link`);
+        let cached = inverseIds.get(target);
+        if (!cached) { cached = new Map(); inverseIds.set(target,cached); }
+        if (!cached.has(inverse)) cached.set(inverse,new Set(field(first.get(target),inverse).split(',').map(s=>s.trim())));
+        if (!cached.get(inverse).has(r.id)) yield {code:'nonreciprocal-link',r,name,target,inverse};
       }
     }
   }
-  return errors;
+}
+function adrErrors(records = adrRecords()) {
+  return Array.from(adrFindings(records), ({code,r,name,target,inverse}) => {
+    if (code === 'duplicate-ids') return 'ADR duplicate stable decision IDs across log and decisions/';
+    const at = `${r.page.rel}: ${r.id}`;
+    if (code === 'invalid-lifecycle') return `${at} invalid ADR lifecycle`;
+    if (code === 'missing-replacement') return `${at} superseded ADR requires Superseded by`;
+    if (code === 'nonreciprocal-link') return `${at} ${name} ${target} lacks reciprocal ${inverse} link`;
+    return `${at} invalid ${name} link ${target}`;
+  });
+}
+function adrReadPreflight(operation) {
+  if (pos.length !== 1 || Object.keys(flags).some(k => !['root','json'].includes(k)))
+    return die(`usage: ctx adr ${operation} [--root project] [--json]`);
+  if (CONFIG_ERROR) return die('project context configuration is invalid; inspect local configuration');
+  try {
+    if (!fs.statSync(ROOT).isDirectory()) throw new Error('root not directory');
+    const contextDir = safeLocalFile('context');
+    if (!fs.statSync(contextDir).isDirectory()) throw new Error('context not directory');
+    fs.readdirSync(contextDir, {withFileTypes:true});
+  } catch { return die('cannot inspect the project context directory'); }
+}
+function adrCheck() {
+  adrReadPreflight('check');
+  let records;
+  try { records = adrRecords(); } catch { return die('cannot read canonical ADR records; inspect local lint'); }
+  // Limits apply to observed records after existing page discovery, not to the workspace.
+  const limits = {records:2048,recordBytes:2*1024*1024,sampleIdsPerCode:8,sampleIdBytes:24};
+  const reason = records.length > limits.records ? 'record-limit' :
+    records.reduce((n,r)=>n+Buffer.byteLength(r.body),0) > limits.recordBytes ? 'record-byte-limit' : null;
+  const groups = new Map();
+  let validationIssueCount = null, templateRecords = null;
+  if (!reason) {
+    templateRecords = records.filter(r=>/\{\{/.test(r.body)).length;
+    validationIssueCount = 0;
+    for (const {code,r} of adrFindings(records)) {
+      if (!groups.has(code)) groups.set(code,{count:0,ids:new Set()});
+      const group = groups.get(code); group.count++; validationIssueCount++;
+      if (r) group.ids.add(r.id);
+    }
+  }
+  const diagnostics = [...groups.keys()].sort().map(code=>{
+    const {count,ids} = groups.get(code);
+    const sampleIds = [...ids].filter(id=>id.length<=limits.sampleIdBytes).sort().slice(0,limits.sampleIdsPerCode);
+    return {code,count,sampleIds,otherIds:ids.size-sampleIds.length};
+  });
+  const ok = !reason && validationIssueCount === 0;
+  const result = {command:'adr',operation:'check',ok,inventoryComplete:null,validationRan:!reason,recordsSeen:records.length,templateRecords,validationIssueCount,diagnostics,limits,...(reason?{reason}:{}),exitCode:ok?0:1};
+  emit(result,()=>{
+    for (const d of diagnostics) console.log(`${d.code}: ${d.count}${d.sampleIds.length?' ('+d.sampleIds.join(', ')+')':''}${d.otherIds?' — '+d.otherIds+' other ID(s)':''}`);
+    console.log(`ADR check: ${reason?'not run; '+reason:validationIssueCount+' validator finding(s); '+templateRecords+' template record(s) skipped for lifecycle checks'}; ${records.length} observed records; exhaustive inventory not established`);
+  });
+  if (!ok) process.exit(1);
+}
+function adrList() {
+  adrReadPreflight('list');
+  const limit = 128, recordLimit = 2048, rowBytes = 1024;
+  const finish = (rows, seen, omittedLinksInConsideredRows, validationIssueCount, reason = null) => {
+    const omittedRecords = seen - rows.length;
+    const projectionComplete = !reason && omittedRecords === 0 && omittedLinksInConsideredRows === 0;
+    const ok = projectionComplete && validationIssueCount === 0;
+    const result = {command:'adr',operation:'list',ok,projectionComplete,inventoryComplete:null,recordsSeen:seen,returned:rows.length,omittedRecords,omittedLinksInConsideredRows,validationIssueCount,limits:{records:recordLimit,rows:limit,rowBytes},records:rows,...(reason ? {reason} : {}),exitCode:ok?0:1};
+    emit(result, () => {
+      for (const r of rows) console.log(`${r.id} — ${r.lifecycle ?? 'unknown'} (${r.lifecycleSource}) — ${r.owner}${r.supersedes.length ? ' — supersedes '+r.supersedes.join(', ') : ''}${r.supersededBy.length ? ' — superseded by '+r.supersededBy.join(', ') : ''}`);
+      console.log(`ADR list: ${rows.length}/${seen} records; malformed links in considered rows ${omittedLinksInConsideredRows}; ${validationIssueCount === null ? 'validation not run' : validationIssueCount+' existing validator diagnostic(s)'}${projectionComplete ? '' : '; incomplete projection'}${reason ? '; '+reason : ''}; exhaustive inventory not established`);
+    });
+    if (!ok) process.exit(1);
+  };
+  let records;
+  try { records = adrRecords(); } catch { return die('cannot read canonical ADR records; inspect local lint'); }
+  if (records.length > recordLimit) return finish([],records.length,0,null,'record-limit');
+  let validationIssueCount;
+  try { validationIssueCount = adrErrors(records).length; } catch { return die('cannot validate canonical ADR records; inspect local lint'); }
+  // Reuse the existing validator without exposing its raw diagnostics or body.
+  const rowOrder = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.page.rel < b.page.rel ? -1 : a.page.rel > b.page.rel ? 1 : 0;
+  let omittedLinks = 0; const rows = [];
+  for (const r of [...records].sort(rowOrder)) {
+    if (rows.length >= limit) break;
+    if (/[\x00-\x1f\x7f]/.test(r.page.rel)) continue;
+    const template = /\{\{/.test(r.body);
+    const declared = (r.body.match(/^Lifecycle:\s*(\S+)/m)||[])[1];
+    const lifecycle = template ? null : !declared ? 'accepted' : ['proposed','accepted','deprecated','superseded'].includes(declared) ? declared : null;
+    const links = (name) => {
+      if (template) return [];
+      const raw=(r.body.match(new RegExp(`^${name}:\\s*(.*)$`,'m'))||[])[1]||'';
+      if (!raw) return [];
+      const values=raw.split(',').map(s=>s.trim());
+      const ids=values.filter(s=>/^D-\d+$/.test(s)); omittedLinks+=values.length-ids.length;
+      return ids;
+    };
+    const row={id:r.id,owner:r.page.rel,lifecycle,lifecycleSource:template?'template-unvalidated':declared?'declared':'legacy-default',template,supersedes:links('Supersedes'),supersededBy:links('Superseded by')};
+    if (Buffer.byteLength(JSON.stringify(row)) <= rowBytes) rows.push(row);
+  }
+  return finish(rows,records.length,omittedLinks,validationIssueCount);
 }
 commands.adr = () => {
-  if (pos[0] !== 'split') die('usage: ctx adr split [--threshold LINES] [--json]');
+  if (pos[0] === 'list') return adrList();
+  if (pos[0] === 'check') return adrCheck();
+  if (pos[0] !== 'split') die('usage: ctx adr list [--json] | ctx adr check [--json] | ctx adr split [--threshold LINES] [--json]');
   const threshold = flags.threshold === undefined ? CONFIG.maxPageLines : Number(flags.threshold);
   if (!Number.isSafeInteger(threshold) || threshold < 1) die('--threshold must be a positive integer');
   const file = checkedFile('context/decisions.md');
@@ -4457,6 +4557,55 @@ function symbolQuery(query, limit = 20) {
   const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return symbolIndex().symbols.filter((s) => terms.some((t) => s.name.toLocaleLowerCase().includes(t))).slice(0, limit);
 }
+function rankedLocalSymbols(query, limit = 20, explain = false) {
+  // Retain the existing query locale folding, but compare tied results by
+  // code units rather than inheriting the imported row order.
+  const terms = [...new Set(query.toLocaleLowerCase().split(/\s+/).filter(Boolean))];
+  const index = symbolIndex();
+  const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+  const matches = [];
+  for (const symbol of index.symbols) {
+    const name = symbol.name.toLocaleLowerCase();
+    let rank = 3;
+    for (const term of terms) {
+      if (name === term) { rank = 0; break; }
+      if (name.startsWith(term)) rank = Math.min(rank, 1);
+      else if (name.includes(term)) rank = Math.min(rank, 2);
+    }
+    if (rank < 3) matches.push({symbol,name,rank});
+  }
+  // Sort once after the bounded imported rows have been validated. Do not
+  // reopen the delegated input or infer freshness from a matching row.
+  matches.sort((a,b) => a.rank - b.rank || compare(a.name,b.name) ||
+    compare(a.symbol.name,b.symbol.name) || compare(a.symbol.file,b.symbol.file) ||
+    (a.symbol.line ?? 0) - (b.symbol.line ?? 0) || compare(a.symbol.kind,b.symbol.kind));
+  const lookup = {indexState:index.schema === 1 ? 'present' : 'missing',matchCount:matches.length,limit,truncated:matches.length>limit};
+  const result = {symbols:matches.slice(0,limit).map(({symbol})=>symbol),lookup};
+  if (explain) {
+    // Count exact-name evidence over the validated imported rows, not the
+    // clipped display. Never emit a newly discovered file or claim an owner.
+    const exact = terms.length===1 && lookup.indexState==='present' ? matches.filter(row=>row.rank===0) : null;
+    const exactRows = exact?.length ?? null, exactCandidatePaths = exact ? new Set(exact.map(row=>row.symbol.file)).size : null;
+    const state = lookup.indexState==='missing' ? 'index-missing' : terms.length!==1 ? 'single-term-required' :
+      !exactRows ? 'no-exact-match' : exactCandidatePaths===1 ? 'one-imported-candidate-path' : 'multiple-imported-candidate-paths';
+    const action = {
+      'index-missing':'Explicitly import current delegated evidence or ask for the source path.',
+      'single-term-required':'Search one exact symbol name at a time before considering an explicit source path.',
+      'no-exact-match':'Do not choose an owner from partial matches; confirm the name or ask for the source path.',
+      'one-imported-candidate-path':'Confirm the candidate file against current sources, then pass its path explicitly to ctx brief; retain its trust and budget warnings.',
+      'multiple-imported-candidate-paths':'Inspect the competing declarations locally; ask for the intended file if unclear, then pass only confirmed paths to ctx brief.',
+    }[state];
+    result.routingExplanation = {state,exactRows,exactCandidatePaths,omittedExactRows:exact ? Math.max(0,exact.length-limit) : null,
+      ownerResolution:'not-assessed',sourceFreshness:'not-assessed',action};
+  }
+  return result;
+}
+function symbolLookupText(lookup) {
+  const result = lookup.indexState === 'missing' ? 'no imported index' :
+    Math.min(lookup.matchCount,lookup.limit) + ' of ' + lookup.matchCount + ' matching imported rows' +
+    (lookup.truncated ? ' (truncated at ' + lookup.limit + ')' : '');
+  return 'Delegated symbol lookup: ' + result + '; existing import only, not source freshness.';
+}
 commands.symbols = () => {
   try {
     if (pos[0] === 'import') {
@@ -4506,8 +4655,16 @@ commands.symbols = () => {
       });
       emit({ command: 'symbols', ok: true, imported: symbols.length, file: SYMBOL_FILE, source: payload.source, storage: written }, () => console.log('symbols: imported ' + symbols.length + ' from delegated ' + flags.format + ' output'));
     } else if (pos[0] === 'search' && pos.length > 1) {
-      const symbols = symbolQuery(pos.slice(1).join(' '));
-      emit({ command: 'symbols', ok: true, symbols }, () => { for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : '')); });
+      const { symbols, lookup, routingExplanation } = rankedLocalSymbols(pos.slice(1).join(' '),20,flags['explain-routing']===true);
+      emit({ command: 'symbols', ok: true, symbols, lookup, ...(routingExplanation?{routingExplanation}:{}) }, () => {
+        for (const s of symbols) console.log(s.name + ' -> ' + s.file + (s.line ? ':' + s.line : ''));
+        console.log(symbolLookupText(lookup));
+        if (routingExplanation) {
+          const r = routingExplanation;
+          console.log('Routing explanation: '+r.state+(r.exactRows===null?'':'; '+r.exactRows+' exact row(s), '+r.exactCandidatePaths+' imported candidate path(s), '+r.omittedExactRows+' exact row(s) outside display')+'; owner and source freshness not assessed.');
+          console.log(r.action);
+        }
+      });
     } else throw new Error('usage: ctx symbols import|search (ctx tools lists optional delegated generators)');
   } catch (e) { die(e.message); }
 };
@@ -5199,13 +5356,29 @@ function die(msg) {
   else console.error(msg);
   process.exit(1);
 }
+function printHelp() {
+  const doc = fs.readFileSync(SELF, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*\*/, '').replace(/^ \* ?/gm, '');
+  console.log(doc.trim());
+}
 if (argError) die(argError);
+if (helpRequested) {
+  if (cmd === '--version') {
+    if (pos.length || Object.keys(flags).some(k => !['help', 'json', 'root'].includes(k))) die('version with help accepts only --help, --json and --root');
+    console.log(`ctx ${VERSION}`);
+    process.exit(0);
+  }
+  printHelp();
+  process.exit(cmd === 'help' || cmd === '--help' || Object.hasOwn(commands, cmd) ? 0 : 1);
+}
 if (setupPlanning) {
   if (cmd === 'init') die('ctx init --dry-run does not apply changes; use ctx setup --dry-run for the read-only inventory');
   const allowed = new Set(['root','json','dry-run','lite','standard','full','portable-pointers','symlinks','ui','no-ui','pointers','no-full','no-detect']);
   if (pos.length || Object.keys(flags).some(k=>!allowed.has(k))) die('use the exact --dry-run flag with only root, JSON, tier, layout and explicit scaffold selection flags; no changes applied');
 }
 try {
+  if (Object.keys(flags).some(k=>k==='explain-routing'||k.startsWith('explain-routing=')) &&
+      !(cmd==='symbols'&&pos[0]==='search'&&pos.length>1&&flags['explain-routing']===true&&Object.keys(flags).every(k=>['root','json','explain-routing'].includes(k))))
+    die('--explain-routing is only supported as an exact flag on local ctx symbols search');
   if (flags.profile !== undefined && !['brief','packet'].includes(cmd)) die('--profile is only supported by ctx brief or packet');
   if (flags.selection !== undefined && cmd !== 'brief') die('--selection is only supported by local ctx brief');
   if ((flags['packet-version'] !== undefined || flags['packet-bytes'] !== undefined) && cmd !== 'packet') die('packet options require ctx packet');
@@ -5232,8 +5405,7 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '--version' || !comman
     console.log(`ctx ${VERSION}`);
     process.exit(0);
   }
-  const doc = fs.readFileSync(SELF, 'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*\*/, '').replace(/^ \* ?/gm, '');
-  console.log(doc.trim());
+  printHelp();
   process.exit(cmd && cmd !== 'help' && cmd !== '--help' ? 1 : 0);
 }
 const LOCKED_COMMANDS = new Set(['index', 'log', 'task', 'archive', 'stamp', 'new', 'adr', 'query', 'capture']);

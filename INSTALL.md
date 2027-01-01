@@ -93,26 +93,30 @@ ctx --help
 
 ## 3. The scaffold — one command
 
-**Run from your project's root.** Existing projects can first use a checkout/installed CLI containing the [read-only brownfield preflight](references/scale-and-hosts.md#read-only-brownfield-preflight):
+**Run from your project's root.** For an existing project, first use a reviewed checkout/installed CLI that contains the [read-only brownfield preflight](references/scale-and-hosts.md#read-only-brownfield-preflight). The example previews a lite scaffold and portable pointers; choose the tier and resource layout appropriate to your project. Do not try an unknown dry-run flag on older CLI bytes:
 
 ```bash
 node /path/to/ctxfolio/scripts/ctx.mjs setup --dry-run --lite --portable-pointers --json
 ```
 
-Review owner candidates and layout risk; this is fixed-path metadata, not a complete future write-set or approval to apply. Only explicit setup without `--dry-run` scaffolds the project. After setup, all routine commands are project-relative:
+Review the owner candidates, diagnostics, existing configuration and native resource layout before any apply. A complete inventory is fixed-path metadata, not a complete future write-set, compatibility check or approval (`reviewRequired: true`, `applyReady: false`). Preserve authored instructions and settings. The portable-pointer choice is not a reverse migration of an installed symlink layout; resolve incompatible or unsafe findings before proceeding.
+
+After explicit approval of this exact lite/portable-pointer selection, apply it from the same project root with the **same tier and layout flags**, omitting only the dry-run/JSON flags. If the selection changes, review a matching preflight first:
 
 ```bash
 cd /path/to/your-project
-node /path/to/ctxfolio/scripts/ctx.mjs setup
+node /path/to/ctxfolio/scripts/ctx.mjs setup --lite --portable-pointers
 ```
 
-Setup defaults to a populated standard scaffold; `--lite` reduces the wiki and `--full` adds detected profile extras and a source-census map draft. It creates canonical .agents resources, real native links, central Cursor views and a project-local routing skill, then runs catalog/doctor wiring checks. Existing authored files are preserved. Tier and host commands: [reference](references/scale-and-hosts.md). Optional:
+Without a tier flag, setup defaults to a populated standard scaffold; `--lite` reduces the wiki and `--full` adds detected profile extras and a source-census map draft. The explicit apply above keeps the lite choice rather than switching to the default. Setup creates canonical .agents resources, native adapters using the selected layout (real relative links by default), central Cursor views and a project-local routing skill, then runs catalog/doctor wiring checks. Existing authored files are preserved. Tier and host commands: [reference](references/scale-and-hosts.md). Optional:
 `--danger "src/auth,src/payments"` for nested landmine warnings; `--ui/--no-ui`,
 `--full`, `--pointers`, `--no-detect` to override detection.
 
-**Idempotent and upgrade-safe:** re-run any time — filled content is never clobbered, new
-files get added, and after updating the skill the re-run upgrades the project in place
-(`doctor` flags a stale `setupVersion` and tells you).
+Setup is designed to be repeatable and upgrade-safe: it preserves filled content, adds missing files and refreshes the portable runtime after a skill update (`doctor` flags a stale `setupVersion`).
+
+### Setup after an interruption
+
+An interrupted setup may have written part of the scaffold or configuration even if it did not finish. Do not delete existing context or assume rollback. Inspect the project diff (or compare with a prior backup), configuration and native layout. Once reviewed, use a trusted skill checkout and the same explicit tier/layout flags for a new dry-run, then approve the new apply separately. Stop for unresolved conflicts or unsafe paths; a pointer setup retry is not native symlink migration. Run doctor when the project-local CLI is available; a passing wiring check is not verification of application behavior.
 
 `setup` copies the CLI into `context/ctx.mjs`, so the project carries its own tooling
 afterwards and every later command is simply:
@@ -120,6 +124,8 @@ afterwards and every later command is simply:
 ```bash
 node context/ctx.mjs brief src/whatever.ts
 ```
+
+**Existing-project runtime identity:** use the same reviewed CLI source bytes for preflight and apply. If the source changes, review a matching preflight first. Setup invoked from the external skill script backs up a differing project-local `context/ctx.mjs` and replaces it with the invoking CLI's bytes; a deliberately selected older source can replace newer bytes even when both report the same version. `doctor` checks wiring and `setupVersion`, not byte identity or upgrade direction. Choose the invoking source deliberately and inspect the resulting diff and reported backup.
 
 ## Verify the install
 

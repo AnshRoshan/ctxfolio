@@ -4,7 +4,7 @@ type: feature
 status: complete
 summary: Actual fresh-reader and independent-grader evidence, 8 correct and 2 partial of 10, with unknown usage and explicit limits
 covers: [scripts/ctx.mjs, tests/batch17-21.mjs, context/evals/questions.json]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: inferred
 ---
 
@@ -78,3 +78,11 @@ confidence: inferred
 - 2026-12-27 brownfield preflight scoped source review: No provider call, evalpack/cold-start collection, answer grading or measured usage is added. The advisory preflight has no agent answer and does not renew earlier evidence. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Paired fictional logical-byte and routing estimates are not a fresh-reader grading trial, physical disk outcome, measured model input or billing evidence; historical experiment artifacts remain unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Evalpack hash/protocol and retained reader/grader artifacts remain unchanged; help executes no experiment. No new model answer, grade, token usage, cold-start result or reclassification of the historical record is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing evalpack hash/protocol and retained reader/grader artifacts, grades and unknown usage remain unchanged. Explicit symbol ranking uses no model and creates no cold-start evidence or grade. Scoped ADR list review: Listing existing decision metadata does not prepare or alter evalpack, fixture hashes, recorded reader/grader data, grades or unknown usage. No model, fresh-reader experiment or measured savings is claimed.
+
+A successful ADR check adds no reader run, grade, usage metric or answer evidence. The evalpack and recorded experiment inputs are untouched.
+
+An exact imported name or single path does not establish answer evidence; evalpack and retained grading inputs are unchanged.

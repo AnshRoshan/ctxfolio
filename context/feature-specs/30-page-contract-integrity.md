@@ -6,7 +6,7 @@ summary: Make frontmatter parsing and covers matching fail closed instead of sil
 tags: [frontmatter, glob, parsing, reliability]
 covers: [scripts/ctx.mjs, tests/run.mjs]
 related: [../build-plan.md, ../decisions.md, ./08-always-green-baseline.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -92,3 +92,11 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 - 2026-12-27 brownfield preflight scoped source review: Owner suggestions use path metadata only; do not parse Markdown/frontmatter or validate decisions against contents. Page schema, glob compiler, covers/related and malformed contract handling remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Existing parser/glob and generated marker replacement scope remain; no new repair claim for malformed marker layouts. The bounded generated block leaves authored surrounding routes intact in the valid-layout contract. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Help exits before configuration and page inspection; it neither parses frontmatter nor attests lint. Ordinary parser, glob validation, pages, lint and brief implementations remain unchanged; malformed help is a structural error path. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Only existing validated imported rows are reordered for native search. Ordinary frontmatter/glob parsing, page loading, lint/brief owner matching and diagnostics remain unchanged. A symbol match is not a verified page claim. Scoped ADR list review: Existing canonical page/frontmatter parsing and ADR lifecycle predicates unchanged; list adds bounded projection and count, not new frontmatter/glob validation or lint/claim acceptance. InventoryComplete remains null; projected rows are not exhaustive wiki scan.
+
+The decision reporter reuses `pages()` and the original ADR heading parser. Frontmatter syntax, glob matching and lint metadata checks have not been loosened.
+
+No frontmatter or glob parser behavior is changed. Distinct imported path strings are deliberately not interpreted as canonical owner declarations.

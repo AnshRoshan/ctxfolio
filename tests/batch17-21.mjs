@@ -104,6 +104,134 @@ export function batchChecks({ test, initRepo, ctx, sh, fs, path, assert, assertC
     const errors = JSON.parse(ctx(dir, 'lint', '--json').out).errors;
     assert(errors.some((s) => /ADR|reciprocal|Supersedes/.test(s)), 'bad lifecycle relation missed');
   });
+  const adrTree = (dir) => {
+    const rows=[];
+    const visit=(rel='')=>{
+      for(const name of fs.readdirSync(path.join(dir,rel)).sort()) {
+        const p=rel ? `${rel}/${name}` : name, abs=path.join(dir,p), s=fs.lstatSync(abs);
+        if(s.isSymbolicLink()) rows.push([p,'link',s.mode,s.mtimeMs,fs.readlinkSync(abs)]);
+        else if(s.isDirectory()) { rows.push([p,'dir',s.mode,s.mtimeMs]); visit(p); }
+        else if(s.isFile()) rows.push([p,'file',s.mode,s.mtimeMs,s.size,fs.readFileSync(abs).toString('base64')]);
+      }
+    }; visit(); return JSON.stringify(rows);
+  };
+  const dRecord=(id,fields='',body='Synthetic reasoning marker.')=>`\n## D-${id}: Fixture ${id}\n${fields}${body}\n`;
+  const adrRead=(dir,args,expectedCode=0)=>{
+    const before=adrTree(dir), r=ctx(dir,'adr','list',...args);
+    assert(r.code===expectedCode,`unexpected ADR list status ${r.code}: ${r.out.slice(0,200)}`);
+    assert(adrTree(dir)===before,'ADR list changed the synthetic tree');
+    return r;
+  };
+  test('Feature20 ADR list reports stable canonical metadata before and after split',dir=>{
+    lean(dir); const file=page(dir,'decisions','','Fixture ledger');
+    const privateMarker='SYNTHETIC_REASONING_NOT_IN_LIST';
+    fs.appendFileSync(file,
+      dRecord('01','Lifecycle: superseded\nSuperseded by: D-02\n',privateMarker)+
+      dRecord('02','Lifecycle: accepted\nSupersedes: D-01\n',privateMarker)+
+      dRecord('03','',privateMarker+' D-02 is mentioned only in prose.')+
+      dRecord('04','Lifecycle: proposed\n','{{TEMPLATE}} '+privateMarker)+
+      '\n## F-01: Assumption\n'+privateMarker+'\n');
+    const first=adrRead(dir,['--json']); const data=JSON.parse(first.out);
+    assert(first.out===adrRead(dir,['--json']).out,'list nondeterministic');
+    assert(data.ok && data.projectionComplete && data.inventoryComplete===null && data.validationIssueCount===0 && data.recordsSeen===4,'list summary wrong');
+    const rows=data.records;
+    assert(rows.map(r=>r.id).join(',')==='D-01,D-02,D-03,D-04' && rows.every(r=>r.owner==='context/decisions.md'),'IDs or initial owner missing');
+    assert(rows[0].lifecycle==='superseded' && rows[0].supersededBy.join(',')==='D-02' && rows[1].supersedes.join(',')==='D-01','explicit relationship missing');
+    assert(rows[2].lifecycle==='accepted' && rows[2].lifecycleSource==='legacy-default' && !rows[2].supersedes.length && !rows[2].supersededBy.length,'legacy default or prose inferred');
+    assert(rows[3].template && rows[3].lifecycle===null && rows[3].lifecycleSource==='template-unvalidated','template incorrectly verified');
+    assert(!first.out.includes(privateMarker) && !adrRead(dir,[]).out.includes(privateMarker),'decision body leaked');
+    for(const args of [['extra','--json'],['--write','--json'],['--threshold','1','--json'],['--dry-run','--json']]) adrRead(dir,args,1);
+    const split=ctx(dir,'adr','split','--threshold','1','--json'); assert(split.code===0 && JSON.parse(split.out).moved.length===3,'existing split changed');
+    const after=JSON.parse(adrRead(dir,['--json']).out);
+    assert(after.recordsSeen===4 && after.records.map(r=>r.id).join(',')===rows.map(r=>r.id).join(','),'split pointers treated as extra owners');
+    assert(after.records.slice(0,3).every(r=>r.owner===`context/decisions/${r.id}.md`) && after.records[3].owner==='context/decisions.md','canonical split owners wrong');
+    assert(after.validationIssueCount===0 && ctx(dir,'adr','split','--threshold','1','--json').code===0,'split is no longer idempotent');
+  });
+  test('Feature20 ADR list reports bounded metadata and count-only validation',dir=>{
+    lean(dir); const file=page(dir,'decisions','','Fixture ledger');
+    const initial=fs.readFileSync(file,'utf8');
+    const missing=JSON.parse(adrRead(dir,['--root',path.join(dir,'absent-root'),'--json'],1).out);
+    assert(!missing.ok && !('records' in missing),'missing project reported complete');
+    const cfg=path.join(dir,'context','.ctx.json'), saved=fs.readFileSync(cfg,'utf8');
+    fs.writeFileSync(cfg,'SYNTHETIC_INVALID_CONFIG_MARKER');
+    const invalidConfig=adrRead(dir,['--json'],1);
+    assert(!invalidConfig.out.includes('SYNTHETIC_INVALID_CONFIG_MARKER') && !JSON.parse(invalidConfig.out).ok,'invalid config reported success or raw marker');
+    fs.writeFileSync(cfg,saved);
+    const malformed='SYNTHETIC_MALFORMED_TARGET_NOT_IN_REPORT';
+    fs.writeFileSync(file,initial+dRecord('01','Lifecycle: accepted\nSupersedes: '+malformed+'\n'));
+    const failed=adrRead(dir,['--json'],1), bad=JSON.parse(failed.out);
+    assert(bad.validationIssueCount>0 && !failed.out.includes(malformed),'raw diagnostic leaked or validation lost');
+    fs.writeFileSync(file,initial+dRecord('01')+dRecord('01'));
+    const dup=JSON.parse(adrRead(dir,['--json'],1).out);
+    assert(dup.recordsSeen===2 && dup.validationIssueCount>0 && dup.records.length===2,'duplicate owner silently collapsed');
+    const many=n=>Array.from({length:n},(_,i)=>dRecord(String(i+1).padStart(4,'0'),'','Fixture.')).join('');
+    fs.writeFileSync(file,initial+many(129));
+    const bounded=JSON.parse(adrRead(dir,['--json'],1).out);
+    assert(bounded.recordsSeen===129 && bounded.returned===128 && bounded.omittedRecords===1 && !bounded.projectionComplete && bounded.inventoryComplete===null && bounded.validationIssueCount===0,'bounded output silently complete');
+    fs.writeFileSync(file,initial+many(2049));
+    const cap=JSON.parse(adrRead(dir,['--json'],1).out);
+    assert(cap.reason==='record-limit' && cap.validationIssueCount===null && !cap.projectionComplete && cap.inventoryComplete===null && cap.returned===0,'oversize scan falsely validated');
+    fs.writeFileSync(file,initial+dRecord('01','Lifecycle: accepted\nSupersedes: '+Array(200).fill('D-02').join(', ')+'\n')+dRecord('02','Lifecycle: superseded\nSuperseded by: D-01\n'));
+    const rowCap=JSON.parse(adrRead(dir,['--json'],1).out);
+    assert(rowCap.validationIssueCount===0 && rowCap.omittedRecords===1 && rowCap.records.length===1 && rowCap.records[0].id==='D-02' && !rowCap.projectionComplete && rowCap.inventoryComplete===null,'oversize metadata silently truncated');
+  });
+  const checkAdr=(dir,args=['--json'],code=0)=>{
+    const before=adrTree(dir), result=ctx(dir,'adr','check',...args);
+    assert(result.code===code,`unexpected ADR check exit ${result.code}: ${result.out.slice(0,200)}`);
+    assert(adrTree(dir)===before,'ADR check wrote to the synthetic project');
+    return result.out;
+  };
+  test('Feature20 ADR check stays read-only for split owners legacy defaults templates and explicit links',dir=>{
+    lean(dir); const file=page(dir,'decisions');
+    fs.appendFileSync(file,dRecord('02','Lifecycle: accepted\nSupersedes: D-01\n')+
+      dRecord('01','Lifecycle: superseded\nSuperseded by: D-02\n')+
+      dRecord('03','','Prose about D-99 is not a relationship.')+
+      dRecord('04','Lifecycle: invalid\n','{{TEMPLATE}}'));
+    const before=checkAdr(dir), result=JSON.parse(before);
+    assert(result.ok && result.validationRan && result.recordsSeen===4 && result.templateRecords===1 &&
+      result.validationIssueCount===0 && !result.diagnostics.length && result.inventoryComplete===null,'check changed lifecycle or claimed exhaustive verification');
+    assert(ctx(dir,'adr','split','--threshold','1','--json').code===0,'existing split refused reciprocal records');
+    assert(checkAdr(dir)===before && checkAdr(dir,[]).includes('exhaustive inventory not established'),'split pointers counted as owners or human output overstated');
+    for(const args of [['extra','--json'],['--write','--json'],['--dry-run','--json'],['--threshold','1','--json']]) checkAdr(dir,args,1);
+    const missing=JSON.parse(checkAdr(dir,['--root',path.join(dir,'absent'),'--json'],1));
+    assert(!missing.ok && !('validationIssueCount' in missing),'missing root reported clean');
+    fs.writeFileSync(path.join(dir,'context','.ctx.json'),'SYNTHETIC_INTERNAL_CONFIG');
+    assert(!checkAdr(dir,['--json'],1).includes('SYNTHETIC_INTERNAL_CONFIG'),'configuration leaked');
+  });
+  test('Feature20 ADR check matches existing lint and split diagnostics without leaking field values',dir=>{
+    lean(dir); const file=page(dir,'decisions'), marker='SYNTHETIC_PRIVATE_REASON';
+    fs.appendFileSync(file,dRecord('01','Lifecycle: superseded\n')+dRecord('01')+
+      dRecord('02','Lifecycle: '+marker+'\nSupersedes: D-01, D-02, D-99, '+marker+'\n'));
+    const out=checkAdr(dir,['--json'],1), result=JSON.parse(out), human=checkAdr(dir,[],1);
+    const codes=['duplicate-ids','invalid-lifecycle','malformed-link','missing-replacement','nonreciprocal-link','self-link','unknown-target'];
+    assert(!out.includes(marker) && !human.includes(marker) && result.validationRan && result.validationIssueCount===7 &&
+      result.diagnostics.map(d=>d.code).join(',')===codes.join(',') && result.diagnostics.every(d=>d.count===1),'missing/redacted findings wrong');
+    assert(result.diagnostics[0].sampleIds.length===0 && result.diagnostics[3].sampleIds.join(',')==='D-01','incorrect subject IDs');
+    assert(out===checkAdr(dir,['--json'],1),'diagnostic output nondeterministic');
+    const lint=JSON.parse(ctx(dir,'lint','--json').out).errors, split=ctx(dir,'adr','split','--threshold','1','--json');
+    const expected=['ADR duplicate stable decision IDs across log and decisions/',
+      'context/decisions.md: D-01 superseded ADR requires Superseded by',
+      'context/decisions.md: D-02 invalid ADR lifecycle',
+      'context/decisions.md: D-02 Supersedes D-01 lacks reciprocal Superseded by link',
+      ...['D-02','D-99',marker].map(x=>'context/decisions.md: D-02 invalid Supersedes link '+x)];
+    assert(expected.every(e=>lint.includes(e)) && split.code===1 && JSON.parse(split.out).error===expected.join('; '),'existing lint or split diagnostics/order changed');
+    assert(JSON.parse(adrRead(dir,['--json'],1).out).validationIssueCount===result.validationIssueCount,'list/validator disagree');
+  });
+  test('Feature20 ADR check caps validation and ID samples without mistaking skipped work for success',dir=>{
+    lean(dir); const file=page(dir,'decisions'), header=fs.readFileSync(file,'utf8');
+    fs.appendFileSync(file,Array.from({length:12},(_,i)=>dRecord(String(i).padStart(2,'0'),'Lifecycle: invalid\n')).join('')+
+      dRecord('9'.repeat(32),'Lifecycle: invalid\n'));
+    const sampled=JSON.parse(checkAdr(dir,['--json'],1)), group=sampled.diagnostics[0];
+    assert(group.count===13 && group.sampleIds.length===8 && group.otherIds===5 && group.sampleIds[0]==='D-00' && group.sampleIds[7]==='D-07','bounded canonical sample lost counts or unstable');
+    for(const [content,reason] of [
+      [Array.from({length:2049},(_,i)=>dRecord(String(i))).join(''),'record-limit'],
+      [dRecord('01','','x'.repeat(2*1024*1024)),'record-byte-limit']
+    ]){
+      fs.writeFileSync(file,header+content); const refused=JSON.parse(checkAdr(dir,['--json'],1));
+      assert(!refused.ok && !refused.validationRan && refused.validationIssueCount===null && refused.templateRecords===null &&
+        refused.diagnostics.length===0 && refused.inventoryComplete===null && refused.reason===reason,'unchecked inputs reported validation success');
+    }
+  });
   test('Feature19 evalpack preserves frozen questions and null actual evidence', (dir) => {
     lean(dir); page(dir, 'owner', '', 'quasar'); fixture(dir, [question('one', ['quasar'], ['context/owner.md'])]);
     const r = JSON.parse(ctx(dir, 'evalpack', '--json').out);

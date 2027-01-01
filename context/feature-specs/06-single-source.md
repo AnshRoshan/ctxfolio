@@ -3,7 +3,7 @@ title: Single-Source Agent Resources and File Ownership
 type: feature
 status: complete
 summary: Canonical agent resources with portable host adapters and explicit non-overlapping markdown ownership
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**, SKILL.md]
 confidence: unverified
 ---
@@ -53,3 +53,11 @@ Verification outcome: [Testing evidence](../testing.md#verification-evidence). S
 - 2026-12-27 brownfield preflight scoped source review: Preflight identifies likely existing instruction/architecture/decision owners by fixed path metadata only, labels competing candidates for human review, and offers pointers rather than copying/merging bodies. The `.agents` canonical resource layout, migration authority and ordinary adapter generation remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The generated block remains a replaceable projection, not a new canonical owner or store. When full flat display is omitted, existing canonical search/brief remains available; native ownership is unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Help does not invoke canonical authoring, setup or adapter refresh. The guarded fictional snapshot retains independently authored AGENTS/CLAUDE, settings and custom rules; ordinary resource inventory, adapter reporting and ownership health remain unchanged. This is not live loader or semantic uniqueness proof. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The ranking uses the existing derived imported projection; canonical Markdown/resource bodies, adapter generation and ownership rules are unchanged. An exact imported match does not create or grant a canonical owner. Scoped ADR list review: List preserves observed D-IDs and canonical owner paths; existing parser excludes split pointers and duplicate IDs remain visible to the validator. Synthetic pre/post split checks stable identities, explicit links and legacy/template labels. No copied rationale, canonical owner creation or adapter/layout changes. Scoped shared-log guidance review (2026-12-31): Clarifies authored log versus regenerable catalog and manual reconciliation of distinct entries, without another owner or changes to canonical resources, adapters or conflict-preservation semantics. Historical verification metadata remains unchanged.
+
+Validation reads the same canonical decision pages as lint, not host instruction aliases. The shared resource/adaptor route is unchanged; checking cannot create a competing resource.
+
+The explanation reads the same imported view and authors no resource. Canonical agent resources and adapter resolution are unchanged.

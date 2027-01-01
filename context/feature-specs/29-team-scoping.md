@@ -3,7 +3,7 @@ title: Team scoping and federation
 type: feature
 status: complete
 summary: Keep parallel agent cursors independent and cross-repository reads explicitly allowlisted
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/features22-29.mjs]
 ---
 
@@ -75,3 +75,11 @@ Focused disposable-repository checks in `node tests/features22-29.mjs federation
 - 2026-12-27 brownfield preflight scoped source review: Preflight stays inside the selected root and does not discover/declare other repositories, assign agents or expose foreign cursors. Existing explicit team/federation and shared/local packet operations are unaffected; users review each root separately. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Catalog compaction only affects the existing caller project writer; no foreign scope/cache rebuild, federation/member behavior, declared root or cursor logic change. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Team, cursor and federation help exits without interpreting project declarations or selecting a member. Ordinary declared-agent cursor, owner, member/root configuration and read-only scoped query checks remain unchanged. Usage is not authorization or a scoped query. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: No declared-agent/member/root/cursor or federation projection change. Legacy combined federated symbol brief retains its old caller projection/cap; explicit native lookup imports no foreign root and broadens no scoped read. Scoped ADR list review: List reads the selected local canonical page collection and admits root/json, not agent or federation flags. No member declaration, cursor or remote query; root/member guards and scoped projection unchanged. Result is not exhaustive inventory or authority.
+
+Decision checks use a single project root. They neither federate decision records nor change team routing, agent cursors or cross-root permission checks.
+
+The new advice does not resolve foreign owners or add a federation or agent flag. Cross-root member and team cursor rules remain unchanged.

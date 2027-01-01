@@ -6,7 +6,7 @@ summary: Share sanitized issue summaries while retaining private diagnostics in 
 tags: [issues, ownership, safety]
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**]
 related: [./13-derived-facts.md, ../ownership.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Issue Queue Split
@@ -74,3 +74,11 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: Preflight may list the known issue page destinations from `INIT_MAP`, but does not read private diagnostic bodies, promote them, create queues or rewrite ignore files. Existing explicit shared/local issue setup and sanitation remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: The generated block uses the same active-page inventory and exclusions; shared/private queue and ignore contract are unchanged, no private diagnostic promotion. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Help stops before project/scaffold inspection, not issue handling. Ordinary shared/private/legacy queue ownership, preservation and Doctor ignore checks remain unchanged. No private diagnostic was read or history-erasure claim made. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ranking rearranges existing validated imported pointers without reading private diagnostic bodies or modifying shared/local/legacy queues. Existing Doctor ignore rules remain unchanged; no new privacy or history-erasure guarantee is made. Scoped ADR list review: List uses existing configured page eligibility/decision parser and does not promote or change shared/private/legacy queues or ignore rules. Existing Doctor checks remain unchanged; no new privacy or erasure claim. Scoped shared-log guidance review (2026-12-31): Shared log reconciliation is limited to existing sanitized entries, not ignored private/legacy diagnostic content; shared/local queue, ignore/Doctor and preservation rules unchanged. No automatic sanitation or history-erasure claim. Historical verification metadata remains unchanged.
+
+The new JSON and human report suppresses malformed relationship text and rationale. It does not forward local lint messages into the shared issue queue; the queue and its ignore policy are unchanged.
+
+No omitted path names or source bodies enter the new routing explanation, and nothing is added to the sanitized or private issue queue.

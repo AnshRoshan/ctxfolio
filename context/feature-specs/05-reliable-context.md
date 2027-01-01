@@ -3,7 +3,7 @@ title: Reliable Context Routing and Safe Updates
 type: feature
 status: complete
 summary: Budgeted JSON context routing with explicit trust signals, lossless git paths, and non-destructive setup
-updated: 2026-10-21
+updated: 2026-12-30
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/**, references/**, SKILL.md]
 confidence: unverified
 ---
@@ -66,3 +66,11 @@ Without the separate explicit literal-owner selection option, the same source ra
 - 2026-12-27 brownfield preflight scoped source review: The new `setupInventory` is separate from actual setup, loads no authored config or document bodies and refuses malformed dry-run/options and unsafe path candidates before mutation. Ordinary brief ranking, budget/profile/packet semantics and setup apply path guards remain unchanged. [Read-only preflight](../../references/scale-and-hosts.md#read-only-brownfield-preflight) owns the advisory contract. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Bounded catalog generation prevents its duplicate flat listing from unnecessarily consuming mandatory orientation; ordinary brief caps/trust remain, and authored routes are not removed. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Standalone/command help and structural parse errors return before project-root/config or command work. Ordinary parsed setup root resolution, configuration validation, path guards, brief ranking, budget and trust paths remain unchanged; malformed-value and JSON error behavior is retained. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit search adds ordering and lookup metadata over imported rows. Ordinary brief ranking, hard budgets, orientation/trust checks and legacy packet/member/stdio projections are unchanged; explicit known source paths remain the recovery route for a capped owner match. Scoped ADR list review: ADR list uses existing local root/config/path and per-file page reads, rejects invalid args/root/config and emits generic/count-only diagnostics, with no writer or lock. Incomplete projected rows or existing diagnostics produce failure; inventory remains unknown. Ordinary setup, trust, brief budget and member/packet behavior remain unchanged. Scoped shared-log guidance review (2026-12-31): Manual shared-log conflict procedure preserves authorized history and checks Git resolution separately from context lint; no path/route/trust/budget or setup mutation changes. Historical verification metadata remains unchanged.
+
+The decision check takes no routing query, history or budget. The before/after runtime comparison leaves `briefData`, canonical path matching and orientation behavior unchanged.
+
+Opt-in symbol search warns about candidate ambiguity before a user supplies a literal file. `briefData`, scores, hard budgets and orientation selection were not changed.

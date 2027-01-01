@@ -6,7 +6,7 @@ summary: Read-only advisory signals when recorded memory lags HEAD or a current 
 tags: [memory, cursor, liveness]
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/memory.md.template, references/ctx-cli.md]
 related: [../testing.md, ../decisions.md, ./10-cli-honesty-housekeeping.md]
-updated: 2026-10-21
+updated: 2026-12-30
 ---
 
 # Resume-cursor Liveness
@@ -96,3 +96,11 @@ updated: 2026-10-21
 - 2026-12-27 brownfield preflight scoped source review: Preflight observes `memory.md` presence without reading or returning its body, never infers cursor state or recalls a conversation. Ordinary `resumeCursor` observation and Git-history liveness remain unchanged. Historical confidence and verification records remain unchanged.
 
 - 2026-12-27 integrated bounded-router scoped review: Cursor liveness, Git observation and memory writes stay unchanged; an explicit refreshed generated index may reduce existing mandatory orientation estimates but cannot prove current knowledge. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Explicit status or brief help displays usage rather than an advisory and does not read or mutate a cursor. Ordinary committed-memory/head/pending observations, scoped Git read, health and Stop paths remain unchanged. No historical liveness evidence is renewed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit lookup does not observe or update a resume cursor. Ordinary status/brief/SessionStart advisories, scoped Git liveness and Stop remain unchanged; matching delegated metadata is not freshness evidence. Scoped ADR list review: The decision projection uses existing page parsing and does not observe or mutate the cursor, HEAD/pending advisory or Git liveness. Ordinary status/brief/SessionStart/Stop behavior remains unchanged; a list is not freshness proof.
+
+The decision check has no resume action: it reads records without refreshing project or agent memory. Status/brief/SessionStart cursor observations are unchanged.
+
+Symbol explanation does not inspect or refresh a cursor. Status, brief and hook resume behavior is unchanged.

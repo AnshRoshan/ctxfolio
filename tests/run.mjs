@@ -679,6 +679,34 @@ function invokeSetupPlan(dir,env,args=[],cmd='setup') {
   return sh(process.execPath,[CTX_SRC,cmd,'--dry-run','--json','--root',dir,...args],dir,env);
 }
 
+test('command help exits before project inspection or writes', (dir) => {
+  const env=setupPlanFixture(dir);
+  planWrite(dir,'context/.ctx.json','invalid PROJECT_CONFIG_MARKER\n');
+  const guard=path.join(dir,'isolated-home','no-help-project-io.cjs');
+  fs.writeFileSync(guard,`const fs=require('node:fs'),path=require('node:path');const root=process.env.CTX_TEST_HELP_ROOT;for(const key of ['existsSync','readFileSync','openSync','readdirSync','lstatSync','statSync']){const prior=fs[key];fs[key]=function(file,...args){if(typeof file==='string'){const rel=path.relative(root,path.resolve(file));if(!path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep))process.exit(97);}return prior.call(this,file,...args);};}`);
+  const plain=(...args)=>sh(process.execPath,[CTX_SRC,...args],dir,env);
+  const guardRun=(...args)=>sh(process.execPath,['--require',guard,CTX_SRC,...args],dir,{...env,CTX_TEST_HELP_ROOT:dir});
+  const before=setupPlanSnapshot(dir);
+  const overview=guardRun('--help');assert(overview.code===0,overview.out);assertContains(overview.out,'Usage: node context/ctx.mjs');
+  const cases=[['help','status'],['setup','--help'],['init','--root',dir,'--help'],['setup','--help','--portable-pointers','--root',dir],['log','--help'],['task','add','Fixture task','--help'],['install','--dest',path.join(dir,'isolated-home','install'),'--help'],['status','--help','--json'],['status','--json','--help'],['setup','--dry-run','--help'],['mcp','--help']];
+  for(const args of cases){const r=guardRun(...args);assert(r.code===0&&r.out===overview.out,`${args.join(' ')}: ${r.code} ${r.out.slice(0,300)}`);assert(setupPlanSnapshot(dir)===before,'help changed fixture');}
+  const unknown=guardRun('not-a-command','--help');assert(unknown.code===1&&unknown.out===overview.out,'unknown command falsely succeeded');
+  const unknownPlain=plain('not-a-command');assert(unknownPlain.code===1&&unknownPlain.out===overview.out,'legacy unknown command changed');
+  const version=plain('--version'),versionHelp=guardRun('--version','--help');assert(version.code===0&&versionHelp.code===0&&versionHelp.out===version.out,'legacy --version precedence changed');
+  for(const args of [['setup','--root','--help'],['setup','--help','--root'],['log','-m','--help'],['setup','--help=1'],['setup','--help=']]){const r=guardRun(...args,'--json');assert(r.code===1,r.out);const e=JSON.parse(r.out);assert(e.ok===false&&e.exitCode===1&&/requires a value|use --help without a value/.test(e.error),r.out);assert(setupPlanSnapshot(dir)===before,'invalid help changed fixture');}
+  for(const args of [['--help=1'], ['--help='], ['--version','--help','--agent','fixture'], ['--version','--help','--profile','compact'], ['--version','--help','unexpected']]){const r=guardRun(...args,'--json');assert(r.code===1,r.out);assert(JSON.parse(r.out).ok===false,r.out);assert(setupPlanSnapshot(dir)===before,'malformed help changed fixture');}
+  const versionRoot=guardRun('--version','--help','--root',dir,'--json');assert(versionRoot.code===0&&versionRoot.out===version.out,'innocuous version flags changed output');
+  const short=plain('-h');assert(short.code===1&&short.out===overview.out,'short spelling behavior changed');
+  assert(setupPlanSnapshot(dir)===before,'legacy/error help changed fixture');
+});
+
+test('literal help text in a parsed value or positional argument is not a help flag', (dir) => {
+  // detect is read-only; it deliberately ignores these irrelevant parsed strings.
+  for(const args of [['detect','--title','literal --help text'],['detect','literal --help text'],['detect','-h']]){
+    const r=sh(process.execPath,[CTX_SRC,...args,'--json'],dir);assert(r.code===0,r.out);assert(JSON.parse(r.out).command==='detect','help recognition inspected text/positional values');
+  }
+});
+
 test('brownfield dry-run inventories competing authored owners without touching Git or settings', (dir) => {
   const env=setupPlanFixture(dir);
   assert(sh('git',['add','-A'],dir,env).code===0,'fixture staging failed');

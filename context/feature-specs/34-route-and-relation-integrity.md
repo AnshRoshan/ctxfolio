@@ -6,7 +6,7 @@ summary: Fail closed on dead router backticks, missing related targets and broke
 tags: [routing,relations,lint,templates]
 covers: [scripts/ctx.mjs, tests/run.mjs, assets/index.md.template, assets/workflow-rules.md.template, context/index.md, context/workflow-rules.md]
 related: [../build-plan.md, ../index.md, ../workflow-rules.md, ./33-spec-queue-integrity.md]
-updated: 2026-10-21
+updated: 2026-12-30
 confidence: unverified
 ---
 
@@ -98,3 +98,11 @@ The 2026-10-21 audit found eight dead routes in `context/index.md` (`ui-rules.md
 - 2026-12-27 literal-owner selection scoped review: Related-link resolution stays unchanged and one-hop optional expansion still runs after direct selection within spare capacity. A related pointer is not a declared literal obligation; router templates, page link lint and canonical route targets are untouched. Historical confidence and verification records are unchanged.
 
 - 2026-12-27 brownfield preflight scoped source review: Suggested owner candidates are bounded fixed paths and do not modify index/task routing, create relations or add automatic host discovery. Existing router/related path validation and ordinary scaffold links remain unchanged. Historical confidence and verification records remain unchanged.
+
+## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
+
+Lint/brief help exits without routing-page discovery, related-target or code-span checks; usage is not passed lint or route validation. Ordinary route/relation checks, templates and catalog remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit symbols search sorting changes neither ordinary briefData symbolQuery/cap nor route templates, catalog/related/code-span validation or canonical matching. The synthetic distinction between exact hit, legacy capped owner miss and direct-path owner does not establish better recall. Scoped ADR list review: Literal replacement links are projected from the unchanged decision parser; split pointers excluded and no prose inference. Page related/router/code-span checks, templates and routing unchanged. Oversized rows omitted whole, not truncated into authoritative links.
+
+ADR relationship findings apply only to explicit decision fields. They do not expand router code-span or frontmatter-related-path checks or infer a relation from prose.
+
+It reports exact name candidate ambiguity but not frontmatter links or routes. Relation integrity predicates and lint checks are unchanged.
