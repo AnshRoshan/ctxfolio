@@ -74,3 +74,7 @@ confidence: inferred
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Early help cannot invoke capture writer/lock or establish approval. Ordinary metadata digest, explicit inbox, declared human hash-bound review, fresh nonoverwriting promotion and prior guards remain unchanged. No new authentication claim is made. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Capture digest, inbox, explicit human hash-bound approval, fresh promotion and guards remain unchanged. Imported-match metadata is not a capture record, claim, or approval; lookup writes no cache or promotion. Scoped ADR list review: The metadata list does not invoke digest/inbox/hash-bound declared-human approval or fresh promotion. Declared or legacy ADR acceptance is not capture attestation; list emits no rationale or raw validator text and changes no capture guards.
+
+Decision validation does not create an inbox entry or promote a captured record. Existing capture approval, hash checks and destination restrictions are unchanged.
+
+No session digest, capture approval or promotion can be created by the explanation; capture routes and their authorization are unchanged.

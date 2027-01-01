@@ -72,3 +72,7 @@ confidence: inferred
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Valid ordinary eval invocation, fixture questions/gates, metric definitions and briefData remain unchanged. Malformed help refusals are not routing-evaluation observations and do not change existing thresholds or estimates. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing eval fixture, thresholds, briefData, metrics, read estimates and exit gates are unchanged. The 21-row imported-index lookup fixture is not a frozen evaluation score, answer-quality result or cost observation. Scoped ADR list review: ADR projection/count and exit status are independent of frozen question fixture, briefData, evaluation metrics/thresholds/read estimates and CI gates. Row/record caps are not routing evaluation observations or a new check gate.
+
+No decision finding enters evaluation scoring or expected-owner labels; frozen routing fixtures and `commands.eval` were not changed. Validation samples are not a quality metric.
+
+Search explanation counts are not added to frozen evaluator scoring or expected-owner criteria; deterministic eval code is unchanged.

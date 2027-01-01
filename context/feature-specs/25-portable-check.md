@@ -68,3 +68,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Help exits before check dispatch or subprocess invocation and gives usage, not a gate result. Ordinary explicit gate allowlist, no-write/fix refusal, bounded child-process execution and aggregate check status remain unchanged. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Ordinary portable check defaults, allowlist, bounded subprocess, repair refusal and aggregate exit contract remain unchanged. Lookup metadata is not a check verdict or freshness proof. Scoped ADR list review: Counting existing ADR diagnostics is not a new check or lint gate, exhaustive inventory, or semantic verification. Existing check defaults/allowlist/no-repair/bounded child and JSON exits remain unchanged.
+
+Standalone `adr check` is not a new gate in `ctx check`. The existing lint gate still consumes the same detailed ADR diagnostics; the portable gate list and exit rules are unchanged.
+
+Standalone symbol explanation is not a portable health gate. The existing check-gate list, invocations, diagnostics and exit policy are unchanged.

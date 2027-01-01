@@ -69,3 +69,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 A version request combined with help and operational extras fails before declaration lookup; innocuous root is inert. Ordinary declared host matrix, tool homes, explicit Qoder adapter/destination and preservation remain unchanged. No live-host certification is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Declared host matrix, tool homes, Qoder destinations and adapter rules remain unchanged. Locale-folding of stored text is not host/provider inference or live-host verification. Scoped ADR list review: List generic refusal uses existing local configuration/root, not host/provider probing. Declared matrix, tool homes, Qoder destinations and adapter logic unchanged; no live-host inference or certification.
+
+The decision validator does not query a host or establish host compatibility. The declared host table and its verification labels are unchanged.
+
+The option does not execute a host probe or claim native host availability. Existing hosts data and platform checks are unchanged.

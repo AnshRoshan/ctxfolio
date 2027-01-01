@@ -68,3 +68,7 @@ Implemented and integrated; the single consolidated local review/fix pass and fu
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Init/setup/install help exits before project-skill publication. Ordinary canonical skill template, tier-independent destinations, adapterTargets, native layout and preservation remain unchanged. No live host discovery is established by help. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Project-skill template, canonical per-tier destination, adapters/native layout and user-authored preservation remain unchanged. The copied-CLI search fixture is not native/global loader installation or discovery. Scoped ADR list review: ADR list is local CLI output, not new loader/global install, templates or aliases. Project-skill template/destinations, adapterTargets/native layout and authored preservation remain unchanged; no actual native discovery.
+
+The copied CLI gains a decision-check entry point; this does not create or install a project discovery skill. Local skill setup and conflict preservation were not changed.
+
+The explanation is a local copied-CLI feature, not a discovery adapter or registered skill. Existing local-skill scaffold/migration remains unchanged.

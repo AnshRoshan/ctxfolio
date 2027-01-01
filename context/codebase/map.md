@@ -4,15 +4,17 @@ type: architecture
 status: active
 summary: The CLI, behavior suite, baseline/release probes and markdown layers — where each behavior lives
 tags: [map, structure, entry-points]
-covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs]
+covers: [scripts/ctx.mjs, tests/**, examples/first-run.mjs, examples/after-task-review.mjs]
 related: [../architecture.md]
-updated: 2026-12-30
+updated: 2026-12-31
 confidence: inferred
 ---
 
 # Codebase Map
 
 ## TL;DR
+
+- The source-checkout [after-task reviewer](../../examples/after-task-review.mjs) composes the canonical capture-digest and impact projections. See the [operator example](../../docs/brownfield-first-run.md#review-the-changed-paths-after-a-task); it is not a packaged command or an additional capture store. The first-run tour additionally rehearses one normal pointer setup interruption and explicitly reviewed retry; the runtime writer and native migration remain unchanged.
 
 - Baseline fixture history repair: `tests/check-baseline.mjs` mirrors the source checkout's main ref into its disposable clone, never candidate HEAD. Existing CLI/module routes are unchanged; [testing](../testing.md#baseline-and-release-gates) owns the guard behavior.
 
@@ -37,7 +39,8 @@ scripts/ctx.mjs       the entire CLI: args → root/config (skipped for help/err
   resumeCursor observation             advisory committed-memory/HEAD/pending claims for status, brief and SessionStart; no hidden recording
   ├ detect() + DEP_MARKERS + INTEL_TOOLS  profile detection and delegation-tool probing (setup/init read it)
   facts/quarantine/ingest/pageProvenance   derived owner metrics, explicit raw acknowledgements, temporal/actor trust
-  briefData/eval/evalpack/query/adr/capture Unicode routing, frozen evidence, lifecycle and draft inbox
+  adrRecords/adrFindings/adrCheck    canonical records → shared lifecycle/link findings → bounded read-only check; adrErrors renders local lint/split diagnostics
+  briefData/eval/evalpack/query/capture Unicode routing, frozen evidence and draft inbox
   scaffoldTier/hosts/check/symbols/search/storage/mcp/team/cursor/federation  tiers, discovery, bounded derived stores and scoped member reads
   └ commands.*                            each subcommand; emit() wraps human/JSON output ({command, ok})
 references/           deep playbooks, one per operation (ctx-cli.md documents every flag)
@@ -106,10 +109,14 @@ Source review: scripts/ctx.mjs → imports, commands dispatch, SHIP/install, git
 
 - 2026-12-27 literal-owner selection scoped review: New read-only helpers split collected literal metadata from selection-aware diagnostic projection, and reserve the complete unique owner union in briefData only with the local CLI flag. No new source module or shipped runtime entrypoint. Historical confidence and verification records are unchanged.
 
-- 2026-12-27 brownfield preflight scoped source review: `setupPlanning` guards config load and invalid dry-run dispatch; `setupInventory` uses bounded fixed paths and known native link contracts, not `detect` or any writer. `scaffoldEntries` is the shared pure template filter with existing init. `tests/run.mjs` brownfield dry-run cases exercise real entrypoints, byte/mtime/Git state, malformed options, no-body-open checks and native aliases. Historical confidence and verification records remain unchanged.
+- 2026-12-27 brownfield preflight scoped source review: `setupPlanning` guards config load and invalid dry-run dispatch; `setupInventory` uses bounded fixed paths and known native link contracts, not `detect` or any writer. `scaffoldEntries` is the shared pure template filter with existing init. `tests/run.mjs` brownfield dry-run cases exercise real entrypoints, byte/mtime/Git state, malformed options, no-body-open checks and native aliases. The developer first-run tour additionally exercises the installed CLI against an unscaffolded docs-only root without local Git, manifest or source; the preview guard refuses synchronous body opens, directory enumeration and child processes. Historical confidence and verification records remain unchanged.
 
 - 2026-12-30 footprint benchmark scope: The synthetic efficiency harness checks assertOriginalPreserved at setup, index and derived rebuild and exercises in-memory changed, missing and link-replaced original records. The intentional branch revision measures generated-byte delta, not a fixed-source ratio. No shipped CLI change.
 
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 The `VALUE_FLAGS` parser and `helpRequested` gate distinguish literal values from help. The root/config paths are skipped for help or structural parse errors; `printHelp` reuses the header before ordinary command dispatch. Source and portable copies remain byte-identical. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Explicit `commands.symbols search` now calls `rankedLocalSymbols` and `symbolLookupText` over existing `symbolIndex`; `briefData` retains the old `symbolQuery`. The focused Feature26 case in tests/features22-29.mjs separates those two paths. Scoped ADR list review: `adrList` uses `adrRecords` and `adrErrors` through `commands.adr` and existing readVariant; two Feature20 cases in tests/batch17-21.mjs imported by the existing harness verify metadata projection and unchanged split. Prior help and explicit-symbol routes remain.
+
+- Development-only package-documentation check: `tests/package-doc-links.mjs` checks README/INSTALL in unpacked candidates and optionally prepares separate documents for a verified public release source. `tests/package-doc-links.test.mjs` exercises actual missing-file detection and synthetic tagged-source staging. See [operator runbook](../../docs/runbooks/package-doc-links.md). The shipped entrypoints and package inventory remain unchanged.
+
+Scoped symbol explanation: `rankedLocalSymbols` projects exact-match counts only when called by explicit `symbols search --explain-routing`. The separate legacy `symbolQuery`, importer, declared-cover matcher and route selection are unchanged.

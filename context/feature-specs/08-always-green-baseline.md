@@ -6,13 +6,14 @@ summary: Make main provably healthy — fix the macOS and Node 18 failures, gate
 tags: [ci, testing, release, symlinks, quality]
 covers: [scripts/ctx.mjs, tests/**, .github/**, package.json, README.md, INSTALL.md]
 related: [../testing.md, ../decisions.md, ./07-native-symlinks.md]
-updated: 2026-12-30
+updated: 2026-12-31
 confidence: unverified
 ---
 
 # Always-Green Baseline
 
 ## TL;DR
+- Scoped setup documentation review: the checked README and INSTALL wording now explains possible partial scaffold after interruption, retained choices and reviewed retry. Existing CLI, package mapping, install commands, CI gates and release fixtures are unchanged. Local controlled pointer retry evidence belongs to [testing](../testing.md).
 
 - 2026-12-30 scoped brownfield setup documentation review: [README](../../README.md) and [installation guide](../../INSTALL.md) now put existing-project preflight and explicit review before default setup, and the apply example retains the reviewed tier/layout flags. The README also distinguishes current-source packet/federation examples from tagged `v2.8.0` source (`2def944345745523f9145a75c39580cd9c269a17`, mapped to package/plugin 3.8.0; see the [truth owner](09-dogfood-truth-repair.md)). The skill/CLI and package/plugin version tracks, native layout code and unconditional CI/release gates are unchanged; no npm artifact was verified. Static example/flag checks and the existing read-only `tests/check-truth.mjs` passed on the exact documentation change with hash-matched inputs. No setup, install, new release or hosted result is claimed; historical confidence and verification records remain unchanged.
 
@@ -135,5 +136,10 @@ The offline synthetic efficiency gate checks byte attribution as a partition of 
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 The existing six OS/Node jobs still invoke tests/run.mjs with two additive help cases; matrix, failure/skip policies, strict lint/stale/facts, Doctor, version/tag and release workflows are unchanged. Local checks do not substitute for exact hosted main verification. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The existing functional harness adds one synthetic explicit-ranking/count/missing/empty/locale-tie and legacy-route-parity case. The six-job matrix, strict/facts/Doctor/version/release gates and failure policies remain unchanged. Scoped ADR list review: Two Feature20 list cases are added in the existing batch harness invoked by the existing six OS/Node jobs. Prior help and explicit-symbol operation contracts remain; strict/facts/Doctor/version/release gates and CI are unchanged. Local results are not hosted verification. Scoped Quick Start review (2026-12-31): the README lists actual task IDs and states rather than starting an illustrative numeric task. The reviewed source and read-only listing established that placeholders are not real IDs and a sample numeric ID can be completed. The example links the actual procedure; no task state, runtime, install command or CI gate changed.
+
+The added ADR cases use the existing disposable copied-CLI harness and do not replace the hosted matrix or negative baseline checks. Neither CI configuration nor its assertions changed.
+- 2026-12-31 scoped package-documentation review: the new optional development check fails on absent local entry-document targets and never silently tolerates missing package files. Explicit staging requires an operator-verified public source release and a locally consistent tag/package mapping. It is not wired into the always-green CI workflow or any release automation; the existing matrix, negative gates, package allowlist and published-release assertions are unchanged. See [verification record](../testing.md#verification-evidence).
+
+The added Feature26 fixture drives actual copied CLI search and checks unchanged snapshots and pre-existing route trust. CI configuration and existing baseline assertions are untouched.
 
 2026-12-31 bounded Windows CI allowance: [PR #59 run 52920132219](https://github.com/AnshRoshan/ctxfolio/actions/runs/52920132219) initially cancelled both Windows matrix jobs at about 15 minutes after earlier test steps passed. The retry for Node 22 succeeded, while the [Node 24 retry](https://github.com/AnshRoshan/ctxfolio/actions/runs/52920132219/job/163846105854) again logged cancellation at 15 minutes during the portable storage/federation suite. The cap is a strong timing explanation, not an explicitly reported cause. Give windows-2025 jobs 20 minutes; keep Ubuntu/macOS at 15 and preserve every matrix entry, test step, failure condition, permission and release gate. This is a source change proposal, not proof of faster tests or hosted success.

@@ -82,3 +82,7 @@ confidence: inferred
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Evalpack hash/protocol and retained reader/grader artifacts remain unchanged; help executes no experiment. No new model answer, grade, token usage, cold-start result or reclassification of the historical record is claimed. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Existing evalpack hash/protocol and retained reader/grader artifacts, grades and unknown usage remain unchanged. Explicit symbol ranking uses no model and creates no cold-start evidence or grade. Scoped ADR list review: Listing existing decision metadata does not prepare or alter evalpack, fixture hashes, recorded reader/grader data, grades or unknown usage. No model, fresh-reader experiment or measured savings is claimed.
+
+A successful ADR check adds no reader run, grade, usage metric or answer evidence. The evalpack and recorded experiment inputs are untouched.
+
+An exact imported name or single path does not establish answer evidence; evalpack and retained grading inputs are unchanged.

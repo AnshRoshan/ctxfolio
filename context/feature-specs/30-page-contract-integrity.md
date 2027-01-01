@@ -96,3 +96,7 @@ The 2026-10-21 audit found the checker is not fail-closed. `parseFrontmatter` st
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 Help exits before configuration and page inspection; it neither parses frontmatter nor attests lint. Ordinary parser, glob validation, pages, lint and brief implementations remain unchanged; malformed help is a structural error path. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: Only existing validated imported rows are reordered for native search. Ordinary frontmatter/glob parsing, page loading, lint/brief owner matching and diagnostics remain unchanged. A symbol match is not a verified page claim. Scoped ADR list review: Existing canonical page/frontmatter parsing and ADR lifecycle predicates unchanged; list adds bounded projection and count, not new frontmatter/glob validation or lint/claim acceptance. InventoryComplete remains null; projected rows are not exhaustive wiki scan.
+
+The decision reporter reuses `pages()` and the original ADR heading parser. Frontmatter syntax, glob matching and lint metadata checks have not been loosened.
+
+No frontmatter or glob parser behavior is changed. Distinct imported path strings are deliberately not interpreted as canonical owner declarations.

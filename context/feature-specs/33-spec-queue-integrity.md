@@ -110,3 +110,7 @@ The 2026-10-21 audit found that `ctx new feature` chooses `max + 1`, so a branch
 ## Scoped command-entry, explicit-symbol search and ADR-list reviews (2026-12-30)
 
 New/task-add help does not reserve a number or invoke queue writers. Ordinary new/task/lint validation of roadmap numbering and structure remains unchanged. Usage establishes neither a reservation nor completion. Historical verification/confidence records are unchanged. Scoped explicit-symbol search review: The follow-up concerns existing Feature26, not a new internal reservation. Roadmap numbering, new/task/lint queue invariants, stable decision IDs and completion rules remain unchanged. Scoped ADR list review: This read-only Feature20 follow-up observes D-IDs and lifecycle diagnostic count without reserving, renumbering, accepting, splitting or updating any record. Existing roadmap/spec/task rules and lint D-ID predicates remain unchanged.
+
+A decision-validation report cannot reserve a spec number or change task state. Spec queue, roadmap and tracker coherence checks remain in the existing lint/task paths.
+
+The optional explanation neither creates a spec nor changes task state. Roadmap and tracker checks are unchanged.
