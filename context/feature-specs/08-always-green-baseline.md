@@ -141,3 +141,5 @@ The added ADR cases use the existing disposable copied-CLI harness and do not re
 - 2026-12-31 scoped package-documentation review: the new optional development check fails on absent local entry-document targets and never silently tolerates missing package files. Explicit staging requires an operator-verified public source release and a locally consistent tag/package mapping. It is not wired into the always-green CI workflow or any release automation; the existing matrix, negative gates, package allowlist and published-release assertions are unchanged. See [verification record](../testing.md#verification-evidence).
 
 The added Feature26 fixture drives actual copied CLI search and checks unchanged snapshots and pre-existing route trust. CI configuration and existing baseline assertions are untouched.
+
+- 2027-01-01 grouped website-only dependency and Pages action version refresh: existing CI matrix, failure checks, permissions and deployment path filters are unchanged. The local build passed; hosted browser and publication have not been verified.

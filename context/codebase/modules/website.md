@@ -101,3 +101,5 @@ Local verification and source scope are recorded with the testing owner;
 no site content, release, deploy permissions or hosting changed.
 
 The new QA scripts and [contributor guide](../../../docs/website-verification.md) are outside `web/` so a verification-only merge does not trigger the existing Pages path filter.
+
+- 2027-01-01 grouped dependency candidate: web-only Vite 8.3.5 requires a Vite-8-compatible React plugin; @vitejs/plugin-react 6.0.5 was selected and validated with Tailwind 4.3.3, tailwind-merge 3.7.0 and singlefile 2.3.4. Exact versions remain in the manifest/lock. A clean locked install, TypeScript, depth lifecycle and single-file artifact guards passed locally on Node 24.24.0 (631,679 UTF-8 bytes). Mounted-browser and deployment checks are separate.
