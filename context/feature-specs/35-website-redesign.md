@@ -93,3 +93,5 @@ package release or remote deployment changed in this review.
 ## Open-canvas design follow-up (2026-12-27)
 
 The user-reviewed frameless design uses actual local WebGL geometry and native-rendered stills directly on the pure-black page. It retains the synthetic workbench and existing CLI/guide controls, including static fallbacks and all original anchors. The source-only follow-up does not claim a new publication or semantic verification. [Current design record](../../web/DESIGN.md) owns the scoped visual decisions and exact local checks; the previous main stamp is historical.
+
+- 2027-01-01 grouped web dependency candidate: the current website rebuilds with the exact reviewed manifest/lock; TypeScript, depth lifecycle and single-file artifact guard pass. No design, factual copy or interaction change is proposed. Mounted browser and actual live site remain separate verification gates.
