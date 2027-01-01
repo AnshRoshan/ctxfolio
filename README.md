@@ -142,3 +142,7 @@ The skill/CLI and npm/package/plugin versions have separate identities. Tags fol
 v1 distilled five senior-engineer AI-build courses plus audits against Anthropic docs, agents.md, OpenAI Codex guidance, GitHub Spec Kit and obra/superpowers. v2 rebuilt it on Andrej Karpathy's LLM-Wiki pattern (raw / wiki / schema; ingest / query / lint) with progressive-disclosure context engineering, git-backed staleness, and enforcement tooling.
 
 MIT — see [LICENSE](LICENSE). Copy, adapt, reuse.
+
+## Product information
+
+[About, privacy, cookies/local data, terms, licensing, security, accessibility and support](references/product-information.md). Review the draft against the real deployment before accepting real users or releasing software.
